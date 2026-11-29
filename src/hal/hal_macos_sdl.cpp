@@ -46,9 +46,9 @@ static constexpr int kSingleH  = 658;
 static constexpr int kSinglePodX = (kSingleW - MAYO_DISP_WIDTH) / 2; // 90
 static constexpr int kSinglePodY = 50;
 
-static constexpr int kCockpitW = 1240;
-static constexpr int kCockpitH = 824;
-static constexpr int kCockpitPodDia = 248; // Leaves clean room below each bezel for live Menu/Theme pill
+static constexpr int kCockpitW = 1160;
+static constexpr int kCockpitH = 740;
+static constexpr int kCockpitPodDia = 216; // Fits every 13"/14"/16" MacBook screen without OS window clamping
 
 static constexpr int kPureW    = 420;
 static constexpr int kPureH    = 420;
@@ -410,12 +410,36 @@ static const char *kPodShortNames[MAYO_POD_COUNT] = {
     "5 INJECT", "6 01E", "7 MAGRIDE", "8 ORIN"
 };
 
+static void init_cockpit_pod_rects() {
+    const int cols = 4;
+    const int cell_w = kCockpitW / cols; // 290
+    const int row_y[2] = {44, 304};
+    for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
+        int c = p % cols;
+        int r = p / cols;
+        int px = c * cell_w + (cell_w - kCockpitPodDia) / 2;
+        int py = row_y[r];
+        s_cockpit_pod_rects[p] = {px, py, kCockpitPodDia, kCockpitPodDia};
+    }
+}
+
+static void window_to_canvas(int wx, int wy, int &cx, int &cy) {
+    int ww = s_win_w;
+    int wh = s_win_h;
+    if (s_window) {
+        SDL_GetWindowSize(s_window, &ww, &wh);
+    }
+    cx = (ww > 0) ? (wx * s_win_w) / ww : wx;
+    cy = (wh > 0) ? (wy * s_win_h) / wh : wy;
+}
+
 static void set_view_mode(SimViewMode next_mode) {
     if (s_view_mode == next_mode) return;
     if (next_mode != SIM_VIEW_PURE_BEZEL) {
         s_prev_non_pure = next_mode;
     }
-    s_view_mode = next_mode;
+    s_view_mode   = next_mode;
+    s_hovered_pod = -1;
 
     if (s_view_mode == SIM_VIEW_SINGLE_DECK) {
         s_win_w = kSingleW;
@@ -433,10 +457,8 @@ static void set_view_mode(SimViewMode next_mode) {
             SDL_DestroyTexture(s_texture);
             s_texture = nullptr;
         }
-        SDL_RenderSetLogicalSize(s_renderer, 0, 0);
         SDL_SetWindowSize(s_window, s_win_w, s_win_h);
         SDL_SetWindowPosition(s_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-        SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
         s_texture = SDL_CreateTexture(
             s_renderer,
             SDL_PIXELFORMAT_ARGB8888,
@@ -504,7 +526,7 @@ static void build_and_draw_control_deck(const MayoTelemetrySnapshot &snap, uint3
                        tx_hot ? 0xFF00E676U : 0xFF94A3B8U, 1);
 
     // Deck Panel Area
-    const int deck_y = (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? 636 : 432;
+    const int deck_y = (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? 566 : 432;
     const int deck_h = s_win_h - deck_y;
     fill_rect(0, deck_y, s_win_w, deck_h, 0xFF0B0E16U);
     fill_rect(0, deck_y, s_win_w, 1, 0xFF253147U);
@@ -708,22 +730,20 @@ static void present_frame(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         build_and_draw_control_deck(snap, now_ms);
     } else {
         // 8-Pod 4x2 Live Cockpit Grid + Under-Bezel Menu/Theme State Pills
+        init_cockpit_pod_rects();
         const int cols = 4;
-        const int cell_w = kCockpitW / cols; // 310
-        const int row_y[2] = {46, 338};
+        const int cell_w = kCockpitW / cols;
         for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
             int c = p % cols;
-            int r = p / cols;
-            int px = c * cell_w + (cell_w - kCockpitPodDia) / 2;
-            int py = row_y[r];
-            s_cockpit_pod_rects[p] = {px, py, kCockpitPodDia, kCockpitPodDia};
-            const bool is_hot = (s_hovered_pod == static_cast<int>(p)) || (p == snap.pod_role && s_hovered_pod < 0);
-            blit_pod_with_bezel(p, px, py, kCockpitPodDia, is_hot);
+            const SDL_Rect &rc = s_cockpit_pod_rects[p];
+            const bool is_hot = (s_hovered_pod == static_cast<int>(p)) ||
+                                (p == snap.pod_role && s_hovered_pod < 0);
+            blit_pod_with_bezel(p, rc.x, rc.y, kCockpitPodDia, is_hot);
 
             // Live per-pod menu/illumination state pill directly beneath bezel
             int pill_w = 212;
             int pill_x = c * cell_w + (cell_w - pill_w) / 2;
-            int pill_y = py + kCockpitPodDia + 14;
+            int pill_y = rc.y + kCockpitPodDia + 13;
             uint32_t bcol = s_pod_stage_col[p] ? s_pod_stage_col[p] : 0xFF2B3952U;
             uint32_t bg   = (s_hovered_pod == static_cast<int>(p)) ? 0xFF162238U : 0xFF101521U;
             draw_rounded_box(pill_x, pill_y, pill_w, 18, 6, bg, bcol);
@@ -1124,28 +1144,26 @@ static void pump_sdl_events() {
                 break;
 
             case SDL_WINDOWEVENT:
-                if (ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
-                    ev.window.event == SDL_WINDOWEVENT_RESIZED) {
-                    if (s_renderer) {
-                        SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
-                    }
-                } else if (ev.window.event == SDL_WINDOWEVENT_LEAVE) {
+                if (ev.window.event == SDL_WINDOWEVENT_LEAVE) {
                     set_hovered_pod(-1);
                 }
                 break;
 
-            case SDL_MOUSEMOTION:
+            case SDL_MOUSEMOTION: {
+                int cx = 0, cy = 0;
+                window_to_canvas(ev.motion.x, ev.motion.y, cx, cy);
                 if (s_dragging_load) {
-                    update_load_from_mouse(ev.motion.x);
+                    update_load_from_mouse(cx);
                 } else {
-                    map_window_to_pod_coords(ev.motion.x, ev.motion.y, false, 0);
+                    map_window_to_pod_coords(cx, cy, false, 0);
                 }
                 break;
+            }
 
             case SDL_MOUSEBUTTONDOWN:
                 if (ev.button.button == SDL_BUTTON_LEFT) {
-                    int mx = ev.button.x;
-                    int my = ev.button.y;
+                    int mx = 0, my = 0;
+                    window_to_canvas(ev.button.x, ev.button.y, mx, my);
 
                     // 1. Check Control Deck buttons first
                     bool hit_deck = false;
@@ -1348,8 +1366,7 @@ bool mayo_hal_init() {
         fprintf(stderr, "[HAL SDL2] SDL_CreateRenderer failed: %s\n", SDL_GetError());
         return false;
     }
-    SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
-
+    init_cockpit_pod_rects();
     s_texture = SDL_CreateTexture(
         s_renderer,
         SDL_PIXELFORMAT_ARGB8888,
@@ -1416,26 +1433,23 @@ static void compute_pod_stagger_state(
     uint32_t now_ms,
     bool manual_drawer_open,
     MayoTelemetrySnapshot &out_snap,
-    bool &out_open_drawer,
-    uint8_t &out_tile_to_show)
+    bool &out_open_drawer)
 {
     out_snap          = base_snap;
     out_snap.pod_role = pod_idx;
     out_open_drawer   = manual_drawer_open;
-    out_tile_to_show  = pod_idx;
 
     const bool is_hovered = (s_hovered_pod == static_cast<int>(pod_idx)) &&
                             !s_mouse_pressed &&
                             (now_ms >= s_hover_pause_until_ms);
 
-    // 1. HOVER ACTIVATION: Instantly spring to life & cycle through all alternate views!
+    // 1. HOVER ACTIVATION: Stays 100% on THIS gauge while cycling its 4 alternate modes!
     if (is_hovered) {
         const uint32_t h_elapsed = now_ms - s_hover_enter_ms;
-        // 5.6-second 4-stage hover showcase (1.4s per alternate view)
-        const uint32_t stage = (h_elapsed / 1400U) % 4U;
+        const uint32_t stage     = (h_elapsed / 1500U) % 4U;
 
         if (stage == 0) {
-            // Stage 1: Flip to opposite Day / VW B5.5 Indigo Night theme immediately on hover!
+            // Stage 1: Flip THIS gauge immediately to VW B5.5 Indigo Night (or Daylight)!
             bool flip_night = !base_snap.night_mode_active;
             out_snap.theme_pref        = flip_night ? MAYO_THEME_VW_B55_NIGHT : MAYO_THEME_DAYLIGHT_RACE;
             out_snap.night_mode_active = flip_night;
@@ -1444,16 +1458,17 @@ static void compute_pod_stagger_state(
                      "HOVER 1/4: %s", flip_night ? "B5.5 INDIGO" : "DAYLIGHT RACE");
             s_pod_stage_col[pod_idx] = flip_night ? 0xFFFF1E1EU : 0xFF00D8FFU;
         } else if (stage == 1) {
-            // Stage 2: Preview swiping to the adjacent gauge tile!
-            out_tile_to_show           = static_cast<uint8_t>((pod_idx + 1U) % MAYO_POD_COUNT);
-            out_snap.brightness_pct    = 100;
+            // Stage 2: Preview Auto-CAN Headlight Dimmed (55%) curve on THIS gauge!
+            out_snap.theme_pref        = MAYO_THEME_AUTO_CAN;
+            out_snap.night_mode_active = false;
+            out_snap.brightness_pct    = 55;
             snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
-                     "HOVER 2/4: ALT FACE (%s)", kPodShortNames[out_tile_to_show] + 2);
+                     "HOVER 2/4: AUTO DIM 55%%");
             s_pod_stage_col[pod_idx] = 0xFF00E676U;
         } else if (stage == 2) {
-            // Stage 3: Slide open the Pod Setup Quick-Drawer & step through AUTO / DAY / INDIGO!
+            // Stage 3: Open THIS pod's Setup Quick-Drawer & cycle AUTO / DAY / INDIGO!
             out_open_drawer = true;
-            uint32_t sub = ((h_elapsed % 1400U) * 3U) / 1400U;
+            uint32_t sub = ((h_elapsed % 1500U) * 3U) / 1500U;
             out_snap.theme_pref        = static_cast<MayoThemePref>(sub);
             out_snap.night_mode_active = (sub == 2);
             out_snap.brightness_pct    = (sub == 0) ? 62 : ((sub == 1) ? 100 : 86);
@@ -1461,7 +1476,7 @@ static void compute_pod_stagger_state(
                      "HOVER 3/4: SETUP MENU");
             s_pod_stage_col[pod_idx] = 0xFFFFB300U;
         } else {
-            // Stage 4: Preview 6 Hz Critical Red Perimeter Warning Strobe tailored to this pod!
+            // Stage 4: Preview 6 Hz Critical Red Warning Strobe on THIS gauge!
             static const MayoAlarmCode kPodDemoAlarms[MAYO_POD_COUNT] = {
                 MAYO_ALARM_HIGH_EGT, MAYO_ALARM_HIGH_EGT,
                 MAYO_ALARM_LOW_OIL_PSI, MAYO_ALARM_LOW_OIL_PSI,
@@ -1570,14 +1585,13 @@ bool mayo_hal_step() {
 
         // 1. Process LVGL pointer input & timers on the hovered/focused pod first
         MayoTelemetrySnapshot focus_snap;
-        bool    focus_drawer = false;
-        uint8_t focus_tile   = focus_pod;
+        bool focus_drawer = false;
         compute_pod_stagger_state(snap, focus_pod, now_ms, s_manual_drawer,
-                                  focus_snap, focus_drawer, focus_tile);
+                                  focus_snap, focus_drawer);
 
         s_rendering_pod     = focus_pod;
         s_rendering_bri_pct = focus_snap.brightness_pct;
-        ui_gauges_select_tile(focus_tile, LV_ANIM_OFF);
+        ui_gauges_select_tile(focus_pod, LV_ANIM_OFF);
         ui_gauges_set_drawer_open(focus_drawer, false);
         ui_gauges_update(focus_snap, now_ms);
         lv_timer_handler();
@@ -1586,17 +1600,16 @@ bool mayo_hal_step() {
         }
         lv_refr_now(nullptr);
 
-        // 2. Render each of the other 7 pods cleanly into their offscreen buffers
+        // 2. Render each of the other 7 pods on its own dedicated gauge face
         for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
             if (p == focus_pod) continue;
             MayoTelemetrySnapshot pod_snap;
-            bool    pod_drawer = false;
-            uint8_t pod_tile   = p;
-            compute_pod_stagger_state(snap, p, now_ms, false, pod_snap, pod_drawer, pod_tile);
+            bool pod_drawer = false;
+            compute_pod_stagger_state(snap, p, now_ms, false, pod_snap, pod_drawer);
 
             s_rendering_pod     = p;
             s_rendering_bri_pct = pod_snap.brightness_pct;
-            ui_gauges_select_tile(pod_tile, LV_ANIM_OFF);
+            ui_gauges_select_tile(p, LV_ANIM_OFF);
             ui_gauges_set_drawer_open(pod_drawer, false);
             ui_gauges_update(pod_snap, now_ms);
             lv_refr_now(nullptr);
@@ -1605,29 +1618,24 @@ bool mayo_hal_step() {
         // Restore focus pod state for next frame's pointer hit-testing
         s_rendering_pod     = focus_pod;
         s_rendering_bri_pct = focus_snap.brightness_pct;
-        ui_gauges_select_tile(focus_tile, LV_ANIM_OFF);
+        ui_gauges_select_tile(focus_pod, LV_ANIM_OFF);
         ui_gauges_set_drawer_open(focus_drawer, false);
     } else {
+        // Single-Pod [1x1] mode: NEVER force-override active tile so swipe/button transitions are 100% smooth!
         static bool s_single_manual_drawer = false;
-        static uint8_t s_base_single_pod   = 0;
         if (s_hovered_pod < 0 && !s_auto_tour) {
             s_single_manual_drawer = ui_gauges_is_drawer_open();
-            s_base_single_pod      = ui_gauges_get_active_tile();
         }
+        uint8_t act_pod = ui_gauges_get_active_tile();
         MayoTelemetrySnapshot single_snap;
-        bool    single_drawer = false;
-        uint8_t single_tile   = s_base_single_pod;
-        compute_pod_stagger_state(snap, s_base_single_pod, now_ms, s_single_manual_drawer,
-                                  single_snap, single_drawer, single_tile);
+        bool single_drawer = false;
+        compute_pod_stagger_state(snap, act_pod, now_ms, s_single_manual_drawer,
+                                  single_snap, single_drawer);
 
+        s_rendering_pod     = act_pod;
         s_rendering_bri_pct = single_snap.brightness_pct;
         if (s_hovered_pod >= 0 || s_auto_tour) {
-            s_rendering_pod = single_tile;
-            ui_gauges_select_tile(single_tile, LV_ANIM_OFF);
             ui_gauges_set_drawer_open(single_drawer, false);
-        } else {
-            s_rendering_pod = s_base_single_pod;
-            ui_gauges_select_tile(s_base_single_pod, LV_ANIM_OFF);
         }
         ui_gauges_update(single_snap, now_ms);
         lv_timer_handler();
