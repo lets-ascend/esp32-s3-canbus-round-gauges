@@ -1708,9 +1708,7 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         s_ui.t7_trail_head = static_cast<uint8_t>((s_ui.t7_trail_head + 1U) % kGTrailLen);
         s_ui.t7_trail_lat[s_ui.t7_trail_head] = snap.racemaster.lat_g_x100;
         s_ui.t7_trail_lon[s_ui.t7_trail_head] = snap.racemaster.lon_g_x100;
-        if (s_active_tile == 7) {
-            lv_obj_invalidate(s_ui.t7_g_canvas);
-        }
+        lv_obj_invalidate(s_ui.t7_g_canvas);
     }
 
     if (first || memcmp(&snap.racemaster, &s_cache.racemaster, sizeof(snap.racemaster)) != 0 ||

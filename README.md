@@ -119,16 +119,20 @@ pio run -e macos_sim
 ./.pio/build/macos_sim/program
 ```
 
-### Simulator Keyboard & Mouse Shortcuts
+### Interactive Showroom Deck, Keyboard & Mouse Controls
+
+Every control below is **clickable directly on the Simulator's built-in Showroom Control Deck** as well as keyboard-mapped:
 
 | Input | Action |
 | :--- | :--- |
-| **`1` – `8`** or **`←` / `→`** | Switch active simulated pod (`Pod 0`–`Pod 7`, updates `0x620+r` TX ID) |
+| **`V`** | Toggle **8-Pod Live 60 FPS Cockpit Cluster (`4x2` grid)** <-> **Single-Pod Focus** |
+| **`H`** | Toggle **Pure 1:1 Hardware Bezel** (hides control deck for clean screen recordings) |
+| **`1` – `8`** or **`←` / `→`** | Switch active pod (`Pod 0`–`Pod 7`, or click/double-click any pod in 8-Pod view) |
+| **`P`** | Toggle **Auto-Tour Showroom Mode** (cycles across all 8 pods hands-free) |
 | **`N`** or **Triple-Click** | Toggle **VW B5.5 Indigo Night Mode** (`#080D29` / `#FF1E1E`) vs **Daylight Race** |
-| **`A`** | Trigger / clear **6 Hz Critical Red Perimeter Warning Strobe** |
-| **`S`** | Toggle automated **Pikes Peak 6-Gear Compound-Turbo WOT Sweep** vs warm idle |
-| **`D`** or **Top-Bezel Drag** | Open / close translucent **Pod Setup Quick-Drawer** |
-| **`R`** or **700 ms Hold** | Reset all Peak-Hold needles and emit `0x620+r` CAN ack to stdout |
+| **`S`** or **Drag Load Bar** | Toggle **Auto WOT Hill-Climb Sweep** vs **Manual Throttle/Boost Scrubber** (`↑`/`↓` arrows) |
+| **`A` / `O` / `W` / `C`** | Fault Injectors: **`A`** High EGT, **`O`** Low Oil PSI, **`W`** WMI Fault, **`C`** CAN Dropout (6 Hz strobe) |
+| **`D` / `G` / `L` / `R`** | **`D`** Setup Drawer, **`G`** Step Mag-Ride, **`L`** Mark Orin Log, **`R`** Reset Peaks (or 700 ms hold) |
 | **`Q` / `Esc`** | Close drawer or quit simulator |
 
 ---

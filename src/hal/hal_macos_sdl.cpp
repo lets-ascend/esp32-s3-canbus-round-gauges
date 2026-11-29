@@ -1,17 +1,17 @@
 /**
  * @file hal_macos_sdl.cpp
- * @brief Native Apple Silicon macOS Simulator HAL (SDL2 + LVGL 8.4)
- *        - Renders 360x360 circular-masked DFR1221 IPS pod inside a 420x436 CNC bezel window
- *        - Maps mouse drag/swipe, click, double-click, triple-click, and 700ms long-press
- *        - Synthesizes realistic 50 Hz 1 Mbps CAN frames (0x610..0x617) for a Pikes Peak
- *          compound-turbo (GTB2056VK + S257SX-E) 2004 VW Passat B5.5 TDI ("Mayo")
- *        - Keyboard shortcuts:
- *            [1..8] Switch active simulated pod (Pod 0..7)
- *            [N]    Toggle VW B5.5 Indigo Night Mode (#080D29 / #FF1E1E)
- *            [A]    Toggle Critical Red Strobe Alarm
- *            [S]    Toggle automated Pikes Peak WOT 6-gear dyno/hillclimb sweep
- *            [D]    Toggle Top-Bezel Pod Setup Quick-Drawer
- *            [R]    Reset Peak-Hold registers
+ * @brief Showroom & Test-Bench macOS Simulator HAL (SDL2 + LVGL 8.4)
+ *
+ * View Modes:
+ *   1. Single-Pod + Interactive Control Deck (540x652, default)
+ *   2. 8-Pod Live Cockpit Cluster + Control Deck (1240x816, press [V] or click button)
+ *   3. Pure 1:1 Hardware Bezel Only (420x420, press [H] to toggle HUD)
+ *
+ * Interactive Test-Bench Features:
+ *   - Clickable on-screen Control Deck buttons with live active-state illumination
+ *   - Click-and-drag Manual Throttle / Boost Load Scrub Bar (0..100%)
+ *   - One-click Fault Injectors: High EGT, Low Oil PSI, WMI Fault, CAN Bus Dropout
+ *   - Auto-Tour Showroom Mode ([P]) + Live CAN TX Packet Flash Indicator
  */
 
 #ifdef MAYO_TARGET_MACOS_SIM
@@ -22,7 +22,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <math.h>
+#include <vector>
 
 #include "board_pins.h"
 #include "mayo_hal.h"
@@ -31,21 +33,119 @@
 #include "ui/ui_gauges.h"
 
 // ============================================================================
-// WINDOW & VIEWPORT CONSTANTS
+// VIEWPORT LAYOUT DIMENSIONS
 // ============================================================================
-static constexpr int kWinWidth   = 420;
-static constexpr int kWinHeight  = 420;
-static constexpr int kPadX       = (kWinWidth - MAYO_DISP_WIDTH) / 2;   // 30
-static constexpr int kPadY       = (kWinHeight - MAYO_DISP_HEIGHT) / 2; // 30
+enum SimViewMode : uint8_t {
+    SIM_VIEW_SINGLE_DECK  = 0, // 540 x 652: 360x360 pod + full clickable control deck
+    SIM_VIEW_COCKPIT_8POD = 1, // 1240 x 816: All 8 pods live in 4x2 grid + control deck
+    SIM_VIEW_PURE_BEZEL   = 2  // 420 x 420: Pure 1:1 round hardware bezel only
+};
+
+static constexpr int kSingleW  = 540;
+static constexpr int kSingleH  = 652;
+static constexpr int kSinglePodX = (kSingleW - MAYO_DISP_WIDTH) / 2; // 90
+static constexpr int kSinglePodY = 44;
+
+static constexpr int kCockpitW = 1240;
+static constexpr int kCockpitH = 816;
+static constexpr int kCockpitPodDia = 264; // Scaled cleanly from 360x360 with 2x2 bilinear AA
+
+static constexpr int kPureW    = 420;
+static constexpr int kPureH    = 420;
+static constexpr int kPurePad  = 30;
+
+static constexpr int kMaxFbW   = kCockpitW;
+static constexpr int kMaxFbH   = kCockpitH;
 
 // ============================================================================
-// SDL2 + LVGL STATE
+// CRISP EMBEDDED 5x7 MOTORSPORT BITMAP FONT (ZERO EXTERNAL FONT DEPENDENCY)
+// ============================================================================
+struct Glyph5x7 {
+    char    ch;
+    uint8_t rows[7]; // 5-bit row mask (bit 4 = leftmost pixel)
+};
+
+static const Glyph5x7 kFont5x7[] = {
+    {' ', {0x00,0x00,0x00,0x00,0x00,0x00,0x00}},
+    {'!', {0x04,0x04,0x04,0x04,0x04,0x00,0x04}},
+    {'%', {0x19,0x19,0x02,0x04,0x08,0x13,0x13}},
+    {'(', {0x02,0x04,0x08,0x08,0x08,0x04,0x02}},
+    {')', {0x08,0x04,0x02,0x02,0x02,0x04,0x08}},
+    {'+', {0x00,0x04,0x04,0x1F,0x04,0x04,0x00}},
+    {',', {0x00,0x00,0x00,0x00,0x04,0x04,0x08}},
+    {'-', {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}},
+    {'.', {0x00,0x00,0x00,0x00,0x00,0x0C,0x0C}},
+    {'/', {0x01,0x02,0x02,0x04,0x08,0x08,0x10}},
+    {':', {0x00,0x0C,0x0C,0x00,0x0C,0x0C,0x00}},
+    {'<', {0x02,0x04,0x08,0x10,0x08,0x04,0x02}},
+    {'=', {0x00,0x00,0x1F,0x00,0x1F,0x00,0x00}},
+    {'>', {0x08,0x04,0x02,0x01,0x02,0x04,0x08}},
+    {'[', {0x0E,0x08,0x08,0x08,0x08,0x08,0x0E}},
+    {']', {0x0E,0x02,0x02,0x02,0x02,0x02,0x0E}},
+    {'|', {0x04,0x04,0x04,0x04,0x04,0x04,0x04}},
+    {'0', {0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}},
+    {'1', {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}},
+    {'2', {0x0E,0x11,0x01,0x06,0x08,0x10,0x1F}},
+    {'3', {0x1F,0x02,0x04,0x06,0x01,0x11,0x0E}},
+    {'4', {0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}},
+    {'5', {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}},
+    {'6', {0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}},
+    {'7', {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}},
+    {'8', {0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}},
+    {'9', {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}},
+    {'A', {0x0E,0x11,0x11,0x1F,0x11,0x11,0x11}},
+    {'B', {0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E}},
+    {'C', {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}},
+    {'D', {0x1C,0x12,0x11,0x11,0x11,0x12,0x1C}},
+    {'E', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}},
+    {'F', {0x1F,0x10,0x10,0x1E,0x10,0x10,0x10}},
+    {'G', {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}},
+    {'H', {0x11,0x11,0x11,0x1F,0x11,0x11,0x11}},
+    {'I', {0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}},
+    {'J', {0x07,0x02,0x02,0x02,0x12,0x12,0x0C}},
+    {'K', {0x11,0x12,0x14,0x18,0x14,0x12,0x11}},
+    {'L', {0x10,0x10,0x10,0x10,0x10,0x10,0x1F}},
+    {'M', {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}},
+    {'N', {0x11,0x19,0x15,0x13,0x11,0x11,0x11}},
+    {'O', {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}},
+    {'P', {0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}},
+    {'Q', {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}},
+    {'R', {0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}},
+    {'S', {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}},
+    {'T', {0x1F,0x04,0x04,0x04,0x04,0x04,0x04}},
+    {'U', {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}},
+    {'V', {0x11,0x11,0x11,0x11,0x11,0x0A,0x04}},
+    {'W', {0x11,0x11,0x11,0x15,0x15,0x1B,0x11}},
+    {'X', {0x11,0x11,0x0A,0x04,0x0A,0x11,0x11}},
+    {'Y', {0x11,0x11,0x0A,0x04,0x04,0x04,0x04}},
+    {'Z', {0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}},
+};
+
+static const uint8_t *lookup_glyph(char c) {
+    char up = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+    for (const auto &g : kFont5x7) {
+        if (g.ch == up) return g.rows;
+    }
+    return kFont5x7[0].rows;
+}
+
+// ============================================================================
+// SIMULATOR GLOBAL STATE
 // ============================================================================
 static SDL_Window   *s_window     = nullptr;
 static SDL_Renderer *s_renderer   = nullptr;
 static SDL_Texture  *s_texture    = nullptr;
-static uint32_t      s_argb_fb[kWinWidth * kWinHeight];
+static int           s_win_w      = kSingleW;
+static int           s_win_h      = kSingleH;
+static SimViewMode   s_view_mode  = SIM_VIEW_SINGLE_DECK;
+static SimViewMode   s_prev_non_pure = SIM_VIEW_SINGLE_DECK;
 
+// ARGB8888 window canvas + per-pod 360x360 ARGB8888 offscreen cache
+static uint32_t s_win_fb[kMaxFbW * kMaxFbH];
+static uint32_t s_pod_argb[MAYO_POD_COUNT][MAYO_DISP_WIDTH * MAYO_DISP_HEIGHT];
+static uint8_t  s_rendering_pod = 0;
+
+// LVGL buffers & drivers
 static lv_disp_draw_buf_t s_draw_buf;
 static lv_color_t         s_lv_buf1[MAYO_DISP_WIDTH * MAYO_DISP_HEIGHT];
 static lv_color_t         s_lv_buf2[MAYO_DISP_WIDTH * MAYO_DISP_HEIGHT];
@@ -53,53 +153,144 @@ static lv_disp_drv_t      s_disp_drv;
 static lv_indev_drv_t     s_indev_drv;
 static lv_indev_t        *s_pointer_indev = nullptr;
 
-// Mouse pointer state
-static int16_t s_mouse_x       = MAYO_DISP_RADIUS;
-static int16_t s_mouse_y       = MAYO_DISP_RADIUS;
-static bool    s_mouse_pressed = false;
+// Pointer state
+static int16_t s_mouse_x        = MAYO_DISP_RADIUS;
+static int16_t s_mouse_y        = MAYO_DISP_RADIUS;
+static bool    s_mouse_pressed  = false;
+static bool    s_dragging_load  = false;
 
-// Simulation controls
-static bool     s_running          = true;
-static bool     s_wot_sweep_active = true;   // Start with lively Pikes Peak sweep; toggle with [S]
-static bool     s_manual_crit_alm  = false;  // Toggled with [A]
-static uint8_t  s_sim_susp_mode    = MAYO_SUSP_MODE_ATTACK;
-static uint32_t s_last_sdl_tick    = 0;
-static uint32_t s_last_can_50hz_ms = 0;
-static uint32_t s_autoclose_ms     = 0;
+// Showroom / Test-Bench Controls
+static bool     s_running           = true;
+static bool     s_wot_sweep_active  = true;   // [S] Automated Pikes Peak WOT vs Manual Load
+static float    s_manual_load       = 0.72f;  // 0.0 .. 1.0 manual throttle/boost scrubber
+static bool     s_auto_tour         = false;  // [P] Cycles pods automatically every 3.8s
+static uint32_t s_last_tour_ms      = 0;
+
+// Fault injectors
+static bool     s_fault_high_egt    = false;  // [A] >= 1625F EGT strobe
+static bool     s_fault_low_oil     = false;  // [O] 11.2 PSI @ >2500 RPM strobe
+static bool     s_fault_wmi         = false;  // [W] WMI flow fault bit strobe
+static bool     s_fault_can_drop    = false;  // [C] Halts 50Hz CAN -> >1000ms NO CAN BUS strobe
+
+static uint8_t  s_sim_susp_mode     = MAYO_SUSP_MODE_ATTACK;
+static uint32_t s_last_sdl_tick     = 0;
+static uint32_t s_last_can_50hz_ms  = 0;
+static uint32_t s_autoclose_ms      = 0;
+
+// Live CAN TX monitor banner
+static uint32_t s_last_tx_flash_ms  = 0;
+static char     s_last_tx_summary[64] = "READY";
 
 // ============================================================================
-// CNC ALUMINUM CIRCULAR BEZEL COMPOSITOR
+// CLICKABLE ON-SCREEN BUTTON REGISTRY
 // ============================================================================
-static void init_bezel_backdrop() {
-    const float cx = kWinWidth * 0.5f;
-    const float cy = kWinHeight * 0.5f;
+enum DeckBtnId : uint8_t {
+    BTN_POD_0 = 0, BTN_POD_1, BTN_POD_2, BTN_POD_3,
+    BTN_POD_4, BTN_POD_5, BTN_POD_6, BTN_POD_7,
+    BTN_VIEW_MODE,
+    BTN_NIGHT_MODE,
+    BTN_WOT_SWEEP,
+    BTN_AUTO_TOUR,
+    BTN_FAULT_EGT,
+    BTN_FAULT_OIL,
+    BTN_FAULT_WMI,
+    BTN_FAULT_CAN,
+    BTN_DRAWER,
+    BTN_STEP_MAG,
+    BTN_MARK_LOG,
+    BTN_RESET_PEAKS,
+    BTN_LOAD_SLIDER
+};
 
-    for (int y = 0; y < kWinHeight; ++y) {
-        for (int x = 0; x < kWinWidth; ++x) {
-            const float dx = (x + 0.5f) - cx;
-            const float dy = (y + 0.5f) - cy;
-            const float dist = sqrtf(dx * dx + dy * dy);
+struct DeckButton {
+    DeckBtnId id;
+    int       x, y, w, h;
+    char      label[32];
+    bool      active;
+    uint32_t  active_rgb;
+};
 
-            uint8_t r = 10, g = 12, b = 16;
-            if (dist >= 180.0f && dist <= 198.0f) {
-                // Machined chamfered CNC bezel ring around 360px display
-                float ring_t = (dist - 180.0f) / 18.0f;
-                float spec = 0.55f + 0.45f * (-dx - dy) / (dist + 1.0f);
-                int shade = static_cast<int>((36.0f + 28.0f * sinf(ring_t * 3.14159f)) * spec);
-                if (shade < 14) shade = 14;
-                if (shade > 90) shade = 90;
-                r = static_cast<uint8_t>(shade);
-                g = static_cast<uint8_t>(shade + 2);
-                b = static_cast<uint8_t>(shade + 6);
-            } else if (dist > 198.0f) {
-                // Dark carbon dash surround
-                r = 7; g = 8; b = 11;
-            }
-            s_argb_fb[y * kWinWidth + x] = (0xFFU << 24) | (r << 16) | (g << 8) | b;
+static std::vector<DeckButton> s_deck_btns;
+static SDL_Rect s_cockpit_pod_rects[MAYO_POD_COUNT];
+
+// ============================================================================
+// 2D FRAMEBUFFER DRAWING PRIMITIVES (ROUNDED PILLS, BEZELS, PIXEL TEXT)
+// ============================================================================
+static inline void put_px(int x, int y, uint32_t argb) {
+    if (x >= 0 && x < s_win_w && y >= 0 && y < s_win_h) {
+        s_win_fb[y * s_win_w + x] = argb;
+    }
+}
+
+static void fill_rect(int x, int y, int w, int h, uint32_t argb) {
+    int x2 = x + w;
+    int y2 = y + h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x2 > s_win_w) x2 = s_win_w;
+    if (y2 > s_win_h) y2 = s_win_h;
+    for (int py = y; py < y2; ++py) {
+        uint32_t *row = &s_win_fb[py * s_win_w];
+        for (int px = x; px < x2; ++px) {
+            row[px] = argb;
         }
     }
 }
 
+static void draw_rounded_box(int x, int y, int w, int h, int r, uint32_t fill_argb, uint32_t border_argb) {
+    for (int py = y; py < y + h; ++py) {
+        for (int px = x; px < x + w; ++px) {
+            int dx = 0, dy = 0;
+            if (px < x + r)          dx = (x + r) - px;
+            else if (px >= x + w - r) dx = px - (x + w - r - 1);
+            if (py < y + r)          dy = (y + r) - py;
+            else if (py >= y + h - r) dy = py - (y + h - r - 1);
+
+            int d2 = dx * dx + dy * dy;
+            if (d2 <= r * r) {
+                bool is_border = (px == x || px == x + w - 1 || py == y || py == y + h - 1) ||
+                                 (dx > 0 && dy > 0 && d2 >= (r - 1) * (r - 1));
+                put_px(px, py, is_border ? border_argb : fill_argb);
+            }
+        }
+    }
+}
+
+static int text_width_px(const char *s, int scale = 1) {
+    int len = static_cast<int>(strlen(s));
+    return (len > 0) ? (len * 6 * scale - scale) : 0;
+}
+
+static void draw_text(int x, int y, const char *s, uint32_t argb, int scale = 1) {
+    int cx = x;
+    for (const char *p = s; *p; ++p) {
+        const uint8_t *rows = lookup_glyph(*p);
+        for (int ry = 0; ry < 7; ++ry) {
+            uint8_t bits = rows[ry];
+            for (int rx = 0; rx < 5; ++rx) {
+                if (bits & (1U << (4 - rx))) {
+                    for (int sy = 0; sy < scale; ++sy) {
+                        for (int sx = 0; sx < scale; ++sx) {
+                            put_px(cx + rx * scale + sx, y + ry * scale + sy, argb);
+                        }
+                    }
+                }
+            }
+        }
+        cx += 6 * scale;
+    }
+}
+
+static void draw_text_centered(int box_x, int box_y, int box_w, int box_h,
+                               const char *s, uint32_t argb, int scale = 1) {
+    int tw = text_width_px(s, scale);
+    int th = 7 * scale;
+    draw_text(box_x + (box_w - tw) / 2, box_y + (box_h - th) / 2, s, argb, scale);
+}
+
+// ============================================================================
+// BLITTING CIRCULAR PODS + MACHINED CNC ALUMINUM BEZELS
+// ============================================================================
 static inline uint32_t rgb565_to_argb8888(uint16_t c, uint8_t bri_pct) {
     uint32_t r5 = (c >> 11) & 0x1FU;
     uint32_t g6 = (c >> 5)  & 0x3FU;
@@ -109,7 +300,6 @@ static inline uint32_t rgb565_to_argb8888(uint16_t c, uint8_t bri_pct) {
     uint32_t g8 = (g6 * 259U + 33U) >> 6;
     uint32_t b8 = (b5 * 527U + 23U) >> 6;
 
-    // Simulate LEDC PWM backlight brightness (20..100%)
     uint32_t scale = 75U + (static_cast<uint32_t>(bri_pct) * 180U) / 100U;
     r8 = (r8 * scale) >> 8;
     g8 = (g8 * scale) >> 8;
@@ -120,34 +310,389 @@ static inline uint32_t rgb565_to_argb8888(uint16_t c, uint8_t bri_pct) {
 
 static void sdl_disp_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_p) {
     const uint8_t bri = mayoState().getBrightnessPct();
-    const float r_max_sq = static_cast<float>(MAYO_DISP_RADIUS * MAYO_DISP_RADIUS);
+    uint32_t *dst_pod = s_pod_argb[s_rendering_pod % MAYO_POD_COUNT];
 
     for (int32_t y = area->y1; y <= area->y2; ++y) {
-        const float dy = (y + 0.5f) - MAYO_DISP_RADIUS;
+        uint32_t *row = &dst_pod[y * MAYO_DISP_WIDTH];
         for (int32_t x = area->x1; x <= area->x2; ++x) {
-            const float dx = (x + 0.5f) - MAYO_DISP_RADIUS;
-            const float d2 = dx * dx + dy * dy;
-            const uint16_t raw = color_p->full;
+            row[x] = rgb565_to_argb8888(color_p->full, bri);
             color_p++;
+        }
+    }
+    lv_disp_flush_ready(drv);
+}
 
-            if (d2 <= r_max_sq) {
-                const int wx = kPadX + x;
-                const int wy = kPadY + y;
-                s_argb_fb[wy * kWinWidth + wx] = rgb565_to_argb8888(raw, bri);
+/** Composite one 360x360 pod at arbitrary destination diameter (e.g. 360px or 264px) with CNC bezel */
+static void blit_pod_with_bezel(uint8_t pod_idx, int dst_x, int dst_y, int dst_dia, bool focused_ring) {
+    const uint32_t *src = s_pod_argb[pod_idx % MAYO_POD_COUNT];
+    const float rad_screen = dst_dia * 0.5f;
+    const float bezel_w    = (dst_dia >= 340) ? 16.0f : 11.0f;
+    const float rad_outer  = rad_screen + bezel_w;
+    const float cx         = dst_x + rad_screen;
+    const float cy         = dst_y + rad_screen;
+
+    const int min_x = static_cast<int>(floorf(cx - rad_outer - 3.0f));
+    const int max_x = static_cast<int>(ceilf(cx + rad_outer + 3.0f));
+    const int min_y = static_cast<int>(floorf(cy - rad_outer - 3.0f));
+    const int max_y = static_cast<int>(ceilf(cy + rad_outer + 3.0f));
+
+    for (int py = min_y; py <= max_y; ++py) {
+        if (py < 0 || py >= s_win_h) continue;
+        const float dy = (py + 0.5f) - cy;
+        for (int px = min_x; px <= max_x; ++px) {
+            if (px < 0 || px >= s_win_w) continue;
+            const float dx = (px + 0.5f) - cx;
+            const float dist = sqrtf(dx * dx + dy * dy);
+
+            if (dist <= rad_screen) {
+                if (dst_dia == MAYO_DISP_WIDTH) {
+                    int sx = px - dst_x;
+                    int sy = py - dst_y;
+                    if (sx >= 0 && sx < MAYO_DISP_WIDTH && sy >= 0 && sy < MAYO_DISP_HEIGHT) {
+                        put_px(px, py, src[sy * MAYO_DISP_WIDTH + sx]);
+                    }
+                } else {
+                    // 2x2 supersampled downsample from 360x360 -> dst_dia for crisp arcs & text
+                    float u0 = ((px - dst_x) + 0.25f) * (360.0f / dst_dia);
+                    float v0 = ((py - dst_y) + 0.25f) * (360.0f / dst_dia);
+                    float u1 = ((px - dst_x) + 0.75f) * (360.0f / dst_dia);
+                    float v1 = ((py - dst_y) + 0.75f) * (360.0f / dst_dia);
+                    int x0 = static_cast<int>(u0); if (x0 < 0) x0 = 0; if (x0 > 359) x0 = 359;
+                    int y0 = static_cast<int>(v0); if (y0 < 0) y0 = 0; if (y0 > 359) y0 = 359;
+                    int x1 = static_cast<int>(u1); if (x1 < 0) x1 = 0; if (x1 > 359) x1 = 359;
+                    int y1 = static_cast<int>(v1); if (y1 < 0) y1 = 0; if (y1 > 359) y1 = 359;
+
+                    uint32_t c00 = src[y0 * 360 + x0];
+                    uint32_t c10 = src[y0 * 360 + x1];
+                    uint32_t c01 = src[y1 * 360 + x0];
+                    uint32_t c11 = src[y1 * 360 + x1];
+
+                    uint32_t r = (((c00 >> 16) & 0xFF) + ((c10 >> 16) & 0xFF) +
+                                  ((c01 >> 16) & 0xFF) + ((c11 >> 16) & 0xFF)) >> 2;
+                    uint32_t g = (((c00 >> 8) & 0xFF) + ((c10 >> 8) & 0xFF) +
+                                  ((c01 >> 8) & 0xFF) + ((c11 >> 8) & 0xFF)) >> 2;
+                    uint32_t b = ((c00 & 0xFF) + (c10 & 0xFF) + (c01 & 0xFF) + (c11 & 0xFF)) >> 2;
+                    put_px(px, py, (0xFFU << 24) | (r << 16) | (g << 8) | b);
+                }
+            } else if (dist <= rad_outer) {
+                float ring_t = (dist - rad_screen) / bezel_w;
+                if (focused_ring && ring_t > 0.78f) {
+                    put_px(px, py, 0xFF00D8FFU); // Crisp cyan focus halo on selected pod in 8-pod view
+                } else {
+                    float spec = 0.58f + 0.42f * (-dx - dy) / (dist + 1.0f);
+                    int shade = static_cast<int>((34.0f + 30.0f * sinf(ring_t * 3.14159f)) * spec);
+                    if (shade < 14) shade = 14;
+                    if (shade > 92) shade = 92;
+                    uint32_t col = (0xFFU << 24) |
+                                   (static_cast<uint32_t>(shade) << 16) |
+                                   (static_cast<uint32_t>(shade + 2) << 8) |
+                                   static_cast<uint32_t>(shade + 6);
+                    put_px(px, py, col);
+                }
             }
         }
     }
+}
 
-    if (lv_disp_flush_is_last(drv) && s_renderer && s_texture) {
-        SDL_UpdateTexture(s_texture, nullptr, s_argb_fb, kWinWidth * static_cast<int>(sizeof(uint32_t)));
+// ============================================================================
+// INTERACTIVE SHOWROOM CONTROL DECK & KEYBOARD LEGEND RENDERER
+// ============================================================================
+static const char *kPodShortNames[MAYO_POD_COUNT] = {
+    "1 BOOST", "2 EGT", "3 VITALS", "4 FUEL",
+    "5 INJECT", "6 01E", "7 MAGRIDE", "8 ORIN"
+};
+
+static void set_view_mode(SimViewMode next_mode) {
+    if (s_view_mode == next_mode) return;
+    if (next_mode != SIM_VIEW_PURE_BEZEL) {
+        s_prev_non_pure = next_mode;
+    }
+    s_view_mode = next_mode;
+
+    if (s_view_mode == SIM_VIEW_SINGLE_DECK) {
+        s_win_w = kSingleW;
+        s_win_h = kSingleH;
+    } else if (s_view_mode == SIM_VIEW_COCKPIT_8POD) {
+        s_win_w = kCockpitW;
+        s_win_h = kCockpitH;
+    } else {
+        s_win_w = kPureW;
+        s_win_h = kPureH;
+    }
+
+    if (s_window && s_renderer) {
+        if (s_texture) {
+            SDL_DestroyTexture(s_texture);
+            s_texture = nullptr;
+        }
+        SDL_SetWindowSize(s_window, s_win_w, s_win_h);
+        SDL_SetWindowPosition(s_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
+        s_texture = SDL_CreateTexture(
+            s_renderer,
+            SDL_PIXELFORMAT_ARGB8888,
+            SDL_TEXTUREACCESS_STREAMING,
+            s_win_w,
+            s_win_h
+        );
+    }
+}
+
+static void build_and_draw_control_deck(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
+    s_deck_btns.clear();
+    if (s_view_mode == SIM_VIEW_PURE_BEZEL) {
+        return;
+    }
+
+    // Top Showroom Status Bar
+    fill_rect(0, 0, s_win_w, 30, 0xFF0D1119U);
+    fill_rect(0, 29, s_win_w, 1, 0xFF222C3EU);
+
+    char hdr[128];
+    snprintf(hdr, sizeof(hdr), "MAYO B5.5 TDI SHOWROOM  |  ACTIVE POD %u (%s)  |  %s",
+             static_cast<unsigned>(snap.pod_role + 1U),
+             kPodShortNames[snap.pod_role] + 2,
+             snap.night_mode_active ? "VW B5.5 INDIGO NIGHT" : "DAYLIGHT MOTORSPORT");
+    draw_text(14, 11, hdr, 0xFFE2E8F0U, 1);
+
+    // Live CAN TX Indicator Pill on Top-Right
+    const bool tx_hot = (s_last_tx_flash_ms > 0) && ((now_ms - s_last_tx_flash_ms) < 900U);
+    int tx_w = 186;
+    draw_rounded_box(s_win_w - tx_w - 10, 5, tx_w, 20, 6,
+                     tx_hot ? 0xFF063B25U : 0xFF141B27U,
+                     tx_hot ? 0xFF00E676U : 0xFF28354AU);
+    char tx_txt[80];
+    snprintf(tx_txt, sizeof(tx_txt), "CAN TX: %s", s_last_tx_summary);
+    draw_text_centered(s_win_w - tx_w - 10, 5, tx_w, 20, tx_txt,
+                       tx_hot ? 0xFF00E676U : 0xFF94A3B8U, 1);
+
+    // Deck Panel Area
+    const int deck_y = (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? 628 : 426;
+    const int deck_h = s_win_h - deck_y;
+    fill_rect(0, deck_y, s_win_w, deck_h, 0xFF0B0E16U);
+    fill_rect(0, deck_y, s_win_w, 1, 0xFF253147U);
+
+    // Center a 516px-wide deck block in Single view, or 1080px-wide layout in Cockpit view
+    const int pad_x = 12;
+    const int avail_w = s_win_w - pad_x * 2;
+
+    // --- ROW 1: Pod Switcher [1..8] ---
+    const int r1_y = deck_y + 8;
+    const int pod_gap = 4;
+    const int pod_bw  = (avail_w - pod_gap * 7) / 8;
+    for (uint8_t i = 0; i < MAYO_POD_COUNT; ++i) {
+        DeckButton b{};
+        b.id         = static_cast<DeckBtnId>(BTN_POD_0 + i);
+        b.x          = pad_x + i * (pod_bw + pod_gap);
+        b.y          = r1_y;
+        b.w          = pod_bw;
+        b.h          = 26;
+        snprintf(b.label, sizeof(b.label), "[%s]", kPodShortNames[i]);
+        b.active     = (ui_gauges_get_active_tile() == i) && (s_view_mode != SIM_VIEW_COCKPIT_8POD || snap.pod_role == i);
+        b.active_rgb = snap.night_mode_active ? 0xFFFF1E1EU : 0xFF00D8FFU;
+        s_deck_btns.push_back(b);
+    }
+
+    // --- ROW 2: View Mode, Night Theme, WOT Sweep, Auto-Tour ---
+    const int r2_y = r1_y + 32;
+    const int r2_gap = 6;
+    const int r2_bw  = (avail_w - r2_gap * 3) / 4;
+    const struct {
+        DeckBtnId   id;
+        const char *lbl;
+        bool        act;
+        uint32_t    col;
+    } r2_defs[4] = {
+        {BTN_VIEW_MODE,  (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? "[V] 1-POD FOCUS" : "[V] 8-POD COCKPIT",
+                         (s_view_mode == SIM_VIEW_COCKPIT_8POD), 0xFF00D8FFU},
+        {BTN_NIGHT_MODE, "[N] B5.5 INDIGO", snap.night_mode_active, 0xFF3A66FFU},
+        {BTN_WOT_SWEEP,  s_wot_sweep_active ? "[S] WOT SWEEP: ON" : "[S] MANUAL LOAD",
+                         s_wot_sweep_active, 0xFF00E676U},
+        {BTN_AUTO_TOUR,  "[P] AUTO-TOUR", s_auto_tour, 0xFFFFB300U}
+    };
+    for (int i = 0; i < 4; ++i) {
+        DeckButton b{};
+        b.id         = r2_defs[i].id;
+        b.x          = pad_x + i * (r2_bw + r2_gap);
+        b.y          = r2_y;
+        b.w          = r2_bw;
+        b.h          = 28;
+        snprintf(b.label, sizeof(b.label), "%s", r2_defs[i].lbl);
+        b.active     = r2_defs[i].act;
+        b.active_rgb = r2_defs[i].col;
+        s_deck_btns.push_back(b);
+    }
+
+    // --- ROW 3: Interactive Click/Drag Throttle & Boost Load Scrubber ---
+    const int r3_y = r2_y + 34;
+    const int slider_h = 26;
+    DeckButton sl{};
+    sl.id = BTN_LOAD_SLIDER;
+    sl.x  = pad_x;
+    sl.y  = r3_y;
+    sl.w  = avail_w;
+    sl.h  = slider_h;
+    sl.active = !s_wot_sweep_active;
+    sl.active_rgb = 0xFF00D8FFU;
+    s_deck_btns.push_back(sl);
+
+    // Render scrubber bar directly
+    draw_rounded_box(sl.x, sl.y, sl.w, sl.h, 7, 0xFF121824U,
+                     (!s_wot_sweep_active) ? 0xFF00D8FFU : 0xFF283448U);
+    float disp_load = s_wot_sweep_active
+        ? (static_cast<float>(snap.boost_air.boost_total_x10) / 665.0f)
+        : s_manual_load;
+    if (disp_load < 0.0f) disp_load = 0.0f;
+    if (disp_load > 1.0f) disp_load = 1.0f;
+    int fill_w = static_cast<int>((sl.w - 6) * disp_load);
+    if (fill_w > 4) {
+        uint32_t bar_col = snap.night_mode_active ? 0xFFAA1828U : 0xFF086988U;
+        draw_rounded_box(sl.x + 3, sl.y + 3, fill_w, sl.h - 6, 5, bar_col, bar_col);
+    }
+    char sl_txt[128];
+    snprintf(sl_txt, sizeof(sl_txt),
+             "%s  %u%%  (%u.%u PSI | %u RPM)  --  CLICK/DRAG OR UP/DOWN ARROWS TO REV",
+             s_wot_sweep_active ? "AUTO WOT TELEMETRY:" : "MANUAL THROTTLE:",
+             static_cast<unsigned>(disp_load * 100.0f),
+             snap.boost_air.boost_total_x10 / 10U,
+             snap.boost_air.boost_total_x10 % 10U,
+             static_cast<unsigned>(snap.egt_rpm.rpm));
+    draw_text_centered(sl.x, sl.y, sl.w, sl.h, sl_txt, 0xFFF8FAFCU, 1);
+
+    // --- ROW 4: Fault / Alarm Injectors + Pod Action Triggers ---
+    const int r4_y = r3_y + 32;
+    if (s_view_mode == SIM_VIEW_COCKPIT_8POD) {
+        // Wide cockpit: all 8 fault + action buttons on one clean row!
+        const int gap8 = 6;
+        const int bw8  = (avail_w - gap8 * 7) / 8;
+        const struct {
+            DeckBtnId id; const char *lbl; bool act; uint32_t col;
+        } row8[8] = {
+            {BTN_FAULT_EGT,   "[A] HIGH EGT",   s_fault_high_egt, 0xFFFF1E1EU},
+            {BTN_FAULT_OIL,   "[O] LOW OIL",    s_fault_low_oil,  0xFFFF1E1EU},
+            {BTN_FAULT_WMI,   "[W] WMI FAULT",  s_fault_wmi,      0xFFFF1E1EU},
+            {BTN_FAULT_CAN,   "[C] DROP CAN",   s_fault_can_drop, 0xFFFF1E1EU},
+            {BTN_DRAWER,      "[D] POD SETUP",  ui_gauges_is_drawer_open(), 0xFF00D8FFU},
+            {BTN_STEP_MAG,    "[G] MAG-RIDE",   false,            0xFFFFB300U},
+            {BTN_MARK_LOG,    "[L] MARK LOG",   false,            0xFF00E676U},
+            {BTN_RESET_PEAKS, "[R] RST PEAKS",  false,            0xFF00E676U},
+        };
+        for (int i = 0; i < 8; ++i) {
+            DeckButton b{};
+            b.id = row8[i].id;
+            b.x  = pad_x + i * (bw8 + gap8);
+            b.y  = r4_y;
+            b.w  = bw8;
+            b.h  = 28;
+            snprintf(b.label, sizeof(b.label), "%s", row8[i].lbl);
+            b.active = row8[i].act;
+            b.active_rgb = row8[i].col;
+            s_deck_btns.push_back(b);
+        }
+    } else {
+        // Compact Single-Pod view: 4 Fault Injectors on Row 4 + 4 Action Buttons on Row 5
+        const int gap4 = 6;
+        const int bw4  = (avail_w - gap4 * 3) / 4;
+        const struct {
+            DeckBtnId id; const char *lbl; bool act; uint32_t col;
+        } faults[4] = {
+            {BTN_FAULT_EGT, "[A] HIGH EGT",  s_fault_high_egt, 0xFFFF1E1EU},
+            {BTN_FAULT_OIL, "[O] LOW OIL",   s_fault_low_oil,  0xFFFF1E1EU},
+            {BTN_FAULT_WMI, "[W] WMI FAULT", s_fault_wmi,      0xFFFF1E1EU},
+            {BTN_FAULT_CAN, "[C] DROP CAN",  s_fault_can_drop, 0xFFFF1E1EU},
+        };
+        const struct {
+            DeckBtnId id; const char *lbl; bool act; uint32_t col;
+        } actions[4] = {
+            {BTN_DRAWER,      "[D] SETUP",    ui_gauges_is_drawer_open(), 0xFF00D8FFU},
+            {BTN_STEP_MAG,    "[G] MAG-MODE", false, 0xFFFFB300U},
+            {BTN_MARK_LOG,    "[L] MARK LOG", false, 0xFF00E676U},
+            {BTN_RESET_PEAKS, "[R] PEAKS",    false, 0xFF00E676U},
+        };
+        for (int i = 0; i < 4; ++i) {
+            DeckButton bf{};
+            bf.id = faults[i].id;
+            bf.x  = pad_x + i * (bw4 + gap4);
+            bf.y  = r4_y;
+            bf.w  = bw4;
+            bf.h  = 26;
+            snprintf(bf.label, sizeof(bf.label), "%s", faults[i].lbl);
+            bf.active = faults[i].act;
+            bf.active_rgb = faults[i].col;
+            s_deck_btns.push_back(bf);
+
+            DeckButton ba{};
+            ba.id = actions[i].id;
+            ba.x  = pad_x + i * (bw4 + gap4);
+            ba.y  = r4_y + 30;
+            ba.w  = bw4;
+            ba.h  = 26;
+            snprintf(ba.label, sizeof(ba.label), "%s", actions[i].lbl);
+            ba.active = actions[i].act;
+            ba.active_rgb = actions[i].col;
+            s_deck_btns.push_back(ba);
+        }
+    }
+
+    // Draw all registered pill buttons (except slider already drawn)
+    for (const auto &b : s_deck_btns) {
+        if (b.id == BTN_LOAD_SLIDER) continue;
+        uint32_t bg     = b.active ? b.active_rgb : 0xFF151C28U;
+        uint32_t border = b.active ? 0xFFFFFFFFU  : 0xFF2B3952U;
+        uint32_t fg     = b.active
+            ? ((b.active_rgb == 0xFF00D8FFU || b.active_rgb == 0xFF00E676U || b.active_rgb == 0xFFFFB300U)
+                ? 0xFF05080EU : 0xFFFFFFFFU)
+            : 0xFFCBD5E1U;
+        draw_rounded_box(b.x, b.y, b.w, b.h, 7, bg, border);
+        draw_text_centered(b.x, b.y, b.w, b.h, b.label, fg, 1);
+    }
+
+    // Bottom Touch Gesture Legend Footer
+    const char *footer = (s_view_mode == SIM_VIEW_COCKPIT_8POD)
+        ? "TOUCH UX: CLICK ANY POD TO FOCUS (DBL-CLICK TO ZOOM)  |  HOLD POD 700MS = RESET PEAKS  |  [H] PURE BEZEL  |  [Q] QUIT"
+        : "DRAG DIAL L/R = SWIPE  |  PULL TOP BEZEL = SETUP  |  HOLD 700MS = PEAKS  |  [H] PURE BEZEL";
+    draw_text_centered(0, s_win_h - 18, s_win_w, 14, footer, 0xFF64748BU, 1);
+}
+
+// ============================================================================
+// FULL WINDOW COMPOSITOR
+// ============================================================================
+static void present_frame(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
+    // Clear carbon backdrop
+    fill_rect(0, 0, s_win_w, s_win_h, snap.night_mode_active ? 0xFF050816U : 0xFF07080BU);
+
+    if (s_view_mode == SIM_VIEW_PURE_BEZEL) {
+        blit_pod_with_bezel(ui_gauges_get_active_tile(), kPurePad, kPurePad, MAYO_DISP_WIDTH, false);
+    } else if (s_view_mode == SIM_VIEW_SINGLE_DECK) {
+        blit_pod_with_bezel(ui_gauges_get_active_tile(), kSinglePodX, kSinglePodY, MAYO_DISP_WIDTH, false);
+        build_and_draw_control_deck(snap, now_ms);
+    } else {
+        // 8-Pod 4x2 Live Cockpit Grid
+        const int cols = 4;
+        const int cell_w = kCockpitW / cols; // 310
+        const int row_y[2] = {42, 336};
+        for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
+            int c = p % cols;
+            int r = p / cols;
+            int px = c * cell_w + (cell_w - kCockpitPodDia) / 2;
+            int py = row_y[r];
+            s_cockpit_pod_rects[p] = {px, py, kCockpitPodDia, kCockpitPodDia};
+            blit_pod_with_bezel(p, px, py, kCockpitPodDia, (p == snap.pod_role));
+        }
+        build_and_draw_control_deck(snap, now_ms);
+    }
+
+    if (s_renderer && s_texture) {
+        SDL_UpdateTexture(s_texture, nullptr, s_win_fb, s_win_w * static_cast<int>(sizeof(uint32_t)));
         SDL_RenderClear(s_renderer);
         SDL_RenderCopy(s_renderer, s_texture, nullptr, nullptr);
         SDL_RenderPresent(s_renderer);
     }
-
-    lv_disp_flush_ready(drv);
 }
 
+// ============================================================================
+// LVGL POINTER + HAL CALLBACKS
+// ============================================================================
 static void sdl_pointer_read_cb(lv_indev_drv_t *drv, lv_indev_data_t *data) {
     (void)drv;
     data->point.x = s_mouse_x;
@@ -160,19 +705,14 @@ static void update_window_title() {
     MayoTelemetrySnapshot snap = mayoState().snapshot(mayo_hal_millis());
     char title[160];
     snprintf(title, sizeof(title),
-             "Mayo B5.5 TDI 8-Pod HMI | Pod %u (Tile %u, TX 0x%03X) | %s | %s%s",
+             "Mayo B5.5 TDI 8-Pod HMI | %s | Pod %u (TX 0x%03X) | %s",
+             (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? "8-POD LIVE COCKPIT" : "SINGLE POD",
              static_cast<unsigned>(snap.pod_role),
-             static_cast<unsigned>(ui_gauges_get_active_tile()),
              static_cast<unsigned>(MAYO_CAN_TX_BASE_ID + snap.pod_role),
-             snap.night_mode_active ? "VW B5.5 INDIGO" : "DAYLIGHT RACE",
-             s_wot_sweep_active ? "WOT PIKES PEAK SWEEP" : "IDLE / CRUISE",
-             s_manual_crit_alm ? " [ALARM!]" : "");
+             snap.night_mode_active ? "VW B5.5 INDIGO" : "DAYLIGHT RACE");
     SDL_SetWindowTitle(s_window, title);
 }
 
-// ============================================================================
-// HAL CALLBACKS (POD -> S32K312 CAN TX + NVS SIMULATION)
-// ============================================================================
 static void sim_on_tx_cmd(mayo_pod_cmd_type_t cmd_type, uint16_t cmd_val) {
     uint8_t role = mayoState().getPodRole();
     uint32_t tx_id = MAYO_CAN_TX_BASE_ID + role;
@@ -183,16 +723,19 @@ static void sim_on_tx_cmd(mayo_pod_cmd_type_t cmd_type, uint16_t cmd_val) {
     pkt.cmd_val   = cmd_val;
     pkt.uptime_ms = mayo_hal_millis();
 
+    const char *cmd_name = (cmd_type == MAYO_CMD_STEP_MAGRIDE)    ? "MAGRIDE" :
+                           (cmd_type == MAYO_CMD_DROP_LOG_MARKER) ? "MARK_LOG" : "ACK_PEAK";
+    snprintf(s_last_tx_summary, sizeof(s_last_tx_summary), "0x%03X %s(%u)",
+             static_cast<unsigned>(tx_id), cmd_name, static_cast<unsigned>(cmd_val));
+    s_last_tx_flash_ms = pkt.uptime_ms;
+
     const uint8_t *b = reinterpret_cast<const uint8_t *>(&pkt);
-    printf("[CAN1 1Mbps TX] 0x%03X [8] %02X %02X %02X %02X %02X %02X %02X %02X  (Pod=%u Cmd=%u Val=%u)\n",
+    printf("[CAN1 1Mbps TX] 0x%03X [8] %02X %02X %02X %02X %02X %02X %02X %02X  (%s Val=%u)\n",
            static_cast<unsigned>(tx_id),
            b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
-           static_cast<unsigned>(role),
-           static_cast<unsigned>(cmd_type),
-           static_cast<unsigned>(cmd_val));
+           cmd_name, static_cast<unsigned>(cmd_val));
     fflush(stdout);
 
-    // Loopback Mag-Ride mode step into simulated S32K312 gateway
     if (cmd_type == MAYO_CMD_STEP_MAGRIDE) {
         s_sim_susp_mode = static_cast<uint8_t>(cmd_val % MAYO_SUSP_MODE_COUNT);
     }
@@ -222,6 +765,11 @@ static void sim_on_save_theme_pref(MayoThemePref pref) {
 // REALISTIC PIKES PEAK COMPOUND-TURBO TDI PHYSICS ENGINE (50 Hz, 0x610..0x617)
 // ============================================================================
 static void step_pikes_peak_physics_50hz(uint32_t now_ms) {
+    if (s_fault_can_drop) {
+        // Simulate unplugged CAN harness: S32K312 stops transmitting -> triggers >1000ms NO CAN BUS strobe!
+        return;
+    }
+
     const float t = now_ms * 0.001f;
 
     mayo_can_boost_air_t   f610{};
@@ -233,10 +781,14 @@ static void step_pikes_peak_physics_50hz(uint32_t now_ms) {
     mayo_can_magride_t     f616{};
     mayo_can_racemaster_t  f617{};
 
+    uint8_t gear = 1;
+    float throttle = 0.0f;
+    float rpm_f    = 920.0f;
+    float boost_tot = 1.2f;
+    bool braking_zone = false;
+
     if (s_wot_sweep_active) {
-        // 28-second Pikes Peak Hill-Climb WOT sector cycle through gears 2..6
         const float cycle = fmodf(t, 28.0f);
-        uint8_t gear = 2;
         float gear_prog = 0.0f;
         if (cycle < 4.0f)       { gear = 2; gear_prog = cycle / 4.0f; }
         else if (cycle < 8.5f)  { gear = 3; gear_prog = (cycle - 4.0f) / 4.5f; }
@@ -244,161 +796,107 @@ static void step_pikes_peak_physics_50hz(uint32_t now_ms) {
         else if (cycle < 20.5f) { gear = 5; gear_prog = (cycle - 14.0f) / 6.5f; }
         else if (cycle < 25.0f) { gear = 6; gear_prog = (cycle - 20.5f) / 4.5f; }
         else {
-            // Hard hairpin braking zone into Devil's Playground corner!
             gear = 3;
             gear_prog = 0.35f;
+            braking_zone = true;
         }
 
-        const bool braking_zone = (cycle >= 25.0f);
-        const float throttle = braking_zone ? 0.05f : (0.78f + 0.22f * sinf(gear_prog * 3.14159f * 0.85f));
-
-        // RPM: 2450 .. 5150 RPM PD TDI race cam powerband
-        float rpm_f = braking_zone
+        throttle = braking_zone ? 0.05f : (0.78f + 0.22f * sinf(gear_prog * 3.14159f * 0.85f));
+        rpm_f = braking_zone
             ? (4300.0f - (cycle - 25.0f) * 520.0f)
             : (2550.0f + gear_prog * 2550.0f);
-
-        // Compound boost: GTB2056VK HP spools instantly, S257SX-E LP builds massive top-end (up to 64.5 PSI total!)
-        float boost_tot = braking_zone
+        boost_tot = braking_zone
             ? (8.0f + 4.0f * cosf((cycle - 25.0f) * 1.5f))
             : (18.0f + throttle * (34.0f + gear * 2.6f) * (0.45f + 0.55f * sinf(gear_prog * 1.45f)));
-        if (boost_tot > 66.5f) boost_tot = 66.5f;
-        float boost_lp = boost_tot * 0.56f;
-
-        // Pikes Peak altitude climb: 71.5 kPa (Start 9,390 ft) -> 59.8 kPa (Summit 14,115 ft)
-        float baro_kpa = 71.5f - (fmodf(t * 0.35f, 11.7f));
-
-        // EGTs: GTB2056VK HP pre-turbo sweeps 820F -> 1525F under heavy load
-        float egt_hp = braking_zone
-            ? (960.0f - (cycle - 25.0f) * 90.0f)
-            : (880.0f + boost_tot * 9.6f + gear * 14.0f);
-        if (s_manual_crit_alm) {
-            egt_hp = 1625.0f; // Breaches >=1550F strobe threshold
-        }
-        float egt_lp = egt_hp - (135.0f + boost_lp * 2.1f);
-
-        f610.boost_total_x10 = static_cast<uint16_t>(boost_tot * 10.0f);
-        f610.boost_lp_x10    = static_cast<uint16_t>(boost_lp * 10.0f);
-        f610.baro_kpa_x10    = static_cast<uint16_t>(baro_kpa * 10.0f);
-        f610.iat_f_x10       = static_cast<int16_t>((84.0f + boost_tot * 0.42f) * 10.0f);
-
-        f611.egt_hp_f        = static_cast<uint16_t>(egt_hp);
-        f611.egt_lp_f        = static_cast<uint16_t>(egt_lp);
-        f611.interstage_f    = static_cast<int16_t>(135.0f + boost_lp * 3.4f);
-        f611.rpm             = static_cast<uint16_t>(rpm_f);
-
-        f612.oil_psi_x10     = static_cast<uint16_t>(260.0f + (rpm_f * 0.115f));
-        f612.oil_temp_f      = static_cast<int16_t>(212.0f + 8.0f * sinf(t * 0.08f));
-        f612.coolant_f       = static_cast<int16_t>(194.0f + 5.0f * sinf(t * 0.06f));
-        f612.batt_mv         = static_cast<uint16_t>(14080 + static_cast<int>(40.0f * sinf(t * 1.7f)));
-
-        float lambda = braking_zone ? 1.55f : (1.18f - throttle * 0.34f);
-        f613.lambda_x1000    = static_cast<uint16_t>(lambda * 1000.0f);
-        f613.tandem_psi_x10  = static_cast<uint16_t>((45.0f + rpm_f * 0.0165f) * 10.0f);
-        f613.lift_psi_x10    = static_cast<uint16_t>((9.8f - throttle * 1.1f) * 10.0f);
-        f613.fuel_temp_f     = static_cast<int16_t>(79.0f + 4.0f * sinf(t * 0.1f));
-
-        // Progressive WMI + Propane + N2O staging above 32 PSI boost
-        float wmi_pct = (boost_tot > 25.0f && !braking_zone) ? ((boost_tot - 25.0f) * 2.4f) : 0.0f;
-        if (wmi_pct > 100.0f) wmi_pct = 100.0f;
-        f614.wmi_duty_pct    = static_cast<uint8_t>(wmi_pct);
-        f614.wmi_tank_pct    = static_cast<uint8_t>(92U - (static_cast<uint32_t>(t) / 20U) % 45U);
-        f614.wmi_flow_cc_min = static_cast<uint16_t>(wmi_pct * 14.5f);
-        f614.propane_psi     = static_cast<uint16_t>(192.0f - wmi_pct * 0.18f);
-        f614.nitrous_psi     = static_cast<uint16_t>(975.0f - 25.0f * sinf(t * 0.05f));
-
-        float mph = (rpm_f * gear) / 235.0f;
-        f615.trans_01e_f     = static_cast<int16_t>(178.0f + 10.0f * sinf(t * 0.07f));
-        f615.rear_diff_f     = static_cast<int16_t>(164.0f + 8.0f * cosf(t * 0.07f));
-        f615.speed_mph_x10   = static_cast<uint16_t>(mph * 10.0f);
-        f615.gear            = gear;
-        f615.wheel_slip_pct  = braking_zone ? 2U : static_cast<uint8_t>((boost_tot > 52.0f) ? (4 + (now_ms / 90) % 9) : 1);
-
-        // Cornering + pitch dynamics for Friction Circle & Audi R8 Mag-Ride
-        float lat_g = 1.18f * sinf(t * 0.85f) * (braking_zone ? 1.12f : 0.78f);
-        float lon_g = braking_zone ? -1.24f : (0.35f + 0.42f * throttle * (7 - gear) / 5.0f);
-
-        int base_coil = (s_sim_susp_mode == MAYO_SUSP_MODE_STREET)  ? 18 :
-                        (s_sim_susp_mode == MAYO_SUSP_MODE_ATTACK)  ? 46 : 62;
-
-        // Roll & pitch transfer across [FL, FR, RL, RR]
-        float roll_mm  = lat_g * 14.0f;
-        float pitch_mm = lon_g * 12.0f; // +lon squats rear, -lon dives front
-        float rh[4] = {
-            +pitch_mm - roll_mm, // FL
-            +pitch_mm + roll_mm, // FR
-            -pitch_mm - roll_mm, // RL
-            -pitch_mm + roll_mm  // RR
-        };
-        for (int i = 0; i < 4; ++i) {
-            int c_val = base_coil + static_cast<int>(fabsf(rh[i]) * 1.4f);
-            if (c_val > 98) c_val = 98;
-            f616.coil_20ma[i] = static_cast<uint8_t>(c_val);
-            f616.ride_mm[i]   = static_cast<int8_t>(rh[i]);
-        }
-
-        f617.lat_g_x100      = static_cast<int16_t>(lat_g * 100.0f);
-        f617.lon_g_x100      = static_cast<int16_t>(lon_g * 100.0f);
-        f617.sector_delta_cs = static_cast<int16_t>(-48.0f + 65.0f * sinf(t * 0.22f));
-        f617.susp_ai_mode    = s_sim_susp_mode;
-
-        uint8_t flags = 0;
-        if (boost_tot > 42.0f && !braking_zone) {
-            flags |= MAYO_SYS_FLAG_N2O_ARMED;
-        }
-        if (s_manual_crit_alm) {
-            flags |= MAYO_SYS_FLAG_CRIT_ALARM;
-        }
-        f617.sys_flags = flags;
     } else {
-        // Warm Pikes Peak Staging Line Idle (920 RPM PD TDI lope)
-        float lope = sinf(t * 9.0f);
-        f610.boost_total_x10 = static_cast<uint16_t>(12 + 3 * lope);
-        f610.boost_lp_x10    = 6;
-        f610.baro_kpa_x10    = 715; // 71.5 kPa @ 9,390 ft start line
-        f610.iat_f_x10       = 740;
-
-        f611.egt_hp_f        = s_manual_crit_alm ? 1610U : static_cast<uint16_t>(365 + 8 * lope);
-        f611.egt_lp_f        = static_cast<uint16_t>(295 + 5 * lope);
-        f611.interstage_f    = 96;
-        f611.rpm             = static_cast<uint16_t>(920 + 18 * lope);
-
-        f612.oil_psi_x10     = 315;
-        f612.oil_temp_f      = 186;
-        f612.coolant_f       = 188;
-        f612.batt_mv         = 14120;
-
-        f613.lambda_x1000    = 1420;
-        f613.tandem_psi_x10  = 385;
-        f613.lift_psi_x10    = 96;
-        f613.fuel_temp_f     = 76;
-
-        f614.wmi_duty_pct    = 0;
-        f614.wmi_tank_pct    = 94;
-        f614.wmi_flow_cc_min = 0;
-        f614.propane_psi     = 190;
-        f614.nitrous_psi     = 965;
-
-        f615.trans_01e_f     = 152;
-        f615.rear_diff_f     = 138;
-        f615.speed_mph_x10   = 0;
-        f615.gear            = MAYO_GEAR_NEUTRAL;
-        f615.wheel_slip_pct  = 0;
-
-        uint8_t base_c = (s_sim_susp_mode == MAYO_SUSP_MODE_STREET) ? 15 :
-                         (s_sim_susp_mode == MAYO_SUSP_MODE_ATTACK) ? 40 : 52;
-        for (int i = 0; i < 4; ++i) {
-            f616.coil_20ma[i] = base_c;
-            f616.ride_mm[i]   = 0;
-        }
-
-        f617.lat_g_x100      = 0;
-        f617.lon_g_x100      = 0;
-        f617.sector_delta_cs = 0;
-        f617.susp_ai_mode    = s_sim_susp_mode;
-        f617.sys_flags       = s_manual_crit_alm ? MAYO_SYS_FLAG_CRIT_ALARM : 0;
+        // Manual interactive throttle scrubber (0% .. 100%)
+        throttle  = s_manual_load;
+        gear      = (throttle < 0.06f) ? 0 : static_cast<uint8_t>(1 + static_cast<int>(throttle * 4.99f));
+        rpm_f     = 920.0f + throttle * 4380.0f + 18.0f * sinf(t * 11.0f);
+        boost_tot = 1.2f + powf(throttle, 1.25f) * 65.3f;
     }
 
-    // Feed all 8 packed wire frames into the shared CAN parser
+    if (boost_tot > 66.5f) boost_tot = 66.5f;
+    float boost_lp = boost_tot * 0.56f;
+    float baro_kpa = 71.5f - (fmodf(t * 0.35f, 11.7f));
+
+    float egt_hp = braking_zone
+        ? (960.0f - 180.0f)
+        : (365.0f + boost_tot * 17.8f + throttle * 110.0f);
+    if (s_fault_high_egt) {
+        egt_hp = 1635.0f; // Triggers 6 Hz HIGH EGT strobe
+    }
+    float egt_lp = egt_hp - (95.0f + boost_lp * 2.4f);
+    if (egt_lp < 250.0f) egt_lp = 250.0f;
+
+    f610.boost_total_x10 = static_cast<uint16_t>(boost_tot * 10.0f);
+    f610.boost_lp_x10    = static_cast<uint16_t>(boost_lp * 10.0f);
+    f610.baro_kpa_x10    = static_cast<uint16_t>(baro_kpa * 10.0f);
+    f610.iat_f_x10       = static_cast<int16_t>((76.0f + boost_tot * 0.45f) * 10.0f);
+
+    f611.egt_hp_f        = static_cast<uint16_t>(egt_hp);
+    f611.egt_lp_f        = static_cast<uint16_t>(egt_lp);
+    f611.interstage_f    = static_cast<int16_t>(98.0f + boost_lp * 3.8f);
+    f611.rpm             = static_cast<uint16_t>(rpm_f);
+
+    if (s_fault_low_oil) {
+        if (f611.rpm < 2200U) f611.rpm = 2400U;
+        f612.oil_psi_x10 = 108U; // 10.8 PSI @ >1200 RPM -> LOW OIL PSI strobe!
+    } else {
+        f612.oil_psi_x10 = static_cast<uint16_t>(260.0f + (rpm_f * 0.115f));
+    }
+    f612.oil_temp_f      = static_cast<int16_t>(204.0f + throttle * 18.0f);
+    f612.coolant_f       = static_cast<int16_t>(190.0f + throttle * 10.0f);
+    f612.batt_mv         = static_cast<uint16_t>(14080 + static_cast<int>(35.0f * sinf(t * 1.7f)));
+
+    float lambda = braking_zone ? 1.55f : (1.42f - throttle * 0.64f);
+    if (lambda < 0.72f) lambda = 0.72f;
+    f613.lambda_x1000    = static_cast<uint16_t>(lambda * 1000.0f);
+    f613.tandem_psi_x10  = static_cast<uint16_t>((38.0f + rpm_f * 0.017f) * 10.0f);
+    f613.lift_psi_x10    = static_cast<uint16_t>((9.8f - throttle * 1.2f) * 10.0f);
+    f613.fuel_temp_f     = static_cast<int16_t>(76.0f + throttle * 9.0f);
+
+    float wmi_pct = (boost_tot > 22.0f && !braking_zone) ? ((boost_tot - 22.0f) * 2.3f) : 0.0f;
+    if (wmi_pct > 100.0f) wmi_pct = 100.0f;
+    f614.wmi_duty_pct    = s_fault_wmi ? 0U : static_cast<uint8_t>(wmi_pct);
+    f614.wmi_tank_pct    = s_fault_wmi ? 3U : static_cast<uint8_t>(92U - (static_cast<uint32_t>(t) / 20U) % 40U);
+    f614.wmi_flow_cc_min = s_fault_wmi ? 0U : static_cast<uint16_t>(wmi_pct * 14.5f);
+    f614.propane_psi     = static_cast<uint16_t>(192.0f - wmi_pct * 0.18f);
+    f614.nitrous_psi     = static_cast<uint16_t>(975.0f - 25.0f * sinf(t * 0.05f));
+
+    float mph = (gear == 0) ? 0.0f : ((rpm_f * gear) / 235.0f);
+    f615.trans_01e_f     = static_cast<int16_t>(168.0f + throttle * 24.0f);
+    f615.rear_diff_f     = static_cast<int16_t>(154.0f + throttle * 20.0f);
+    f615.speed_mph_x10   = static_cast<uint16_t>(mph * 10.0f);
+    f615.gear            = gear;
+    f615.wheel_slip_pct  = (boost_tot > 48.0f) ? static_cast<uint8_t>(5 + (now_ms / 90) % 10) : 0U;
+
+    float lat_g = (0.35f + 0.85f * throttle) * sinf(t * 0.9f);
+    float lon_g = braking_zone ? -1.24f : (throttle * 0.78f);
+
+    int base_coil = (s_sim_susp_mode == MAYO_SUSP_MODE_STREET)  ? 18 :
+                    (s_sim_susp_mode == MAYO_SUSP_MODE_ATTACK)  ? 46 : 64;
+    float roll_mm  = lat_g * 14.0f;
+    float pitch_mm = lon_g * 12.0f;
+    float rh[4] = {+pitch_mm - roll_mm, +pitch_mm + roll_mm, -pitch_mm - roll_mm, -pitch_mm + roll_mm};
+    for (int i = 0; i < 4; ++i) {
+        int c_val = base_coil + static_cast<int>(fabsf(rh[i]) * 1.4f);
+        if (c_val > 98) c_val = 98;
+        f616.coil_20ma[i] = static_cast<uint8_t>(c_val);
+        f616.ride_mm[i]   = static_cast<int8_t>(rh[i]);
+    }
+
+    f617.lat_g_x100      = static_cast<int16_t>(lat_g * 100.0f);
+    f617.lon_g_x100      = static_cast<int16_t>(lon_g * 100.0f);
+    f617.sector_delta_cs = static_cast<int16_t>(-48.0f + 65.0f * sinf(t * 0.22f));
+    f617.susp_ai_mode    = s_sim_susp_mode;
+
+    uint8_t flags = 0;
+    if (boost_tot > 40.0f && !braking_zone) flags |= MAYO_SYS_FLAG_N2O_ARMED;
+    if (s_fault_wmi)                        flags |= MAYO_SYS_FLAG_WMI_FAULT;
+    if (s_fault_high_egt)                   flags |= MAYO_SYS_FLAG_CRIT_ALARM;
+    f617.sys_flags = flags;
+
     MayoStateStore &st = mayoState();
     st.ingestCanFrame(MAYO_CAN_ID_BOOST_AIR,   reinterpret_cast<const uint8_t *>(&f610), 8, now_ms);
     st.ingestCanFrame(MAYO_CAN_ID_EGT_RPM,     reinterpret_cast<const uint8_t *>(&f611), 8, now_ms);
@@ -411,19 +909,8 @@ static void step_pikes_peak_physics_50hz(uint32_t now_ms) {
 }
 
 // ============================================================================
-// SDL2 EVENT PUMP (KEYBOARD + MULTI-CLICK + DRAG/SWIPE)
+// CONTROL DECK ACTIONS & MOUSE / KEYBOARD DISPATCH
 // ============================================================================
-static void translate_mouse_coords(int wx, int wy) {
-    int lx = wx - kPadX;
-    int ly = wy - kPadY;
-    if (lx < 0) lx = 0;
-    if (lx >= MAYO_DISP_WIDTH)  lx = MAYO_DISP_WIDTH - 1;
-    if (ly < 0) ly = 0;
-    if (ly >= MAYO_DISP_HEIGHT) ly = MAYO_DISP_HEIGHT - 1;
-    s_mouse_x = static_cast<int16_t>(lx);
-    s_mouse_y = static_cast<int16_t>(ly);
-}
-
 static void toggle_indigo_night_mode() {
     MayoThemePref cur = mayoState().getThemePref();
     MayoThemePref next = (cur == MAYO_THEME_VW_B55_NIGHT)
@@ -431,6 +918,119 @@ static void toggle_indigo_night_mode() {
         : MAYO_THEME_VW_B55_NIGHT;
     mayoState().setThemePref(next, true);
     update_window_title();
+}
+
+static void update_load_from_mouse(int mx) {
+    for (const auto &b : s_deck_btns) {
+        if (b.id == BTN_LOAD_SLIDER) {
+            float norm = static_cast<float>(mx - b.x) / static_cast<float>(b.w);
+            if (norm < 0.0f) norm = 0.0f;
+            if (norm > 1.0f) norm = 1.0f;
+            s_wot_sweep_active = false;
+            s_manual_load = norm;
+            break;
+        }
+    }
+}
+
+static void handle_deck_button_click(DeckBtnId id, int mx) {
+    if (id >= BTN_POD_0 && id <= BTN_POD_7) {
+        uint8_t pod = static_cast<uint8_t>(id - BTN_POD_0);
+        s_auto_tour = false;
+        mayoState().setPodRole(pod, true);
+        ui_gauges_select_tile(pod, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
+        update_window_title();
+        return;
+    }
+
+    switch (id) {
+        case BTN_VIEW_MODE:
+            set_view_mode((s_view_mode == SIM_VIEW_COCKPIT_8POD)
+                              ? SIM_VIEW_SINGLE_DECK : SIM_VIEW_COCKPIT_8POD);
+            update_window_title();
+            break;
+        case BTN_NIGHT_MODE:
+            toggle_indigo_night_mode();
+            break;
+        case BTN_WOT_SWEEP:
+            s_wot_sweep_active = !s_wot_sweep_active;
+            break;
+        case BTN_AUTO_TOUR:
+            s_auto_tour = !s_auto_tour;
+            s_last_tour_ms = mayo_hal_millis();
+            break;
+        case BTN_FAULT_EGT:
+            s_fault_high_egt = !s_fault_high_egt;
+            break;
+        case BTN_FAULT_OIL:
+            s_fault_low_oil = !s_fault_low_oil;
+            break;
+        case BTN_FAULT_WMI:
+            s_fault_wmi = !s_fault_wmi;
+            break;
+        case BTN_FAULT_CAN:
+            s_fault_can_drop = !s_fault_can_drop;
+            break;
+        case BTN_DRAWER:
+            ui_gauges_set_drawer_open(!ui_gauges_is_drawer_open(), true);
+            break;
+        case BTN_STEP_MAG: {
+            uint8_t next_m = static_cast<uint8_t>((s_sim_susp_mode + 1U) % MAYO_SUSP_MODE_COUNT);
+            mayoState().sendCommand(MAYO_CMD_STEP_MAGRIDE, next_m);
+            break;
+        }
+        case BTN_MARK_LOG:
+            mayoState().sendCommand(MAYO_CMD_DROP_LOG_MARKER, 1);
+            break;
+        case BTN_RESET_PEAKS:
+            mayoState().resetPeaks(true);
+            break;
+        case BTN_LOAD_SLIDER:
+            s_dragging_load = true;
+            update_load_from_mouse(mx);
+            break;
+        default:
+            break;
+    }
+}
+
+static bool map_window_to_pod_coords(int wx, int wy, bool select_on_hit, int clicks) {
+    if (s_view_mode == SIM_VIEW_SINGLE_DECK || s_view_mode == SIM_VIEW_PURE_BEZEL) {
+        int ox = (s_view_mode == SIM_VIEW_PURE_BEZEL) ? kPurePad : kSinglePodX;
+        int oy = (s_view_mode == SIM_VIEW_PURE_BEZEL) ? kPurePad : kSinglePodY;
+        int lx = wx - ox;
+        int ly = wy - oy;
+        if (lx >= 0 && lx < MAYO_DISP_WIDTH && ly >= 0 && ly < MAYO_DISP_HEIGHT) {
+            s_mouse_x = static_cast<int16_t>(lx);
+            s_mouse_y = static_cast<int16_t>(ly);
+            return true;
+        }
+        return false;
+    }
+
+    // 8-Pod Cockpit mode: check which of the 8 circular pods the cursor is inside
+    for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
+        const SDL_Rect &rc = s_cockpit_pod_rects[p];
+        if (wx >= rc.x && wx < rc.x + rc.w && wy >= rc.y && wy < rc.y + rc.h) {
+            int lx = ((wx - rc.x) * MAYO_DISP_WIDTH) / rc.w;
+            int ly = ((wy - rc.y) * MAYO_DISP_HEIGHT) / rc.h;
+            if (lx < 0) lx = 0; if (lx > 359) lx = 359;
+            if (ly < 0) ly = 0; if (ly > 359) ly = 359;
+            s_mouse_x = static_cast<int16_t>(lx);
+            s_mouse_y = static_cast<int16_t>(ly);
+
+            if (select_on_hit) {
+                mayoState().setPodRole(p, true);
+                ui_gauges_select_tile(p, LV_ANIM_OFF);
+                if (clicks >= 2) {
+                    set_view_mode(SIM_VIEW_SINGLE_DECK);
+                }
+                update_window_title();
+            }
+            return true;
+        }
+    }
+    return false;
 }
 
 static void pump_sdl_events() {
@@ -442,27 +1042,43 @@ static void pump_sdl_events() {
                 break;
 
             case SDL_MOUSEMOTION:
-                translate_mouse_coords(ev.motion.x, ev.motion.y);
+                if (s_dragging_load) {
+                    update_load_from_mouse(ev.motion.x);
+                } else {
+                    map_window_to_pod_coords(ev.motion.x, ev.motion.y, false, 0);
+                }
                 break;
 
             case SDL_MOUSEBUTTONDOWN:
                 if (ev.button.button == SDL_BUTTON_LEFT) {
-                    translate_mouse_coords(ev.button.x, ev.button.y);
-                    s_mouse_pressed = true;
+                    int mx = ev.button.x;
+                    int my = ev.button.y;
 
-                    // Double-click near top arc toggles Pod Setup Quick-Drawer;
-                    // Triple-click anywhere toggles Daylight <-> VW B5.5 Indigo Night!
-                    if (ev.button.clicks == 2 && s_mouse_y < 60) {
-                        ui_gauges_set_drawer_open(!ui_gauges_is_drawer_open(), true);
-                    } else if (ev.button.clicks >= 3) {
-                        toggle_indigo_night_mode();
+                    // 1. Check Control Deck buttons first
+                    bool hit_deck = false;
+                    for (const auto &b : s_deck_btns) {
+                        if (mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h) {
+                            handle_deck_button_click(b.id, mx);
+                            hit_deck = true;
+                            break;
+                        }
+                    }
+
+                    // 2. Otherwise forward touch into the round pod(s)
+                    if (!hit_deck && map_window_to_pod_coords(mx, my, true, ev.button.clicks)) {
+                        s_mouse_pressed = true;
+                        if (ev.button.clicks == 2 && s_view_mode != SIM_VIEW_COCKPIT_8POD && s_mouse_y < 60) {
+                            ui_gauges_set_drawer_open(!ui_gauges_is_drawer_open(), true);
+                        } else if (ev.button.clicks >= 3) {
+                            toggle_indigo_night_mode();
+                        }
                     }
                 }
                 break;
 
             case SDL_MOUSEBUTTONUP:
                 if (ev.button.button == SDL_BUTTON_LEFT) {
-                    translate_mouse_coords(ev.button.x, ev.button.y);
+                    s_dragging_load = false;
                     s_mouse_pressed = false;
                 }
                 break;
@@ -477,28 +1093,63 @@ static void pump_sdl_events() {
                     }
                 } else if (key >= SDLK_1 && key <= SDLK_8) {
                     uint8_t pod = static_cast<uint8_t>(key - SDLK_1);
+                    s_auto_tour = false;
                     mayoState().setPodRole(pod, true);
-                    ui_gauges_select_tile(pod, LV_ANIM_ON);
+                    ui_gauges_select_tile(pod, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
+                    update_window_title();
+                } else if (key == SDLK_v) {
+                    set_view_mode((s_view_mode == SIM_VIEW_COCKPIT_8POD)
+                                      ? SIM_VIEW_SINGLE_DECK : SIM_VIEW_COCKPIT_8POD);
+                    update_window_title();
+                } else if (key == SDLK_h) {
+                    set_view_mode((s_view_mode == SIM_VIEW_PURE_BEZEL)
+                                      ? s_prev_non_pure : SIM_VIEW_PURE_BEZEL);
                     update_window_title();
                 } else if (key == SDLK_n) {
                     toggle_indigo_night_mode();
-                } else if (key == SDLK_a) {
-                    s_manual_crit_alm = !s_manual_crit_alm;
-                    update_window_title();
                 } else if (key == SDLK_s) {
                     s_wot_sweep_active = !s_wot_sweep_active;
-                    update_window_title();
+                } else if (key == SDLK_p) {
+                    s_auto_tour = !s_auto_tour;
+                    s_last_tour_ms = mayo_hal_millis();
+                } else if (key == SDLK_a) {
+                    s_fault_high_egt = !s_fault_high_egt;
+                } else if (key == SDLK_o) {
+                    s_fault_low_oil = !s_fault_low_oil;
+                } else if (key == SDLK_w) {
+                    s_fault_wmi = !s_fault_wmi;
+                } else if (key == SDLK_c) {
+                    s_fault_can_drop = !s_fault_can_drop;
                 } else if (key == SDLK_d) {
                     ui_gauges_set_drawer_open(!ui_gauges_is_drawer_open(), true);
+                } else if (key == SDLK_g) {
+                    uint8_t next_m = static_cast<uint8_t>((s_sim_susp_mode + 1U) % MAYO_SUSP_MODE_COUNT);
+                    mayoState().sendCommand(MAYO_CMD_STEP_MAGRIDE, next_m);
+                } else if (key == SDLK_l) {
+                    mayoState().sendCommand(MAYO_CMD_DROP_LOG_MARKER, 1);
                 } else if (key == SDLK_r) {
                     mayoState().resetPeaks(true);
+                } else if (key == SDLK_UP) {
+                    s_wot_sweep_active = false;
+                    s_manual_load += 0.05f;
+                    if (s_manual_load > 1.0f) s_manual_load = 1.0f;
+                } else if (key == SDLK_DOWN) {
+                    s_wot_sweep_active = false;
+                    s_manual_load -= 0.05f;
+                    if (s_manual_load < 0.0f) s_manual_load = 0.0f;
                 } else if (key == SDLK_LEFT) {
+                    s_auto_tour = false;
                     uint8_t cur = ui_gauges_get_active_tile();
-                    ui_gauges_select_tile((cur + MAYO_POD_COUNT - 1U) % MAYO_POD_COUNT, LV_ANIM_ON);
+                    uint8_t nxt = (cur + MAYO_POD_COUNT - 1U) % MAYO_POD_COUNT;
+                    mayoState().setPodRole(nxt, true);
+                    ui_gauges_select_tile(nxt, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
                     update_window_title();
                 } else if (key == SDLK_RIGHT) {
+                    s_auto_tour = false;
                     uint8_t cur = ui_gauges_get_active_tile();
-                    ui_gauges_select_tile((cur + 1U) % MAYO_POD_COUNT, LV_ANIM_ON);
+                    uint8_t nxt = (cur + 1U) % MAYO_POD_COUNT;
+                    mayoState().setPodRole(nxt, true);
+                    ui_gauges_select_tile(nxt, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
                     update_window_title();
                 }
                 break;
@@ -511,19 +1162,17 @@ static void pump_sdl_events() {
 }
 
 // ============================================================================
-// PUBLIC HAL IMPLEMENTATION
+// HEADLESS SHOWCASE ASSET EXPORTER (MAYO_EXPORT_DIR)
 // ============================================================================
-uint32_t mayo_hal_millis() {
-    return SDL_GetTicks();
-}
+static void save_pod_bmp(uint8_t pod_idx, const char *path) {
+    s_view_mode = SIM_VIEW_PURE_BEZEL;
+    s_win_w = kPureW;
+    s_win_h = kPureH;
+    fill_rect(0, 0, kPureW, kPureH, 0xFF07080BU);
+    blit_pod_with_bezel(pod_idx, kPurePad, kPurePad, MAYO_DISP_WIDTH, false);
 
-static void save_argb_bmp(const char *path) {
     SDL_Surface *surf = SDL_CreateRGBSurfaceWithFormatFrom(
-        s_argb_fb,
-        kWinWidth,
-        kWinHeight,
-        32,
-        kWinWidth * static_cast<int>(sizeof(uint32_t)),
+        s_win_fb, kPureW, kPureH, 32, kPureW * static_cast<int>(sizeof(uint32_t)),
         SDL_PIXELFORMAT_ARGB8888
     );
     if (surf) {
@@ -533,7 +1182,6 @@ static void save_argb_bmp(const char *path) {
 }
 
 static void export_showcase_frames(const char *out_dir) {
-    // Advance physics along a 5th-gear Pikes Peak WOT pull so peak markers & G-trails populate
     uint32_t sim_t = 15200U;
     for (int step = 0; step < 36; ++step) {
         sim_t += 50U;
@@ -548,6 +1196,7 @@ static void export_showcase_frames(const char *out_dir) {
     for (int m = 0; m < 2; ++m) {
         mayoState().setThemePref(modes[m], false);
         for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
+            s_rendering_pod = p;
             mayoState().setPodRole(p, false);
             ui_gauges_select_tile(p, LV_ANIM_OFF);
             sim_t += 20U;
@@ -557,9 +1206,16 @@ static void export_showcase_frames(const char *out_dir) {
 
             char path[512];
             snprintf(path, sizeof(path), "%s/pod_%u_%s.bmp", out_dir, static_cast<unsigned>(p), tags[m]);
-            save_argb_bmp(path);
+            save_pod_bmp(p, path);
         }
     }
+}
+
+// ============================================================================
+// PUBLIC HAL IMPLEMENTATION
+// ============================================================================
+uint32_t mayo_hal_millis() {
+    return SDL_GetTicks();
 }
 
 bool mayo_hal_init() {
@@ -575,12 +1231,14 @@ bool mayo_hal_init() {
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
 
+    s_win_w = kSingleW;
+    s_win_h = kSingleH;
     s_window = SDL_CreateWindow(
-        "Mayo B5.5 TDI 8-Pod HMI",
+        "Mayo B5.5 TDI 8-Pod HMI Showroom",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        kWinWidth,
-        kWinHeight,
+        s_win_w,
+        s_win_h,
         SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI
     );
     if (!s_window) {
@@ -596,23 +1254,20 @@ bool mayo_hal_init() {
         fprintf(stderr, "[HAL SDL2] SDL_CreateRenderer failed: %s\n", SDL_GetError());
         return false;
     }
-    SDL_RenderSetLogicalSize(s_renderer, kWinWidth, kWinHeight);
+    SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
 
     s_texture = SDL_CreateTexture(
         s_renderer,
         SDL_PIXELFORMAT_ARGB8888,
         SDL_TEXTUREACCESS_STREAMING,
-        kWinWidth,
-        kWinHeight
+        s_win_w,
+        s_win_h
     );
     if (!s_texture) {
         fprintf(stderr, "[HAL SDL2] SDL_CreateTexture failed: %s\n", SDL_GetError());
         return false;
     }
 
-    init_bezel_backdrop();
-
-    // Initialize LVGL 8.4
     lv_init();
 
     lv_disp_draw_buf_init(&s_draw_buf, s_lv_buf1, s_lv_buf2, MAYO_DISP_WIDTH * MAYO_DISP_HEIGHT);
@@ -628,7 +1283,6 @@ bool mayo_hal_init() {
     s_indev_drv.read_cb = sdl_pointer_read_cb;
     s_pointer_indev     = lv_indev_drv_register(&s_indev_drv);
 
-    // Register HAL callbacks into shared telemetry store
     MayoHalCallbacks cbs{};
     cbs.on_tx_cmd          = sim_on_tx_cmd;
     cbs.on_save_pod_role   = sim_on_save_role;
@@ -636,7 +1290,6 @@ bool mayo_hal_init() {
     cbs.on_save_theme_pref = sim_on_save_theme_pref;
     mayoState().setCallbacks(cbs);
 
-    // Prime initial 50 Hz CAN telemetry frame before building UI
     s_last_sdl_tick = SDL_GetTicks();
     step_pikes_peak_physics_50hz(s_last_sdl_tick);
 
@@ -651,11 +1304,13 @@ bool mayo_hal_init() {
     }
 
     printf("======================================================================\n");
-    printf(" MAYO-8POD-HMI macOS Simulator (360x360 Circular ST77916 IPS Pod)\n");
-    printf(" Shortcuts: [1-8] Switch Pod  [N] B5.5 Indigo Night  [A] Crit Alarm\n");
-    printf("            [S] WOT Sweep     [D] Setup Drawer       [R] Reset Peaks\n");
-    printf(" Touch UX : Drag L/R = Tileview | Pull Top Bezel = Setup Drawer\n");
-    printf("            Hold 700ms = Reset Peaks | Triple-Click = Toggle Night\n");
+    printf(" MAYO-8POD-HMI Interactive Showroom & Test-Bench Simulator\n");
+    printf(" Views    : [V] 8-Pod Live Cockpit <-> Single Pod | [H] Pure Bezel\n");
+    printf(" Pods     : [1-8] or Left/Right Arrows | [P] Auto-Tour Showroom\n");
+    printf(" Themes   : [N] VW B5.5 Indigo Night   | [D] Pod Setup Quick-Drawer\n");
+    printf(" Throttle : [S] Auto WOT Sweep <-> Drag Load Bar or Up/Down Arrows\n");
+    printf(" Alarms   : [A] High EGT | [O] Low Oil | [W] WMI Fault | [C] Drop CAN\n");
+    printf(" Commands : [G] Step Mag-Ride | [L] Mark Orin Log | [R] Reset Peaks\n");
     printf("======================================================================\n");
 
     return true;
@@ -675,15 +1330,57 @@ bool mayo_hal_step() {
 
     pump_sdl_events();
 
-    // Synthesize 50 Hz (20 ms period) 1 Mbps CAN bus frames from NXP S32K312
+    // Auto-Tour mode cycles across all 8 pods smoothly every 3.8s
+    if (s_auto_tour && (now_ms - s_last_tour_ms) >= 3800U) {
+        s_last_tour_ms = now_ms;
+        uint8_t nxt = static_cast<uint8_t>((ui_gauges_get_active_tile() + 1U) % MAYO_POD_COUNT);
+        mayoState().setPodRole(nxt, false);
+        ui_gauges_select_tile(nxt, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
+        update_window_title();
+    }
+
+    // 50 Hz S32K312 CAN bus simulation
     if ((now_ms - s_last_can_50hz_ms) >= 20U) {
         s_last_can_50hz_ms = now_ms;
         step_pikes_peak_physics_50hz(now_ms);
     }
 
     MayoTelemetrySnapshot snap = mayoState().snapshot(now_ms);
-    ui_gauges_update(snap, now_ms);
-    lv_timer_handler();
+
+    if (s_view_mode == SIM_VIEW_COCKPIT_8POD) {
+        // 1. Process LVGL input/timers on the currently focused pod first
+        const uint8_t focus_pod = snap.pod_role;
+        s_rendering_pod = focus_pod;
+        ui_gauges_select_tile(focus_pod, LV_ANIM_OFF);
+        ui_gauges_update(snap, now_ms);
+        lv_timer_handler();
+        lv_refr_now(nullptr);
+
+        // 2. Render the remaining 7 pods live into their offscreen framebuffers!
+        const bool drawer_was_open = ui_gauges_is_drawer_open();
+        if (drawer_was_open) {
+            ui_gauges_set_drawer_open(false, false);
+        }
+        for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
+            if (p == focus_pod) continue;
+            s_rendering_pod = p;
+            ui_gauges_select_tile(p, LV_ANIM_OFF);
+            ui_gauges_update(snap, now_ms);
+            lv_refr_now(nullptr);
+        }
+        // Restore focus pod & drawer state
+        s_rendering_pod = focus_pod;
+        ui_gauges_select_tile(focus_pod, LV_ANIM_OFF);
+        if (drawer_was_open) {
+            ui_gauges_set_drawer_open(true, false);
+        }
+    } else {
+        s_rendering_pod = ui_gauges_get_active_tile();
+        ui_gauges_update(snap, now_ms);
+        lv_timer_handler();
+    }
+
+    present_frame(snap, now_ms);
 
     if (s_autoclose_ms > 0 && now_ms >= s_autoclose_ms) {
         s_running = false;
