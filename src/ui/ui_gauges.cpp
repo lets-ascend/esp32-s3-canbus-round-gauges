@@ -471,7 +471,7 @@ static void magride_chassis_draw_cb(lv_event_t *e) {
     // Safe coordinates well inside R=180 circle:
     // Left column around x = 68..92, Right column around x = 268..292
     // Top pair y = 92..156, Bottom pair y = 186..250
-    const int pair_x[4] = {68, 268, 68, 268};
+    const int pair_x[4] = {98, 239, 98, 239};
     const int pair_y[4] = {92,  92, 186, 186};
     const int bar_h     = 62;
 
@@ -924,7 +924,7 @@ static void build_tile_4_injectables(lv_obj_t *tile) {
     const int row_y[3]     = {-58, +8, +74};
     const int row_w[3]     = {256, 276, 256};
     const int bar_max[3]   = {100, 250, 1200};
-    const char *names[3]   = {"WMI STAGE", "PROPANE", "NITROUS"};
+    const char *names[3]   = {"WMI", "PROPANE", "NITROUS"};
     const char *init_v[3]  = {"0 cc/m  TK 94%", "185 PSI", "960 PSI"};
 
     for (int i = 0; i < 3; ++i) {

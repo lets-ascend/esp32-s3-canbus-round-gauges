@@ -517,6 +517,51 @@ uint32_t mayo_hal_millis() {
     return SDL_GetTicks();
 }
 
+static void save_argb_bmp(const char *path) {
+    SDL_Surface *surf = SDL_CreateRGBSurfaceWithFormatFrom(
+        s_argb_fb,
+        kWinWidth,
+        kWinHeight,
+        32,
+        kWinWidth * static_cast<int>(sizeof(uint32_t)),
+        SDL_PIXELFORMAT_ARGB8888
+    );
+    if (surf) {
+        SDL_SaveBMP(surf, path);
+        SDL_FreeSurface(surf);
+    }
+}
+
+static void export_showcase_frames(const char *out_dir) {
+    // Advance physics along a 5th-gear Pikes Peak WOT pull so peak markers & G-trails populate
+    uint32_t sim_t = 15200U;
+    for (int step = 0; step < 36; ++step) {
+        sim_t += 50U;
+        lv_tick_inc(50);
+        step_pikes_peak_physics_50hz(sim_t);
+        ui_gauges_update(mayoState().snapshot(sim_t), sim_t);
+    }
+
+    const MayoThemePref modes[2] = {MAYO_THEME_DAYLIGHT_RACE, MAYO_THEME_VW_B55_NIGHT};
+    const char *tags[2]          = {"day", "indigo"};
+
+    for (int m = 0; m < 2; ++m) {
+        mayoState().setThemePref(modes[m], false);
+        for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
+            mayoState().setPodRole(p, false);
+            ui_gauges_select_tile(p, LV_ANIM_OFF);
+            sim_t += 20U;
+            lv_tick_inc(20);
+            ui_gauges_update(mayoState().snapshot(sim_t), sim_t);
+            lv_refr_now(nullptr);
+
+            char path[512];
+            snprintf(path, sizeof(path), "%s/pod_%u_%s.bmp", out_dir, static_cast<unsigned>(p), tags[m]);
+            save_argb_bmp(path);
+        }
+    }
+}
+
 bool mayo_hal_init() {
     const char *autoclose_env = getenv("MAYO_SIM_AUTOCLOSE_MS");
     if (autoclose_env && atoi(autoclose_env) > 0) {
@@ -597,6 +642,13 @@ bool mayo_hal_init() {
 
     ui_gauges_init(s_pointer_indev);
     update_window_title();
+
+    const char *export_dir = getenv("MAYO_EXPORT_DIR");
+    if (export_dir && export_dir[0] != '\0') {
+        export_showcase_frames(export_dir);
+        s_running = false;
+        return true;
+    }
 
     printf("======================================================================\n");
     printf(" MAYO-8POD-HMI macOS Simulator (360x360 Circular ST77916 IPS Pod)\n");

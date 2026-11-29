@@ -1,80 +1,213 @@
-# MAYO-8POD-HMI — Pikes Peak 2004 VW Passat B5.5 TDI 8-Gauge Cluster
+<div align="center">
 
-Production dual-target **LVGL 8.4** + **1 Mbps Classical CAN (TWAI)** firmware and native Apple Silicon **macOS SDL2 Simulator** for the 8-pod **DFRobot DFR1221** circular touchscreen cockpit cluster in **"Mayo"** (2004 VW Passat B5.5 Compound-Turbo 1.9L PD TDI hill-climb build).
+# ESP32-S3 Round CAN Bus Digital Gauges (`LVGL 8.4` + `1 Mbps TWAI`)
+
+**Production-grade 360x360 circular touchscreen motorsport HMI & native macOS SDL2 simulator.**  
+*Built for "Mayo" — a Pikes Peak Hill-Climb 2004 VW Passat B5.5 Compound-Turbo TDI w/ Audi R8 Mag-Ride & Jetson Orin.*
+
+[![PlatformIO](https://img.shields.io/badge/PlatformIO-Dual_Target-FF7F00?style=for-the-badge&logo=platformio&logoColor=white)](platformio.ini)
+[![ESP32-S3](https://img.shields.io/badge/ESP32--S3R8-240MHz_%7C_8MB_PSRAM-E7352C?style=for-the-badge&logo=espressif&logoColor=white)](src/hal/hal_esp32s3.cpp)
+[![LVGL 8.4](https://img.shields.io/badge/LVGL-v8.4_60FPS-00D8FF?style=for-the-badge)](src/ui/ui_gauges.cpp)
+[![CAN Bus](https://img.shields.io/badge/CAN_2.0A-1_Mbps_%40_50Hz-00E676?style=for-the-badge)](include/mayo_can_1mbps.h)
+[![macOS Sim](https://img.shields.io/badge/macOS_SDL2-Instant_UI_Sim-FFFFFF?style=for-the-badge&logo=apple&logoColor=black)](src/hal/hal_macos_sdl.cpp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+
+<br/>
+
+### Daylight Motorsport Theme (`#07080B` Matte Carbon / `#00D8FF` Cyan)
+![Daylight Motorsport 8-Pod Cluster](docs/assets/cockpit-daylight-8pod.png)
+
+### Authentic 2004 VW B5.5 Indigo Night Mode (`#080D29` Wolfsburg Indigo / `#FF1E1E` Crimson)
+![VW B5.5 Indigo Night Mode 8-Pod Cluster](docs/assets/cockpit-indigo-8pod.png)
+
+</div>
 
 ---
 
-## 1. Hardware & Dual-Target Architecture
+## Why This Exists
 
-| Component | Specification |
-| :--- | :--- |
-| **Display Pods (x8)** | DFRobot **DFR1221** — ESP32-S3R8 (240 MHz dual-core Xtensa LX7, **8 MB Octal PSRAM**, **16 MB QIO Flash**) |
-| **Round IPS Panel** | 1.85" **360x360** Sitronix **ST77916** QSPI @ 80 MHz (`RGB565` PSRAM double-buffered) |
-| **Capacitive Touch** | **CST816S** I2C (`400 kHz`) + **TCA9554** (`0x20`) IO Expander hardware reset |
-| **CAN Subnet** | Isolated **1 Mbps Classical CAN** (`GPIO_NUM_43` TX / `GPIO_NUM_44` RX, configurable in `include/board_pins.h`) |
-| **Safety Gateway** | **NXP S32K312** (`FlexCAN2`) broadcasting `0x610..0x617` at **50 Hz**; receiving pod commands at `0x620 + pod_role` |
-| **ESP32-S3 Core Split** | **Core 0:** Native ESP-IDF `driver/twai.h` (HW acceptance filter `0x610..0x617` + auto Bus-Off recovery)<br>**Core 1:** LVGL 8.4 60 FPS UI with dirty-flag delta checking + `role * 65 ms` staggered backlight cascade |
+Tuning circular embedded LVGL gauges by waiting 30 seconds per ESP32 flash cycle is painful—and most hobbyist Arduino CAN gauges drop frames under high bus load or flicker from unbuffered SPI writes.
+
+This repository solves both problems with a **strict Hardware Abstraction Layer (HAL)** so **100% of the LVGL 8.4 instrument cluster, touch gesture engine, peak-hold math, and 1 Mbps CAN binary parser** compiles cleanly for two targets out of the box:
+
+1. **`[env:macos_sim]` — Native Apple Silicon SDL2 Simulator (`<2s` incremental builds)**
+   - Renders a circular-masked `360x360` IPS pod inside a CNC bezel window at 60 FPS.
+   - Includes a **50 Hz compound-turbo hill-climb physics engine** synthesizing real 8-byte CAN frames (`0x610`–`0x617`) so you can design dials, test alarms, and tune themes on your laptop with zero hardware attached.
+2. **`[env:dfr1221_s3]` — ESP32-S3R8 Round Touchscreen Pod (`DFRobot DFR1221` / `Waveshare 1.85"` `ST77916` QSPI)**
+   - **Core 0:** Dedicated ESP-IDF `driver/twai.h` task @ **1 Mbps** with SJA1000 **hardware acceptance filtering** and **automatic Bus-Off recovery**.
+   - **Core 1:** Double-buffered `RGB565` full-frame PSRAM (`MALLOC_CAP_SPIRAM`) QSPI DMA renderer @ **80 MHz** with **dirty-flag delta checking** (widgets only redraw when quantized values actually change).
+   - **Single Binary Across All 8 Pods:** Every gauge runs identical firmware. Swipe down from the top bezel to assign **`Pod 0`–`Pod 7`** in ESP32 NVS—setting its boot face, `0x620 + role` CAN TX ID, and `role * 65 ms` staggered power-on backlight cascade.
+
+> **Easy to Adapt to Any ECU:** Swap the 8-byte structs in [`include/mayo_can_1mbps.h`](include/mayo_can_1mbps.h) to match **Haltech, Link, MoTeC, MaxxECU, RusEFI, Speeduino, Megasquirt, or OEM OBD-II / VAG CAN**.
 
 ---
 
-## 2. Quick Start: Build & Run Commands
+## System Architecture
 
-### A. Native Apple Silicon macOS Simulator (`[env:macos_sim]`)
+```mermaid
+flowchart LR
+    subgraph Car["Vehicle & Powertrain ('Mayo' B5.5 TDI)"]
+        ECU["Powertrain Sensors\nCompound Boost • Dual EGT • Wideband"]
+        SUSP["Audi R8 Mag-Ride\n4-Corner Dampers + Ride Height"]
+        ORIN["NVIDIA Jetson Orin\nRL Suspension + Telemetry Logger"]
+    end
 
-Ensure SDL2 is installed via Homebrew:
+    GW["NXP S32K312 Safety Gateway\nFlexCAN2 @ 1 Mbps (50 Hz)"]
+    ECU --> GW
+    SUSP <--> GW
+    ORIN <--> GW
 
-```bash
-brew install sdl2
+    subgraph Subnet["Isolated 1 Mbps CAN Display Subnet (0x610..0x617 RX / 0x620+r TX)"]
+        P0["Pod 0: Compound Boost"]
+        P1["Pod 1: Dual EGT & RPM"]
+        P2["Pod 2: Engine Vitals"]
+        P3["Pod 3: PD Fuel & Lambda"]
+        P4["Pod 4: Tri-Injectables"]
+        P5["Pod 5: RS4 01E Drivetrain"]
+        P6["Pod 6: R8 Mag-Ride"]
+        P7["Pod 7: Orin Race Master"]
+    end
+
+    GW <==>|"1 Mbps TWAI\n50 Hz Broadcast"| Subnet
 ```
 
-Compile and launch the 360x360 circular-bezel simulator:
+---
+
+## All 8 Dedicated 360x360 Gauge Faces
+
+Every pod holds all **8 horizontal tiles** in an `lv_tileview`—so while each physical gauge boots to its assigned role, the driver or crew chief can swipe left/right on **any** pod to inspect any channel:
+
+| Tile / Pod | Instrument Name | Visual & Telemetry Highlights |
+| :---: | :--- | :--- |
+| **`0`** | **Compound Boost** | Concentric 270° outer Total Boost (`0–70 PSI`) + inner BorgWarner `S257SX-E` LP Stage (`0–45 PSI`), radial peak-hold needle, Pikes Peak `BARO kPa` + `IAT °F` |
+| **`1`** | **Dual Pre-Turbo EGT** | `GTB2056VK` HP EGT (`200–1800°F`) with dynamic color staging (`Green <1250°F`, `Amber 1250–1499°F`, `Crimson >=1500°F`), inner LP EGT arc, live `ΔT` & `RPM` |
+| **`2`** | **Engine Vitals** | `0–100 PSI` Oil Pressure arc with `<15 PSI` low-pressure danger zone, peak marker, split cards for `Oil °F`, `Coolant °F`, and `Battery V` |
+| **`3`** | **PD Fuel & Wideband** | `0.65–1.60 λ` Wideband Lambda arc, dynamic mixture state (`LEAN CRUISE` / `POWER TORQUE` / `WOT RICH SMOKE`), PD Tandem PSI, Lift PSI, Peltier Fuel `°F` |
+| **`4`** | **Tri-Injectables** | 3-channel motorsport progress bars for **Water-Methanol** (`%` + `cc/min` + `Tank %`), **Propane** (`PSI`), and **Nitrous** (`PSI` + live `SAFE` / `ARMED` pill) |
+| **`5`** | **RS4 01E Drivetrain** | Center Motorsport Gear Indicator (`N, 1–6, R`) framed by opposing left/right temperature arcs for `01E Gearbox °F` and `Rear Diff °F`, `MPH`, and `Wheel Slip %` |
+| **`6`** | **Audi R8 Mag-Ride** | Vector top-down B5.5 Passat Wagon chassis flanked by 4 bi-directional ride-height (`mm`) + damper current (`mA`) corner bars + interactive **`STREET / ATTACK / ORIN-RL`** mode button |
+| **`7`** | **Orin Race Master** | 2D `1.5G` Friction Circle with 16-point fading G-trail, live Pikes Peak `Sector Δ (+/-0.00s)` banner, and tactile **`MARK LOG`** button (drops CAN marker to Jetson Orin) |
+
+---
+
+## Touch UX & Global 6 Hz Safety Strobe
+
+- **Swipe Left / Right:** 60 FPS horizontal pan across all 8 tiles.
+- **Pull Down from Top Bezel:** Slides down a translucent circular **Pod Setup Quick-Drawer**:
+  - Assign permanent **Pod Role (`P0`–`P7`)** in ESP32 NVS (`Preferences`).
+  - Select **Theme Mode:** `AUTO CAN` (tracks headlight bit) / `DAY RACE` / `B5.5 INDIGO`.
+  - Live **LEDC PWM Brightness Slider (`20%–100%`)** + **`RESET ALL PEAKS`**.
+- **700 ms Long-Press on Any Dial:** Resets Peak-Hold needles/badges with visual ring confirmation and transmits `ACK_MUTE_PEAK` (`0x620 + role`).
+- **Synchronized 6 Hz Red Warning Strobe (`lv_layer_top()`):** A 16 px crimson perimeter ring + floating alert pill (`HIGH EGT`, `LOW OIL PSI`, `WMI FAULT`, `CRIT ALARM`, or `NO CAN BUS` if `last_rx > 1000 ms`) flashes synchronously across all 8 pods when critical thresholds breach.
+
+---
+
+## Quick Start: Try It on macOS in 30 Seconds
+
+No ESP32 hardware required—run the full 8-pod cluster natively on Apple Silicon:
 
 ```bash
-# Build native macOS binary
+# 1. Install SDL2 & PlatformIO (if not already installed)
+brew install sdl2 platformio
+
+# 2. Clone & build the native macOS simulator
+git clone https://github.com/lets-ascend/esp32-s3-canbus-round-gauges.git
+cd esp32-s3-canbus-round-gauges
 pio run -e macos_sim
 
-# Launch interactive 360x360 round pod simulator
+# 3. Launch the interactive 360x360 round pod!
 ./.pio/build/macos_sim/program
 ```
 
-#### Simulator Controls & Touch Gestures
-- **`Keys 1`–`8`**: Switch active simulated pod (`Pod 0`–`Pod 7`, sets `0x620 + role` TX ID and scrolls to tile)
-- **`Key N`** (or **Triple-Click**): Toggle authentic **VW B5.5 Indigo Night Mode** (`#080D29` Indigo / `#FF1E1E` Crimson) vs **Daylight Motorsport**
-- **`Key A`**: Toggle **Critical Red 6 Hz Warning Strobe** (`HIGH EGT` / `CRIT ALARM`)
-- **`Key S`**: Toggle automated **Pikes Peak 6-Gear Compound-Turbo WOT Sweep** vs staging-line idle
-- **`Key D`** (or **Pull Down from Top Bezel**): Open/close translucent **Pod Setup Quick-Drawer**
-- **`Key R`** (or **700 ms Long-Press** on any gauge): Reset Peak-Hold values and transmit `0x620+role` `ACK_MUTE_PEAK`
-- **Mouse Drag Left / Right**: Smooth 60 FPS horizontal pan across all 8 gauge tiles
+### Simulator Keyboard & Mouse Shortcuts
+
+| Input | Action |
+| :--- | :--- |
+| **`1` – `8`** or **`←` / `→`** | Switch active simulated pod (`Pod 0`–`Pod 7`, updates `0x620+r` TX ID) |
+| **`N`** or **Triple-Click** | Toggle **VW B5.5 Indigo Night Mode** (`#080D29` / `#FF1E1E`) vs **Daylight Race** |
+| **`A`** | Trigger / clear **6 Hz Critical Red Perimeter Warning Strobe** |
+| **`S`** | Toggle automated **Pikes Peak 6-Gear Compound-Turbo WOT Sweep** vs warm idle |
+| **`D`** or **Top-Bezel Drag** | Open / close translucent **Pod Setup Quick-Drawer** |
+| **`R`** or **700 ms Hold** | Reset all Peak-Hold needles and emit `0x620+r` CAN ack to stdout |
+| **`Q` / `Esc`** | Close drawer or quit simulator |
 
 ---
 
-### B. ESP32-S3 DFR1221 Production Firmware (`[env:dfr1221_s3]`)
+## Hardware Target: DFRobot DFR1221 / Waveshare 1.85" Round ESP32-S3
+
+### Supported Hardware Specs
+- **MCU:** `ESP32-S3R8` Dual-Core Xtensa LX7 @ 240 MHz, **8 MB Octal PSRAM (`qio_opi`)**, **16 MB QIO Flash**
+- **Display:** 1.85" `360x360` Circular IPS TFT, **Sitronix ST77916** over **80 MHz Quad-SPI (QSPI)**
+- **Touch & Reset:** **CST816S** Capacitive Touch + **TCA9554** (`0x20`) I2C IO Expander
+- **CAN Transceiver:** Any 3.3V-compatible `1 Mbps` transceiver (`SN65HVD230`, `TCAN332`, or `TJA1051T/3`) wired to `GPIO 43` (TX) & `GPIO 44` (RX) — customizable in [`include/board_pins.h`](include/board_pins.h)
+
+### Build & Flash Production Firmware
 
 ```bash
-# Compile production firmware (16MB QIO Flash + 8MB Octal PSRAM)
+# Compile ESP32-S3 firmware (RAM: 7.4% | Flash: 11.3%)
 pio run -e dfr1221_s3
 
-# Flash a connected DFR1221 unit over USB-C
+# Flash over USB-C
 pio run -e dfr1221_s3 -t upload
 
-# Open 115200-baud USB CDC serial monitor
+# Stream 115200-baud USB CDC telemetry & CAN diagnostics
 pio device monitor -e dfr1221_s3
 ```
 
-> **Assigning Pod Roles (`Pod 0`–`Pod 7`):** Every DFR1221 flashes the **exact same binary**. After flashing, swipe down from the top bezel to open **Pod Setup**, tap **`P0`..`P7`**, and the pod permanently stores its role in ESP32-S3 NVS (`Preferences`), setting its boot tile, `role * 65 ms` backlight stagger, and `0x620 + role` CAN TX ID.
+### Default Pin Mapping (`include/board_pins.h`)
+
+| Peripheral | Signal | ESP32-S3 Pin / Bus | Notes |
+| :--- | :--- | :--- | :--- |
+| **ST77916 QSPI LCD** | `CS / SCK / D0..D3` | `GPIO 21 / 40 / 46, 45, 42, 41` | `SPI2_HOST` @ `80 MHz`, DMA callback |
+| **LCD Backlight** | `BL_PWM` | `GPIO 5` (`LEDC`) | `role * 65 ms` boot cascade (`20–100%`) |
+| **Touch + Expander** | `SCL / SDA / TP_INT` | `GPIO 10 / 11 / 4` | `I2C_NUM_0` @ `400 kHz` (`TCA9554 @ 0x20`) |
+| **1 Mbps CAN (TWAI)** | `CAN_TX / CAN_RX` | `GPIO 43 / GPIO 44` | Pinned to **Core 0**, HW filter `0x610..0x617` |
 
 ---
 
-## 3. 1 Mbps CAN Protocol Summary (`include/mayo_can_1mbps.h`)
+## 1 Mbps CAN Wire Protocol (`include/mayo_can_1mbps.h`)
 
-| CAN ID | Rate | Dir | 8-Byte Packed Payload (Little-Endian) |
-| :--- | :--- | :--- | :--- |
-| `0x610` | 50 Hz | RX | `boost_total_x10`, `boost_lp_x10`, `baro_kpa_x10`, `iat_f_x10` |
-| `0x611` | 50 Hz | RX | `egt_hp_f`, `egt_lp_f`, `interstage_f`, `rpm` |
-| `0x612` | 50 Hz | RX | `oil_psi_x10`, `oil_temp_f`, `coolant_f`, `batt_mv` |
-| `0x613` | 50 Hz | RX | `lambda_x1000`, `tandem_psi_x10`, `lift_psi_x10`, `fuel_temp_f` |
-| `0x614` | 50 Hz | RX | `wmi_duty_pct`, `wmi_tank_pct`, `wmi_flow_cc_min`, `propane_psi`, `nitrous_psi` |
-| `0x615` | 50 Hz | RX | `trans_01e_f`, `rear_diff_f`, `speed_mph_x10`, `gear`, `wheel_slip_pct` |
-| `0x616` | 50 Hz | RX | `coil_20ma[4]` (`FL,FR,RL,RR`), `ride_mm[4]` (`FL,FR,RL,RR`) |
-| `0x617` | 50 Hz | RX | `lat_g_x100`, `lon_g_x100`, `sector_delta_cs`, `susp_ai_mode`, `sys_flags` |
-| `0x620+r` | Event | TX | `pod_id`, `cmd_type` (`1`=Step Mag-Ride, `2`=Mark Orin Log, `3`=Ack/Reset Peak), `cmd_val`, `uptime_ms` |
+All frames use **Standard 11-bit IDs**, **8-byte DLC**, **1-byte packed Little-Endian C structs**, validated at compile time via `static_assert(sizeof(...) == 8)`.
+
+The ESP32-S3 SJA1000 TWAI controller filters `0x610..0x617` in silicon (`acceptance_code = 0x610 << 21`, `acceptance_mask = ~(0x7F8 << 21)`) so unrelated ECU traffic never interrupts the CPU.
+
+| CAN ID | Rate | Dir | Struct | Packed 8-Byte Fields |
+| :--- | :---: | :---: | :--- | :--- |
+| `0x610` | 50 Hz | RX | `mayo_can_boost_air_t` | `u16 boost_total_x10`, `u16 boost_lp_x10`, `u16 baro_kpa_x10`, `i16 iat_f_x10` |
+| `0x611` | 50 Hz | RX | `mayo_can_egt_rpm_t` | `u16 egt_hp_f`, `u16 egt_lp_f`, `i16 interstage_f`, `u16 rpm` |
+| `0x612` | 50 Hz | RX | `mayo_can_vitals_t` | `u16 oil_psi_x10`, `i16 oil_temp_f`, `i16 coolant_f`, `u16 batt_mv` |
+| `0x613` | 50 Hz | RX | `mayo_can_fuel_t` | `u16 lambda_x1000`, `u16 tandem_psi_x10`, `u16 lift_psi_x10`, `i16 fuel_temp_f` |
+| `0x614` | 50 Hz | RX | `mayo_can_injectables_t` | `u8 wmi_duty_pct`, `u8 wmi_tank_pct`, `u16 wmi_flow_cc_min`, `u16 propane_psi`, `u16 nitrous_psi` |
+| `0x615` | 50 Hz | RX | `mayo_can_drivetrain_t` | `i16 trans_01e_f`, `i16 rear_diff_f`, `u16 speed_mph_x10`, `u8 gear`, `u8 wheel_slip_pct` |
+| `0x616` | 50 Hz | RX | `mayo_can_magride_t` | `u8 coil_20ma[4]` (`FL,FR,RL,RR`), `i8 ride_mm[4]` (`FL,FR,RL,RR`) |
+| `0x617` | 50 Hz | RX | `mayo_can_racemaster_t` | `i16 lat_g_x100`, `i16 lon_g_x100`, `i16 sector_delta_cs`, `u8 susp_ai_mode`, `u8 sys_flags` |
+| `0x620+r` | Event | TX | `mayo_can_pod_cmd_t` | `u8 pod_id`, `u8 cmd_type` (`1`=MagRide, `2`=LogMark, `3`=AckPeak), `u16 cmd_val`, `u32 uptime_ms` |
+
+---
+
+## Repository Layout
+
+```text
+├── platformio.ini             # Dual-env build: [env:macos_sim] & [env:dfr1221_s3]
+├── include/
+│   ├── board_pins.h           # QSPI ST77916, CST816S, TCA9554, LEDC & TWAI CAN pinout
+│   ├── lv_conf.h              # LVGL 8.4 config (16-bit RGB565, 60 FPS, Montserrat fonts)
+│   ├── mayo_can_1mbps.h       # Shared packed 8-byte CAN structs (ESP32 <-> NXP S32K312)
+│   ├── mayo_state.h           # Thread-safe telemetry store, peak-hold & safety alarms
+│   └── mayo_hal.h             # Clean cross-platform HAL contract
+├── src/
+│   ├── main.cpp               # Unified entry point (macOS main() + ESP32 setup()/loop())
+│   ├── ui/
+│   │   ├── ui_theme.{h,cpp}   # Daylight Motorsport & VW B5.5 Indigo (#080D29/#FF1E1E)
+│   │   └── ui_gauges.{h,cpp}  # All 8 circular 360x360 faces, vector overlays & drawer
+│   └── hal/
+│       ├── hal_macos_sdl.cpp  # SDL2 circular bezel sim + 50 Hz hill-climb physics
+│       └── hal_esp32s3.cpp    # Core 0 TWAI 1 Mbps + Core 1 Octal PSRAM QSPI DMA
+└── docs/assets/               # Live-exported 8-pod cluster renders
+```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Built for track days, hill climbs, and open-source automotive tinkering—PRs and custom ECU CAN profiles welcome!
