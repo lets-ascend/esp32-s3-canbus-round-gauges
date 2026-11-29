@@ -1,5 +1,6 @@
 #include "ui_gauges.h"
 #include "ui_theme.h"
+#include "ui_fonts_motorsport.h"
 #include "board_pins.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -565,16 +566,16 @@ static void g_circle_draw_cb(lv_event_t *e) {
     const MayoPalette &pal = ui_theme_get_palette(s_night_active);
     const int cx = obj->coords.x1 + kCenter;
     const int cy = obj->coords.y1 + kCenter + 2;
-    const int max_r = 84; // 1.50G outer ring radius
+    const int max_r = 74; // 1.50G outer ring radius (leaves room for bold 22px LAT/LON readouts)
 
-    // 1. Concentric 0.5G (28px), 1.0G (56px), 1.5G (84px) rings
+    // 1. Concentric 0.5G (25px), 1.0G (49px), 1.5G (74px) rings
     lv_draw_rect_dsc_t ring_dsc;
     lv_draw_rect_dsc_init(&ring_dsc);
     ring_dsc.bg_color   = pal.card_bg;
     ring_dsc.bg_opa     = LV_OPA_50;
     ring_dsc.radius     = LV_RADIUS_CIRCLE;
 
-    const int radii[3] = {84, 56, 28};
+    const int radii[3] = {74, 49, 25};
     for (int i = 0; i < 3; ++i) {
         ring_dsc.bg_opa       = (i == 0) ? LV_OPA_60 : LV_OPA_TRANSP;
         ring_dsc.border_color = (i == 0) ? pal.arc_secondary : pal.tick_minor;
@@ -833,62 +834,62 @@ static void build_tile_0_boost(lv_obj_t *tile) {
     s_ui.dial_specs[0] = {0, 700, 480, 580, INT32_MIN, 7, 4, 0, true};
     s_ui.dial_overlays[0] = make_fullscreen_draw_layer(tile, dial_scale_draw_cb, &s_ui.dial_specs[0]);
 
-    s_ui.t0_arc_total = make_concentric_arc(tile, kOuterArcDia, 15, 0, 700);
-    s_ui.t0_arc_lp    = make_concentric_arc(tile, kInnerArcDia, 8,  0, 450);
+    s_ui.t0_arc_total = make_concentric_arc(tile, kOuterArcDia, 16, 0, 700);
+    s_ui.t0_arc_lp    = make_concentric_arc(tile, kInnerArcDia, 9,  0, 450);
 
-    s_ui.t0_title = make_label(tile, &lv_font_montserrat_14, "COMPOUND BOOST", LV_ALIGN_CENTER, 0, -76);
+    s_ui.t0_title = make_label(tile, &ui_font_din_18, "BOOST PSI", LV_ALIGN_CENTER, 0, -94);
 
-    s_ui.t0_peak_badge = make_pill_card(tile, 108, 22, 0, -48, 11);
-    s_ui.t0_peak_lbl   = make_label(s_ui.t0_peak_badge, &lv_font_montserrat_12, "PK 0.0 PSI", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t0_peak_badge = make_pill_card(tile, 134, 28, 0, -64, 14);
+    s_ui.t0_peak_lbl   = make_label(s_ui.t0_peak_badge, &ui_font_din_22, "PK 0.0", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t0_val_total = make_label(tile, &lv_font_montserrat_48, "0.0", LV_ALIGN_CENTER, 0, -2);
-    s_ui.t0_unit      = make_label(tile, &lv_font_montserrat_16, "PSI TOTAL", LV_ALIGN_CENTER, 0, +34);
-    s_ui.t0_lp_lbl    = make_label(tile, &lv_font_montserrat_14, "S257 LP  0.0 PSI", LV_ALIGN_CENTER, 0, +62);
+    s_ui.t0_val_total = make_label(tile, &ui_font_din_92, "0.0", LV_ALIGN_CENTER, 0, -2);
+    s_ui.t0_unit      = make_label(tile, &ui_font_din_18, "", LV_ALIGN_CENTER, 0, +40);
+    s_ui.t0_lp_lbl    = make_label(tile, &ui_font_din_22, "LP 0.0 PSI", LV_ALIGN_CENTER, 0, +58);
 
-    s_ui.t0_bot_pill = make_pill_card(tile, 198, 30, 0, +108, 15);
-    s_ui.t0_bot_lbl  = make_label(s_ui.t0_bot_pill, &lv_font_montserrat_14, "71.5 kPa  |  IAT 68F", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t0_bot_pill = make_pill_card(tile, 212, 34, 0, +104, 17);
+    s_ui.t0_bot_lbl  = make_label(s_ui.t0_bot_pill, &ui_font_din_22, "71.5kPa  68F", LV_ALIGN_CENTER, 0, 0);
 }
 
 static void build_tile_1_egt(lv_obj_t *tile) {
     s_ui.dial_specs[1] = {200, 1800, 1250, 1500, INT32_MIN, 8, 4, 200, true};
     s_ui.dial_overlays[1] = make_fullscreen_draw_layer(tile, dial_scale_draw_cb, &s_ui.dial_specs[1]);
 
-    s_ui.t1_arc_hp = make_concentric_arc(tile, kOuterArcDia, 15, 200, 1800);
-    s_ui.t1_arc_lp = make_concentric_arc(tile, kInnerArcDia, 8,  200, 1800);
+    s_ui.t1_arc_hp = make_concentric_arc(tile, kOuterArcDia, 16, 200, 1800);
+    s_ui.t1_arc_lp = make_concentric_arc(tile, kInnerArcDia, 9,  200, 1800);
 
-    s_ui.t1_title = make_label(tile, &lv_font_montserrat_14, "HP / LP PRE-TURBO EGT", LV_ALIGN_CENTER, 0, -76);
+    s_ui.t1_title = make_label(tile, &ui_font_din_18, "EGT DEG F", LV_ALIGN_CENTER, 0, -94);
 
-    s_ui.t1_peak_badge = make_pill_card(tile, 112, 22, 0, -48, 11);
-    s_ui.t1_peak_lbl   = make_label(s_ui.t1_peak_badge, &lv_font_montserrat_12, "PK 310 F", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t1_peak_badge = make_pill_card(tile, 138, 28, 0, -64, 14);
+    s_ui.t1_peak_lbl   = make_label(s_ui.t1_peak_badge, &ui_font_din_22, "PK 310", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t1_val_hp    = make_label(tile, &lv_font_montserrat_48, "310", LV_ALIGN_CENTER, 0, -2);
-    s_ui.t1_unit      = make_label(tile, &lv_font_montserrat_16, "DEG F (HP GTB)", LV_ALIGN_CENTER, 0, +34);
-    s_ui.t1_delta_lbl = make_label(tile, &lv_font_montserrat_14, "LP 265F  dT +45F", LV_ALIGN_CENTER, 0, +62);
+    s_ui.t1_val_hp    = make_label(tile, &ui_font_din_92, "310", LV_ALIGN_CENTER, 0, -2);
+    s_ui.t1_unit      = make_label(tile, &ui_font_din_18, "", LV_ALIGN_CENTER, 0, +40);
+    s_ui.t1_delta_lbl = make_label(tile, &ui_font_din_22, "LP 265  +45F", LV_ALIGN_CENTER, 0, +58);
 
-    s_ui.t1_bot_pill = make_pill_card(tile, 200, 30, 0, +108, 15);
-    s_ui.t1_bot_lbl  = make_label(s_ui.t1_bot_pill, &lv_font_montserrat_14, "0 RPM  |  INT 92F", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t1_bot_pill = make_pill_card(tile, 214, 34, 0, +104, 17);
+    s_ui.t1_bot_lbl  = make_label(s_ui.t1_bot_pill, &ui_font_din_22, "0 RPM  92F", LV_ALIGN_CENTER, 0, 0);
 }
 
 static void build_tile_2_vitals(lv_obj_t *tile) {
     s_ui.dial_specs[2] = {0, 1000, INT32_MAX, INT32_MAX, 150, 5, 4, 0, true};
     s_ui.dial_overlays[2] = make_fullscreen_draw_layer(tile, dial_scale_draw_cb, &s_ui.dial_specs[2]);
 
-    s_ui.t2_arc_oil  = make_concentric_arc(tile, kOuterArcDia, 15, 0, 1000);
-    s_ui.t2_title    = make_label(tile, &lv_font_montserrat_14, "ENGINE VITALS", LV_ALIGN_CENTER, 0, -82);
-    s_ui.t2_peak_lbl = make_label(tile, &lv_font_montserrat_12, "PK 0.0 PSI", LV_ALIGN_CENTER, 0, -56);
+    s_ui.t2_arc_oil  = make_concentric_arc(tile, kOuterArcDia, 16, 0, 1000);
+    s_ui.t2_title    = make_label(tile, &ui_font_din_22, "OIL PSI", LV_ALIGN_CENTER, 0, -104);
+    s_ui.t2_peak_lbl = make_label(tile, &ui_font_din_18, "PK 0.0", LV_ALIGN_CENTER, 0, -76);
 
-    s_ui.t2_val_oil = make_label(tile, &lv_font_montserrat_48, "0.0", LV_ALIGN_CENTER, 0, -14);
-    s_ui.t2_unit    = make_label(tile, &lv_font_montserrat_16, "OIL PSI", LV_ALIGN_CENTER, 0, +22);
+    s_ui.t2_val_oil = make_label(tile, &ui_font_din_92, "0.0", LV_ALIGN_CENTER, 0, -18);
+    s_ui.t2_unit    = make_label(tile, &ui_font_din_18, "", LV_ALIGN_CENTER, 0, +24);
 
-    // Split cards inside safe chord at y = +64 (|dy|=64 -> half-width 168px)
-    s_ui.t2_card_left  = make_pill_card(tile, 106, 38, -57, +64, 10);
-    s_ui.t2_oil_t_lbl  = make_label(s_ui.t2_card_left, &lv_font_montserrat_14, "OIL 175F", LV_ALIGN_CENTER, 0, 0);
+    // Split cards inside safe chord at y = +58
+    s_ui.t2_card_left  = make_pill_card(tile, 120, 42, -63, +58, 12);
+    s_ui.t2_oil_t_lbl  = make_label(s_ui.t2_card_left, &ui_font_din_22, "OIL 175", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t2_card_right = make_pill_card(tile, 106, 38, +57, +64, 10);
-    s_ui.t2_clt_t_lbl  = make_label(s_ui.t2_card_right, &lv_font_montserrat_14, "CLT 182F", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t2_card_right = make_pill_card(tile, 120, 42, +63, +58, 12);
+    s_ui.t2_clt_t_lbl  = make_label(s_ui.t2_card_right, &ui_font_din_22, "CLT 182", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t2_batt_pill = make_pill_card(tile, 156, 28, 0, +112, 14);
-    s_ui.t2_batt_lbl  = make_label(s_ui.t2_batt_pill, &lv_font_montserrat_14, "BATT 13.9 V", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t2_batt_pill = make_pill_card(tile, 174, 34, 0, +108, 17);
+    s_ui.t2_batt_lbl  = make_label(s_ui.t2_batt_pill, &ui_font_din_22, "13.9 V", LV_ALIGN_CENTER, 0, 0);
 }
 
 static void build_tile_3_fuel(lv_obj_t *tile) {
@@ -896,57 +897,53 @@ static void build_tile_3_fuel(lv_obj_t *tile) {
     s_ui.dial_specs[3] = {650, 1600, INT32_MAX, INT32_MAX, 800, 5, 4, 650, false};
     s_ui.dial_overlays[3] = make_fullscreen_draw_layer(tile, dial_scale_draw_cb, &s_ui.dial_specs[3]);
 
-    s_ui.t3_arc_lambda = make_concentric_arc(tile, kOuterArcDia, 15, 650, 1600);
-    s_ui.t3_title      = make_label(tile, &lv_font_montserrat_14, "PD FUEL & WIDEBAND", LV_ALIGN_CENTER, 0, -82);
-    s_ui.t3_sub_state  = make_label(tile, &lv_font_montserrat_12, "LEAN CRUISE", LV_ALIGN_CENTER, 0, -56);
+    s_ui.t3_arc_lambda = make_concentric_arc(tile, kOuterArcDia, 16, 650, 1600);
+    s_ui.t3_title      = make_label(tile, &ui_font_din_22, "LAMBDA", LV_ALIGN_CENTER, 0, -104);
+    s_ui.t3_sub_state  = make_label(tile, &ui_font_din_18, "LEAN", LV_ALIGN_CENTER, 0, -76);
 
-    s_ui.t3_val_lambda = make_label(tile, &lv_font_montserrat_48, "1.35", LV_ALIGN_CENTER, 0, -14);
-    s_ui.t3_unit       = make_label(tile, &lv_font_montserrat_16, "LAMBDA", LV_ALIGN_CENTER, 0, +22);
+    s_ui.t3_val_lambda = make_label(tile, &ui_font_din_92, "1.35", LV_ALIGN_CENTER, 0, -18);
+    s_ui.t3_unit       = make_label(tile, &ui_font_din_18, "", LV_ALIGN_CENTER, 0, +24);
 
-    s_ui.t3_card_left  = make_pill_card(tile, 110, 38, -59, +64, 10);
-    s_ui.t3_tandem_lbl = make_label(s_ui.t3_card_left, &lv_font_montserrat_14, "TDM 0.0P", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t3_card_left  = make_pill_card(tile, 120, 42, -63, +58, 12);
+    s_ui.t3_tandem_lbl = make_label(s_ui.t3_card_left, &ui_font_din_22, "TDM 0P", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t3_card_right = make_pill_card(tile, 110, 38, +59, +64, 10);
-    s_ui.t3_lift_lbl   = make_label(s_ui.t3_card_right, &lv_font_montserrat_14, "LFT 8.5P", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t3_card_right = make_pill_card(tile, 120, 42, +63, +58, 12);
+    s_ui.t3_lift_lbl   = make_label(s_ui.t3_card_right, &ui_font_din_22, "LFT 8.5", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t3_fuel_pill  = make_pill_card(tile, 174, 28, 0, +112, 14);
-    s_ui.t3_fuel_t_lbl = make_label(s_ui.t3_fuel_pill, &lv_font_montserrat_14, "PELTIER 74 F", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t3_fuel_pill  = make_pill_card(tile, 178, 34, 0, +108, 17);
+    s_ui.t3_fuel_t_lbl = make_label(s_ui.t3_fuel_pill, &ui_font_din_22, "FUEL 74F", LV_ALIGN_CENTER, 0, 0);
 }
 
 static void build_tile_4_injectables(lv_obj_t *tile) {
     s_ui.t4_ring_canvas = make_fullscreen_draw_layer(tile, bezel_ring_draw_cb, nullptr);
-    s_ui.t4_title       = make_label(tile, &lv_font_montserrat_14, "TRI-INJECTABLES", LV_ALIGN_CENTER, 0, -124);
+    s_ui.t4_title       = make_label(tile, &ui_font_din_22, "INJECTABLES", LV_ALIGN_CENTER, 0, -124);
 
-    // Three horizontal progress cards positioned cleanly inside R=180 chord
-    // Row 0 (y=-58, max chord ~338): width 256
-    // Row 1 (y=+8,  max chord ~359): width 276
-    // Row 2 (y=+74, max chord ~328): width 256
-    const int row_y[3]     = {-58, +8, +74};
-    const int row_w[3]     = {256, 276, 256};
+    const int row_y[3]     = {-60, +6, +72};
+    const int row_w[3]     = {256, 278, 256};
     const int bar_max[3]   = {100, 250, 1200};
-    const char *names[3]   = {"WMI", "PROPANE", "NITROUS"};
-    const char *init_v[3]  = {"0 cc/m  TK 94%", "185 PSI", "960 PSI"};
+    const char *names[3]   = {"WMI", "PROP", "N2O"};
+    const char *init_v[3]  = {"0%  0cc", "185 PSI", "960 PSI"};
 
     for (int i = 0; i < 3; ++i) {
-        s_ui.t4_cards[i] = make_pill_card(tile, row_w[i], 54, 0, row_y[i], 12);
-        s_ui.t4_name_lbls[i] = make_label(s_ui.t4_cards[i], &lv_font_montserrat_12, names[i],
-                                          LV_ALIGN_TOP_LEFT, 12, 7);
-        s_ui.t4_val_lbls[i]  = make_label(s_ui.t4_cards[i], &lv_font_montserrat_14, init_v[i],
+        s_ui.t4_cards[i] = make_pill_card(tile, row_w[i], 58, 0, row_y[i], 12);
+        s_ui.t4_name_lbls[i] = make_label(s_ui.t4_cards[i], &ui_font_din_22, names[i],
+                                          LV_ALIGN_TOP_LEFT, 12, 6);
+        s_ui.t4_val_lbls[i]  = make_label(s_ui.t4_cards[i], &ui_font_din_22, init_v[i],
                                           LV_ALIGN_TOP_RIGHT, -12, 6);
 
         lv_obj_t *bar = lv_bar_create(s_ui.t4_cards[i]);
-        lv_obj_set_size(bar, row_w[i] - 24, 12);
-        lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, -8);
+        lv_obj_set_size(bar, row_w[i] - 24, 14);
+        lv_obj_align(bar, LV_ALIGN_BOTTOM_MID, 0, -7);
         lv_bar_set_range(bar, 0, bar_max[i]);
         lv_bar_set_value(bar, 0, LV_ANIM_OFF);
-        lv_obj_set_style_radius(bar, 6, LV_PART_MAIN);
-        lv_obj_set_style_radius(bar, 6, LV_PART_INDICATOR);
+        lv_obj_set_style_radius(bar, 7, LV_PART_MAIN);
+        lv_obj_set_style_radius(bar, 7, LV_PART_INDICATOR);
         s_ui.t4_bars[i] = bar;
     }
 
     // Bottom Nitrous SAFE / ARMED status pill
-    s_ui.t4_n2o_pill = make_pill_card(tile, 152, 26, 0, +126, 13);
-    s_ui.t4_n2o_lbl  = make_label(s_ui.t4_n2o_pill, &lv_font_montserrat_14, "N2O SAFE", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t4_n2o_pill = make_pill_card(tile, 174, 32, 0, +126, 16);
+    s_ui.t4_n2o_lbl  = make_label(s_ui.t4_n2o_pill, &ui_font_din_22, "N2O SAFE", LV_ALIGN_CENTER, 0, 0);
 }
 
 static void build_tile_5_drivetrain(lv_obj_t *tile) {
@@ -954,7 +951,7 @@ static void build_tile_5_drivetrain(lv_obj_t *tile) {
 
     // Left opposing arc: Audi RS4 01E Gearbox Temp (130..230 deg)
     s_ui.t5_arc_trans = lv_arc_create(tile);
-    lv_obj_set_size(s_ui.t5_arc_trans, 320, 320);
+    lv_obj_set_size(s_ui.t5_arc_trans, 322, 322);
     lv_obj_center(s_ui.t5_arc_trans);
     lv_arc_set_rotation(s_ui.t5_arc_trans, 132);
     lv_arc_set_bg_angles(s_ui.t5_arc_trans, 0, 96);
@@ -963,14 +960,14 @@ static void build_tile_5_drivetrain(lv_obj_t *tile) {
     lv_arc_set_value(s_ui.t5_arc_trans, 148);
     lv_obj_remove_style(s_ui.t5_arc_trans, nullptr, LV_PART_KNOB);
     lv_obj_clear_flag(s_ui.t5_arc_trans, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_arc_width(s_ui.t5_arc_trans, 13, LV_PART_MAIN);
-    lv_obj_set_style_arc_width(s_ui.t5_arc_trans, 13, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(s_ui.t5_arc_trans, 14, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(s_ui.t5_arc_trans, 14, LV_PART_INDICATOR);
     lv_obj_set_style_arc_rounded(s_ui.t5_arc_trans, true, LV_PART_MAIN);
     lv_obj_set_style_arc_rounded(s_ui.t5_arc_trans, true, LV_PART_INDICATOR);
 
     // Right opposing arc: Rear Diff Temp (312..48 deg -> rotation 312, sweep 96)
     s_ui.t5_arc_diff = lv_arc_create(tile);
-    lv_obj_set_size(s_ui.t5_arc_diff, 320, 320);
+    lv_obj_set_size(s_ui.t5_arc_diff, 322, 322);
     lv_obj_center(s_ui.t5_arc_diff);
     lv_arc_set_rotation(s_ui.t5_arc_diff, 312);
     lv_arc_set_bg_angles(s_ui.t5_arc_diff, 0, 96);
@@ -979,89 +976,89 @@ static void build_tile_5_drivetrain(lv_obj_t *tile) {
     lv_arc_set_value(s_ui.t5_arc_diff, 134);
     lv_obj_remove_style(s_ui.t5_arc_diff, nullptr, LV_PART_KNOB);
     lv_obj_clear_flag(s_ui.t5_arc_diff, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_arc_width(s_ui.t5_arc_diff, 13, LV_PART_MAIN);
-    lv_obj_set_style_arc_width(s_ui.t5_arc_diff, 13, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(s_ui.t5_arc_diff, 14, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(s_ui.t5_arc_diff, 14, LV_PART_INDICATOR);
     lv_obj_set_style_arc_rounded(s_ui.t5_arc_diff, true, LV_PART_MAIN);
     lv_obj_set_style_arc_rounded(s_ui.t5_arc_diff, true, LV_PART_INDICATOR);
 
-    s_ui.t5_title = make_label(tile, &lv_font_montserrat_14, "RS4 01E DRIVETRAIN", LV_ALIGN_CENTER, 0, -118);
-    s_ui.t5_mph_lbl = make_label(tile, &lv_font_montserrat_20, "0.0 MPH", LV_ALIGN_CENTER, 0, -84);
+    s_ui.t5_title   = make_label(tile, &ui_font_din_18, "01E DRIVETRAIN", LV_ALIGN_CENTER, 0, -122);
+    s_ui.t5_mph_lbl = make_label(tile, &ui_font_din_32, "0 MPH", LV_ALIGN_CENTER, 0, -86);
 
-    // Center Gear Bezel
-    s_ui.t5_gear_box = make_pill_card(tile, 92, 102, 0, -8, 18);
+    // Center Gear Bezel (Massive DIN 92 Gear!)
+    s_ui.t5_gear_box = make_pill_card(tile, 104, 112, 0, -2, 18);
     lv_obj_set_style_border_width(s_ui.t5_gear_box, 2, 0);
-    s_ui.t5_gear_lbl = make_label(s_ui.t5_gear_box, &lv_font_montserrat_48, "N", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t5_gear_lbl = make_label(s_ui.t5_gear_box, &ui_font_din_92, "N", LV_ALIGN_CENTER, 0, 0);
 
     // Left / Right temp callouts
-    s_ui.t5_trans_lbl = make_label(tile, &lv_font_montserrat_14, "01E\n148F", LV_ALIGN_CENTER, -96, -8);
+    s_ui.t5_trans_lbl = make_label(tile, &ui_font_din_22, "01E\n148F", LV_ALIGN_CENTER, -100, -2);
     lv_obj_set_style_text_align(s_ui.t5_trans_lbl, LV_TEXT_ALIGN_CENTER, 0);
 
-    s_ui.t5_diff_lbl  = make_label(tile, &lv_font_montserrat_14, "DIFF\n134F", LV_ALIGN_CENTER, +96, -8);
+    s_ui.t5_diff_lbl  = make_label(tile, &ui_font_din_22, "DIF\n134F", LV_ALIGN_CENTER, +100, -2);
     lv_obj_set_style_text_align(s_ui.t5_diff_lbl, LV_TEXT_ALIGN_CENTER, 0);
 
     // Wheel slip bar + label at bottom
     s_ui.t5_slip_bar = lv_bar_create(tile);
-    lv_obj_set_size(s_ui.t5_slip_bar, 176, 10);
+    lv_obj_set_size(s_ui.t5_slip_bar, 184, 12);
     lv_obj_align(s_ui.t5_slip_bar, LV_ALIGN_CENTER, 0, +78);
     lv_bar_set_range(s_ui.t5_slip_bar, 0, 50);
     lv_bar_set_value(s_ui.t5_slip_bar, 0, LV_ANIM_OFF);
-    lv_obj_set_style_radius(s_ui.t5_slip_bar, 5, LV_PART_MAIN);
-    lv_obj_set_style_radius(s_ui.t5_slip_bar, 5, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(s_ui.t5_slip_bar, 6, LV_PART_MAIN);
+    lv_obj_set_style_radius(s_ui.t5_slip_bar, 6, LV_PART_INDICATOR);
 
-    s_ui.t5_slip_lbl = make_label(tile, &lv_font_montserrat_14, "SLIP 0%  |  PK 0 MPH", LV_ALIGN_CENTER, 0, +106);
+    s_ui.t5_slip_lbl = make_label(tile, &ui_font_din_22, "SLIP 0%  PK 0", LV_ALIGN_CENTER, 0, +108);
 }
 
 static void build_tile_6_magride(lv_obj_t *tile) {
     s_ui.t6_chassis_canvas = make_fullscreen_draw_layer(tile, magride_chassis_draw_cb, nullptr);
-    s_ui.t6_title = make_label(tile, &lv_font_montserrat_14, "AUDI R8 MAG-RIDE", LV_ALIGN_CENTER, 0, -124);
+    s_ui.t6_title = make_label(tile, &ui_font_din_22, "R8 MAG-RIDE", LV_ALIGN_CENTER, 0, -124);
 
-    // 4 Corner numeric readouts positioned beside each vertical bar pair
+    // 4 Corner bold readouts beside each vertical bar pair
     const int lbl_x[4] = {-118, +118, -118, +118};
     const int lbl_y[4] = { -56,  -56,  +38,  +38};
-    const char *init_c[4] = {"FL\n280mA\n+0mm", "FR\n280mA\n+0mm", "RL\n280mA\n+0mm", "RR\n280mA\n+0mm"};
+    const char *init_c[4] = {"0.3A\n+0", "0.3A\n+0", "0.3A\n+0", "0.3A\n+0"};
     for (int i = 0; i < 4; ++i) {
-        s_ui.t6_corner_lbl[i] = make_label(tile, &lv_font_montserrat_12, init_c[i],
+        s_ui.t6_corner_lbl[i] = make_label(tile, &ui_font_din_22, init_c[i],
                                            LV_ALIGN_CENTER, lbl_x[i], lbl_y[i]);
         lv_obj_set_style_text_align(s_ui.t6_corner_lbl[i], LV_TEXT_ALIGN_CENTER, 0);
     }
 
     // Bottom interactive Mag-Ride mode touch button (emits cmd_type = 1)
     s_ui.t6_mode_btn = lv_btn_create(tile);
-    lv_obj_set_size(s_ui.t6_mode_btn, 174, 38);
-    lv_obj_align(s_ui.t6_mode_btn, LV_ALIGN_CENTER, 0, +118);
-    lv_obj_set_style_radius(s_ui.t6_mode_btn, 19, 0);
+    lv_obj_set_size(s_ui.t6_mode_btn, 192, 42);
+    lv_obj_align(s_ui.t6_mode_btn, LV_ALIGN_CENTER, 0, +116);
+    lv_obj_set_style_radius(s_ui.t6_mode_btn, 21, 0);
     lv_obj_set_style_border_width(s_ui.t6_mode_btn, 2, 0);
     lv_obj_add_event_cb(s_ui.t6_mode_btn, magride_mode_btn_cb, LV_EVENT_CLICKED, nullptr);
 
-    s_ui.t6_mode_lbl = make_label(s_ui.t6_mode_btn, &lv_font_montserrat_14, "MODE: STREET", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t6_mode_lbl = make_label(s_ui.t6_mode_btn, &ui_font_din_22, "STREET", LV_ALIGN_CENTER, 0, 0);
 }
 
 static void build_tile_7_racemaster(lv_obj_t *tile) {
     s_ui.t7_g_canvas = make_fullscreen_draw_layer(tile, g_circle_draw_cb, nullptr);
 
-    // Top Pikes Peak Sector Delta Pill Banner
-    s_ui.t7_delta_pill = make_pill_card(tile, 178, 34, 0, -116, 17);
+    // Top Pikes Peak Sector Delta Pill Banner (HUGE 32px DIN!)
+    s_ui.t7_delta_pill = make_pill_card(tile, 198, 42, 0, -114, 21);
     lv_obj_set_style_border_width(s_ui.t7_delta_pill, 2, 0);
-    s_ui.t7_delta_lbl  = make_label(s_ui.t7_delta_pill, &lv_font_montserrat_20, "dT -0.00s", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t7_delta_lbl  = make_label(s_ui.t7_delta_pill, &ui_font_din_32, "-0.00s", LV_ALIGN_CENTER, 0, 0);
 
-    // Side Lat/Lon & Peak G callouts flanking the 168px friction circle
-    s_ui.t7_lat_lbl = make_label(tile, &lv_font_montserrat_12, "LAT\n0.00G", LV_ALIGN_CENTER, -124, -12);
+    // Side Lat/Lon & Peak G callouts in bold 22px DIN
+    s_ui.t7_lat_lbl = make_label(tile, &ui_font_din_22, "LAT\n+0.0G", LV_ALIGN_CENTER, -118, -6);
     lv_obj_set_style_text_align(s_ui.t7_lat_lbl, LV_TEXT_ALIGN_CENTER, 0);
 
-    s_ui.t7_lon_lbl = make_label(tile, &lv_font_montserrat_12, "LON\n0.00G", LV_ALIGN_CENTER, +124, -12);
+    s_ui.t7_lon_lbl = make_label(tile, &ui_font_din_22, "LON\n+0.0G", LV_ALIGN_CENTER, +118, -18);
     lv_obj_set_style_text_align(s_ui.t7_lon_lbl, LV_TEXT_ALIGN_CENTER, 0);
 
-    s_ui.t7_peak_g_lbl = make_label(tile, &lv_font_montserrat_12, "PK 0.00G", LV_ALIGN_CENTER, +122, +38);
+    s_ui.t7_peak_g_lbl = make_label(tile, &ui_font_din_18, "PK 0.0G", LV_ALIGN_CENTER, +116, +42);
 
     // Tactile MARK LOG button at bottom (emits cmd_type = 2 + emerald flash)
     s_ui.t7_mark_btn = lv_btn_create(tile);
-    lv_obj_set_size(s_ui.t7_mark_btn, 172, 38);
-    lv_obj_align(s_ui.t7_mark_btn, LV_ALIGN_CENTER, 0, +118);
-    lv_obj_set_style_radius(s_ui.t7_mark_btn, 19, 0);
+    lv_obj_set_size(s_ui.t7_mark_btn, 192, 42);
+    lv_obj_align(s_ui.t7_mark_btn, LV_ALIGN_CENTER, 0, +116);
+    lv_obj_set_style_radius(s_ui.t7_mark_btn, 21, 0);
     lv_obj_set_style_border_width(s_ui.t7_mark_btn, 2, 0);
     lv_obj_add_event_cb(s_ui.t7_mark_btn, mark_log_btn_cb, LV_EVENT_CLICKED, nullptr);
 
-    s_ui.t7_mark_lbl = make_label(s_ui.t7_mark_btn, &lv_font_montserrat_14, "MARK LOG", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t7_mark_lbl = make_label(s_ui.t7_mark_btn, &ui_font_din_22, "MARK LOG", LV_ALIGN_CENTER, 0, 0);
 }
 
 // ============================================================================
@@ -1108,11 +1105,11 @@ static void build_top_overlays() {
     lv_obj_clear_flag(s_ui.peak_flash_ring, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(s_ui.peak_flash_ring, LV_OBJ_FLAG_HIDDEN);
 
-    s_ui.peak_flash_pill = make_pill_card(top, 168, 34, 0, 0, 17);
+    s_ui.peak_flash_pill = make_pill_card(top, 198, 42, 0, 0, 21);
     lv_obj_set_style_bg_color(s_ui.peak_flash_pill, lv_color_hex(0x062819), 0);
     lv_obj_set_style_border_color(s_ui.peak_flash_pill, lv_color_hex(0x00E676), 0);
     lv_obj_set_style_border_width(s_ui.peak_flash_pill, 2, 0);
-    lv_obj_t *pf_lbl = make_label(s_ui.peak_flash_pill, &lv_font_montserrat_14, "PEAKS RESET", LV_ALIGN_CENTER, 0, 0);
+    lv_obj_t *pf_lbl = make_label(s_ui.peak_flash_pill, &ui_font_din_22, "PEAKS RESET", LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_color(pf_lbl, lv_color_hex(0x00E676), 0);
     lv_obj_add_flag(s_ui.peak_flash_pill, LV_OBJ_FLAG_HIDDEN);
 
@@ -1129,11 +1126,11 @@ static void build_top_overlays() {
     lv_obj_clear_flag(s_ui.strobe_ring, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(s_ui.strobe_ring, LV_OBJ_FLAG_HIDDEN);
 
-    s_ui.strobe_pill = make_pill_card(top, 196, 40, 0, -96, 20);
+    s_ui.strobe_pill = make_pill_card(top, 234, 48, 0, -90, 24);
     lv_obj_set_style_bg_color(s_ui.strobe_pill, lv_color_hex(0xFF1E1E), 0);
     lv_obj_set_style_border_color(s_ui.strobe_pill, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_border_width(s_ui.strobe_pill, 2, 0);
-    s_ui.strobe_lbl = make_label(s_ui.strobe_pill, &lv_font_montserrat_20, "HIGH EGT", LV_ALIGN_CENTER, 0, 0);
+    s_ui.strobe_lbl = make_label(s_ui.strobe_pill, &ui_font_din_32, "HIGH EGT", LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_text_color(s_ui.strobe_lbl, lv_color_hex(0xFFFFFF), 0);
     lv_obj_add_flag(s_ui.strobe_pill, LV_OBJ_FLAG_HIDDEN);
 
@@ -1151,10 +1148,10 @@ static void build_top_overlays() {
     lv_obj_clear_flag(s_ui.drawer_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(s_ui.drawer_panel, drawer_drag_close_cb, LV_EVENT_ALL, nullptr);
 
-    lv_obj_t *dr_title = make_label(s_ui.drawer_panel, &lv_font_montserrat_16, "POD SETUP", LV_ALIGN_CENTER, 0, -138);
+    lv_obj_t *dr_title = make_label(s_ui.drawer_panel, &ui_font_din_22, "POD SETUP", LV_ALIGN_CENTER, 0, -138);
     lv_obj_set_style_text_color(dr_title, lv_color_hex(0xF8FAFC), 0);
 
-    s_ui.drawer_can_lbl = make_label(s_ui.drawer_panel, &lv_font_montserrat_12, "ROLE P0  |  TX 0x620", LV_ALIGN_CENTER, 0, -114);
+    s_ui.drawer_can_lbl = make_label(s_ui.drawer_panel, &ui_font_din_18, "ROLE P0  TX 0x620", LV_ALIGN_CENTER, 0, -112);
     lv_obj_set_style_text_color(s_ui.drawer_can_lbl, lv_color_hex(0x94A3B8), 0);
 
     // 2x4 Grid of Permanent Pod Role buttons (P0..P7)
@@ -1162,10 +1159,10 @@ static void build_top_overlays() {
         const int col = static_cast<int>(r % 4);
         const int row = static_cast<int>(r / 4);
         const int bx  = -93 + col * 62;
-        const int by  = -78 + row * 34;
+        const int by  = -76 + row * 34;
 
         lv_obj_t *btn = lv_btn_create(s_ui.drawer_panel);
-        lv_obj_set_size(btn, 54, 28);
+        lv_obj_set_size(btn, 56, 30);
         lv_obj_align(btn, LV_ALIGN_CENTER, bx, by);
         lv_obj_set_style_radius(btn, 8, 0);
         lv_obj_set_style_border_width(btn, 1, 0);
@@ -1173,56 +1170,56 @@ static void build_top_overlays() {
 
         char buf[8];
         snprintf(buf, sizeof(buf), "P%u", static_cast<unsigned>(r));
-        lv_obj_t *lbl = make_label(btn, &lv_font_montserrat_12, buf, LV_ALIGN_CENTER, 0, 0);
+        lv_obj_t *lbl = make_label(btn, &ui_font_din_18, buf, LV_ALIGN_CENTER, 0, 0);
         s_ui.drawer_role_btns[r] = btn;
         s_ui.drawer_role_lbls[r] = lbl;
     }
 
-    // 3-Way Theme Mode Selector: AUTO CAN / DAY RACE / B5.5 INDIGO
-    const char *t_names[3] = {"AUTO CAN", "DAY RACE", "B5.5 INDIGO"};
+    // 3-Way Theme Mode Selector: AUTO / DAY / INDIGO
+    const char *t_names[3] = {"AUTO", "DAY", "INDIGO"};
     const int   t_xs[3]    = {-92, 0, +92};
     for (uintptr_t t = 0; t < 3; ++t) {
         lv_obj_t *btn = lv_btn_create(s_ui.drawer_panel);
-        lv_obj_set_size(btn, 86, 28);
+        lv_obj_set_size(btn, 86, 32);
         lv_obj_align(btn, LV_ALIGN_CENTER, t_xs[t], -2);
         lv_obj_set_style_radius(btn, 8, 0);
         lv_obj_set_style_border_width(btn, 1, 0);
         lv_obj_add_event_cb(btn, drawer_theme_btn_cb, LV_EVENT_CLICKED, reinterpret_cast<void *>(t));
 
-        lv_obj_t *lbl = make_label(btn, &lv_font_montserrat_12, t_names[t], LV_ALIGN_CENTER, 0, 0);
+        lv_obj_t *lbl = make_label(btn, &ui_font_din_18, t_names[t], LV_ALIGN_CENTER, 0, 0);
         s_ui.drawer_theme_btns[t] = btn;
         s_ui.drawer_theme_lbls[t] = lbl;
     }
 
     // Brightness Slider (20% - 100%)
-    s_ui.drawer_bri_lbl = make_label(s_ui.drawer_panel, &lv_font_montserrat_12, "BRIGHTNESS 90%", LV_ALIGN_CENTER, 0, +28);
+    s_ui.drawer_bri_lbl = make_label(s_ui.drawer_panel, &ui_font_din_18, "BRIGHT 90%", LV_ALIGN_CENTER, 0, +28);
     lv_obj_set_style_text_color(s_ui.drawer_bri_lbl, lv_color_hex(0xCBD5E1), 0);
 
     s_ui.drawer_bri_slider = lv_slider_create(s_ui.drawer_panel);
-    lv_obj_set_size(s_ui.drawer_bri_slider, 210, 12);
-    lv_obj_align(s_ui.drawer_bri_slider, LV_ALIGN_CENTER, 0, +50);
+    lv_obj_set_size(s_ui.drawer_bri_slider, 210, 14);
+    lv_obj_align(s_ui.drawer_bri_slider, LV_ALIGN_CENTER, 0, +52);
     lv_slider_set_range(s_ui.drawer_bri_slider, 20, 100);
     lv_slider_set_value(s_ui.drawer_bri_slider, 90, LV_ANIM_OFF);
     lv_obj_add_event_cb(s_ui.drawer_bri_slider, drawer_bri_slider_cb, LV_EVENT_VALUE_CHANGED, nullptr);
 
     // Reset All Peaks + Close buttons
     lv_obj_t *rst_btn = lv_btn_create(s_ui.drawer_panel);
-    lv_obj_set_size(rst_btn, 156, 30);
+    lv_obj_set_size(rst_btn, 168, 32);
     lv_obj_align(rst_btn, LV_ALIGN_CENTER, 0, +90);
-    lv_obj_set_style_radius(rst_btn, 15, 0);
+    lv_obj_set_style_radius(rst_btn, 16, 0);
     lv_obj_set_style_bg_color(rst_btn, lv_color_hex(0x3B1219), 0);
     lv_obj_set_style_border_color(rst_btn, lv_color_hex(0xFF4747), 0);
     lv_obj_set_style_border_width(rst_btn, 1, 0);
     lv_obj_add_event_cb(rst_btn, drawer_reset_peaks_btn_cb, LV_EVENT_CLICKED, nullptr);
-    make_label(rst_btn, &lv_font_montserrat_12, "RESET ALL PEAKS", LV_ALIGN_CENTER, 0, 0);
+    make_label(rst_btn, &ui_font_din_18, "RESET PEAKS", LV_ALIGN_CENTER, 0, 0);
 
     lv_obj_t *cls_btn = lv_btn_create(s_ui.drawer_panel);
-    lv_obj_set_size(cls_btn, 112, 28);
+    lv_obj_set_size(cls_btn, 118, 30);
     lv_obj_align(cls_btn, LV_ALIGN_CENTER, 0, +132);
-    lv_obj_set_style_radius(cls_btn, 14, 0);
+    lv_obj_set_style_radius(cls_btn, 15, 0);
     lv_obj_set_style_bg_color(cls_btn, lv_color_hex(0x1E293B), 0);
     lv_obj_add_event_cb(cls_btn, drawer_close_btn_cb, LV_EVENT_CLICKED, nullptr);
-    make_label(cls_btn, &lv_font_montserrat_12, "CLOSE", LV_ALIGN_CENTER, 0, 0);
+    make_label(cls_btn, &ui_font_din_18, "CLOSE", LV_ALIGN_CENTER, 0, 0);
 }
 
 // ============================================================================
@@ -1503,15 +1500,15 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         lv_label_set_text_fmt(s_ui.t0_val_total, "%u.%u",
                               snap.boost_air.boost_total_x10 / 10U,
                               snap.boost_air.boost_total_x10 % 10U);
-        lv_label_set_text_fmt(s_ui.t0_peak_lbl, "PK %u.%u PSI",
+        lv_label_set_text_fmt(s_ui.t0_peak_lbl, "PK %u.%u",
                               snap.peak_boost_total_x10 / 10U,
                               snap.peak_boost_total_x10 % 10U);
-        lv_label_set_text_fmt(s_ui.t0_lp_lbl, "S257 LP  %u.%u PSI",
+        lv_label_set_text_fmt(s_ui.t0_lp_lbl, "LP %u.%u PSI",
                               snap.boost_air.boost_lp_x10 / 10U,
                               snap.boost_air.boost_lp_x10 % 10U);
 
         int16_t iat_whole = snap.boost_air.iat_f_x10 / 10;
-        lv_label_set_text_fmt(s_ui.t0_bot_lbl, "%u.%u kPa  |  IAT %dF",
+        lv_label_set_text_fmt(s_ui.t0_bot_lbl, "%u.%ukPa  %dF",
                               snap.boost_air.baro_kpa_x10 / 10U,
                               snap.boost_air.baro_kpa_x10 % 10U,
                               static_cast<int>(iat_whole));
@@ -1540,11 +1537,11 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
 
         int32_t dt = static_cast<int32_t>(snap.egt_rpm.egt_hp_f) - static_cast<int32_t>(snap.egt_rpm.egt_lp_f);
         lv_label_set_text_fmt(s_ui.t1_val_hp, "%u", static_cast<unsigned>(snap.egt_rpm.egt_hp_f));
-        lv_label_set_text_fmt(s_ui.t1_peak_lbl, "PK %u F", static_cast<unsigned>(snap.peak_egt_hp_f));
-        lv_label_set_text_fmt(s_ui.t1_delta_lbl, "LP %uF   dT %+dF",
+        lv_label_set_text_fmt(s_ui.t1_peak_lbl, "PK %u", static_cast<unsigned>(snap.peak_egt_hp_f));
+        lv_label_set_text_fmt(s_ui.t1_delta_lbl, "LP %u  %+dF",
                               static_cast<unsigned>(snap.egt_rpm.egt_lp_f),
                               static_cast<int>(dt));
-        lv_label_set_text_fmt(s_ui.t1_bot_lbl, "%u RPM  |  INT %dF",
+        lv_label_set_text_fmt(s_ui.t1_bot_lbl, "%u RPM  %dF",
                               static_cast<unsigned>(snap.egt_rpm.rpm),
                               static_cast<int>(snap.egt_rpm.interstage_f));
 
@@ -1568,14 +1565,14 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         lv_label_set_text_fmt(s_ui.t2_val_oil, "%u.%u",
                               snap.vitals.oil_psi_x10 / 10U,
                               snap.vitals.oil_psi_x10 % 10U);
-        lv_label_set_text_fmt(s_ui.t2_peak_lbl, "PK %u.%u PSI",
+        lv_label_set_text_fmt(s_ui.t2_peak_lbl, "PK %u.%u",
                               snap.peak_oil_psi_x10 / 10U,
                               snap.peak_oil_psi_x10 % 10U);
-        lv_label_set_text_fmt(s_ui.t2_oil_t_lbl, "OIL %dF", static_cast<int>(snap.vitals.oil_temp_f));
-        lv_label_set_text_fmt(s_ui.t2_clt_t_lbl, "CLT %dF", static_cast<int>(snap.vitals.coolant_f));
-        lv_label_set_text_fmt(s_ui.t2_batt_lbl,  "BATT %u.%02u V",
+        lv_label_set_text_fmt(s_ui.t2_oil_t_lbl, "OIL %d", static_cast<int>(snap.vitals.oil_temp_f));
+        lv_label_set_text_fmt(s_ui.t2_clt_t_lbl, "CLT %d", static_cast<int>(snap.vitals.coolant_f));
+        lv_label_set_text_fmt(s_ui.t2_batt_lbl,  "%u.%01u V",
                               snap.vitals.batt_mv / 1000U,
-                              (snap.vitals.batt_mv % 1000U) / 10U);
+                              (snap.vitals.batt_mv % 1000U) / 100U);
 
         s_cache.vitals           = snap.vitals;
         s_cache.peak_oil_psi_x10 = snap.peak_oil_psi_x10;
@@ -1586,8 +1583,8 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         uint16_t lam = static_cast<uint16_t>(clamp_i32(snap.fuel.lambda_x1000, 650, 1600));
         lv_arc_set_value(s_ui.t3_arc_lambda, lam);
 
-        const char *mix_txt = (lam < 820) ? "WOT RICH SMOKE" :
-                              (lam < 1050) ? "POWER TORQUE" : "LEAN CRUISE";
+        const char *mix_txt = (lam < 820) ? "WOT RICH" :
+                              (lam < 1050) ? "POWER" : "LEAN";
         lv_color_t mix_col = (lam < 800) ? pal.crit_red :
                              (lam < 1000) ? pal.warn_amber : pal.ok_green;
         lv_label_set_text(s_ui.t3_sub_state, mix_txt);
@@ -1595,13 +1592,12 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
 
         lv_label_set_text_fmt(s_ui.t3_val_lambda, "%u.%02u",
                               lam / 1000U, (lam % 1000U) / 10U);
-        lv_label_set_text_fmt(s_ui.t3_tandem_lbl, "TDM %u.%uP",
-                              snap.fuel.tandem_psi_x10 / 10U,
-                              snap.fuel.tandem_psi_x10 % 10U);
-        lv_label_set_text_fmt(s_ui.t3_lift_lbl, "LFT %u.%uP",
+        lv_label_set_text_fmt(s_ui.t3_tandem_lbl, "TDM %uP",
+                              snap.fuel.tandem_psi_x10 / 10U);
+        lv_label_set_text_fmt(s_ui.t3_lift_lbl, "LFT %u.%u",
                               snap.fuel.lift_psi_x10 / 10U,
                               snap.fuel.lift_psi_x10 % 10U);
-        lv_label_set_text_fmt(s_ui.t3_fuel_t_lbl, "PELTIER %d F",
+        lv_label_set_text_fmt(s_ui.t3_fuel_t_lbl, "FUEL %dF",
                               static_cast<int>(snap.fuel.fuel_temp_f));
 
         s_cache.fuel = snap.fuel;
@@ -1617,10 +1613,9 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         lv_bar_set_value(s_ui.t4_bars[1], clamp_i32(snap.injectables.propane_psi, 0, 250), LV_ANIM_OFF);
         lv_bar_set_value(s_ui.t4_bars[2], clamp_i32(snap.injectables.nitrous_psi, 0, 1200), LV_ANIM_OFF);
 
-        lv_label_set_text_fmt(s_ui.t4_val_lbls[0], "%u%%  %ucc  TK%u%%",
+        lv_label_set_text_fmt(s_ui.t4_val_lbls[0], "%u%%  %ucc",
                               static_cast<unsigned>(snap.injectables.wmi_duty_pct),
-                              static_cast<unsigned>(snap.injectables.wmi_flow_cc_min),
-                              static_cast<unsigned>(snap.injectables.wmi_tank_pct));
+                              static_cast<unsigned>(snap.injectables.wmi_flow_cc_min));
         lv_label_set_text_fmt(s_ui.t4_val_lbls[1], "%u PSI",
                               static_cast<unsigned>(snap.injectables.propane_psi));
         lv_label_set_text_fmt(s_ui.t4_val_lbls[2], "%u PSI",
@@ -1657,13 +1652,12 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         }
         lv_label_set_text(s_ui.t5_gear_lbl, gear_str);
 
-        lv_label_set_text_fmt(s_ui.t5_mph_lbl, "%u.%u MPH",
-                              snap.drivetrain.speed_mph_x10 / 10U,
-                              snap.drivetrain.speed_mph_x10 % 10U);
+        lv_label_set_text_fmt(s_ui.t5_mph_lbl, "%u MPH",
+                              static_cast<unsigned>((snap.drivetrain.speed_mph_x10 + 5U) / 10U));
         lv_label_set_text_fmt(s_ui.t5_trans_lbl, "01E\n%dF", static_cast<int>(snap.drivetrain.trans_01e_f));
-        lv_label_set_text_fmt(s_ui.t5_diff_lbl,  "DIFF\n%dF", static_cast<int>(snap.drivetrain.rear_diff_f));
+        lv_label_set_text_fmt(s_ui.t5_diff_lbl,  "DIF\n%dF", static_cast<int>(snap.drivetrain.rear_diff_f));
         lv_bar_set_value(s_ui.t5_slip_bar, clamp_i32(snap.drivetrain.wheel_slip_pct, 0, 50), LV_ANIM_OFF);
-        lv_label_set_text_fmt(s_ui.t5_slip_lbl, "SLIP %u%%  |  PK %u MPH",
+        lv_label_set_text_fmt(s_ui.t5_slip_lbl, "SLIP %u%%  PK %u",
                               static_cast<unsigned>(snap.drivetrain.wheel_slip_pct),
                               static_cast<unsigned>(snap.peak_speed_mph_x10 / 10U));
 
@@ -1679,20 +1673,20 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         memcpy(s_ui.t6_ride_mm,   snap.magride.ride_mm,   4);
         lv_obj_invalidate(s_ui.t6_chassis_canvas);
 
-        const char *c_tag[4] = {"FL", "FR", "RL", "RR"};
         for (int i = 0; i < 4; ++i) {
             unsigned ma = static_cast<unsigned>(snap.magride.coil_20ma[i]) * 20U;
-            lv_label_set_text_fmt(s_ui.t6_corner_lbl[i], "%s\n%umA\n%+dmm",
-                                  c_tag[i], ma, static_cast<int>(snap.magride.ride_mm[i]));
+            lv_label_set_text_fmt(s_ui.t6_corner_lbl[i], "%u.%uA\n%+d",
+                                  ma / 1000U, (ma % 1000U) / 100U,
+                                  static_cast<int>(snap.magride.ride_mm[i]));
         }
 
-        const char *m_str = "MODE: STREET";
+        const char *m_str = "STREET";
         lv_color_t  m_col = pal.arc_secondary;
         if (snap.racemaster.susp_ai_mode == MAYO_SUSP_MODE_ATTACK) {
-            m_str = "MODE: ATTACK";
+            m_str = "ATTACK";
             m_col = pal.warn_amber;
         } else if (snap.racemaster.susp_ai_mode >= MAYO_SUSP_MODE_ORIN_RL) {
-            m_str = "MODE: ORIN-RL";
+            m_str = "ORIN-RL";
             m_col = pal.ok_green;
         }
         lv_label_set_text(s_ui.t6_mode_lbl, m_str);
@@ -1717,7 +1711,7 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         int32_t d_cs = snap.racemaster.sector_delta_cs;
         char sign_ch = (d_cs <= 0) ? '-' : '+';
         uint32_t abs_cs = static_cast<uint32_t>(abs(d_cs));
-        lv_label_set_text_fmt(s_ui.t7_delta_lbl, "dT %c%u.%02us",
+        lv_label_set_text_fmt(s_ui.t7_delta_lbl, "%c%u.%02us",
                               sign_ch,
                               static_cast<unsigned>(abs_cs / 100U),
                               static_cast<unsigned>(abs_cs % 100U));
@@ -1727,20 +1721,21 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         lv_obj_set_style_border_color(s_ui.t7_delta_pill, ahead ? pal.ok_green : pal.crit_red, 0);
         lv_obj_set_style_text_color(s_ui.t7_delta_lbl, ahead ? pal.ok_green : pal.crit_red, 0);
 
-        int32_t lat_abs = abs(snap.racemaster.lat_g_x100);
-        int32_t lon_abs = abs(snap.racemaster.lon_g_x100);
-        lv_label_set_text_fmt(s_ui.t7_lat_lbl, "LAT\n%c%d.%02dG",
+        int32_t lat_tenths = (abs(snap.racemaster.lat_g_x100) + 5) / 10;
+        int32_t lon_tenths = (abs(snap.racemaster.lon_g_x100) + 5) / 10;
+        uint32_t pk_tenths = (snap.peak_total_g_x100 + 5U) / 10U;
+        lv_label_set_text_fmt(s_ui.t7_lat_lbl, "LAT\n%c%d.%dG",
                               (snap.racemaster.lat_g_x100 < 0) ? '-' : '+',
-                              static_cast<int>(lat_abs / 100), static_cast<int>(lat_abs % 100));
-        lv_label_set_text_fmt(s_ui.t7_lon_lbl, "LON\n%c%d.%02dG",
+                              static_cast<int>(lat_tenths / 10), static_cast<int>(lat_tenths % 10));
+        lv_label_set_text_fmt(s_ui.t7_lon_lbl, "LON\n%c%d.%dG",
                               (snap.racemaster.lon_g_x100 < 0) ? '-' : '+',
-                              static_cast<int>(lon_abs / 100), static_cast<int>(lon_abs % 100));
-        lv_label_set_text_fmt(s_ui.t7_peak_g_lbl, "PK %u.%02uG",
-                              snap.peak_total_g_x100 / 100U,
-                              snap.peak_total_g_x100 % 100U);
+                              static_cast<int>(lon_tenths / 10), static_cast<int>(lon_tenths % 10));
+        lv_label_set_text_fmt(s_ui.t7_peak_g_lbl, "PK %u.%uG",
+                              static_cast<unsigned>(pk_tenths / 10U),
+                              static_cast<unsigned>(pk_tenths % 10U));
 
         if (mark_flash_now) {
-            lv_label_set_text(s_ui.t7_mark_lbl, "LOG MARKED");
+            lv_label_set_text(s_ui.t7_mark_lbl, "MARKED!");
             lv_obj_set_style_bg_color(s_ui.t7_mark_btn, pal.ok_green, 0);
             lv_obj_set_style_border_color(s_ui.t7_mark_btn, lv_color_hex(0xFFFFFF), 0);
             lv_obj_set_style_text_color(s_ui.t7_mark_lbl, lv_color_hex(0x04120B), 0);
@@ -1779,9 +1774,9 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         if (!lv_slider_is_dragged(s_ui.drawer_bri_slider)) {
             lv_slider_set_value(s_ui.drawer_bri_slider, snap.brightness_pct, LV_ANIM_OFF);
         }
-        lv_label_set_text_fmt(s_ui.drawer_bri_lbl, "BRIGHTNESS %u%%",
+        lv_label_set_text_fmt(s_ui.drawer_bri_lbl, "BRIGHT %u%%",
                               static_cast<unsigned>(snap.brightness_pct));
-        lv_label_set_text_fmt(s_ui.drawer_can_lbl, "ROLE P%u  |  CAN TX 0x%03X",
+        lv_label_set_text_fmt(s_ui.drawer_can_lbl, "ROLE P%u  TX 0x%03X",
                               static_cast<unsigned>(snap.pod_role),
                               static_cast<unsigned>(MAYO_CAN_TX_BASE_ID + snap.pod_role));
 
