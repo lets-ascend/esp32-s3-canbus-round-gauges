@@ -48,7 +48,7 @@ static constexpr int kSinglePodY = 50;
 
 static constexpr int kCockpitW = 1240;
 static constexpr int kCockpitH = 824;
-static constexpr int kCockpitPodDia = 264; // Scaled cleanly from 360x360 with 2x2 bilinear AA
+static constexpr int kCockpitPodDia = 248; // Leaves clean room below each bezel for live Menu/Theme pill
 
 static constexpr int kPureW    = 420;
 static constexpr int kPureH    = 420;
@@ -143,7 +143,10 @@ static SimViewMode   s_prev_non_pure = SIM_VIEW_COCKPIT_8POD;
 // ARGB8888 window canvas + per-pod 360x360 ARGB8888 offscreen cache
 static uint32_t s_win_fb[kMaxFbW * kMaxFbH];
 static uint32_t s_pod_argb[MAYO_POD_COUNT][MAYO_DISP_WIDTH * MAYO_DISP_HEIGHT];
-static uint8_t  s_rendering_pod = 0;
+static uint8_t  s_rendering_pod     = 0;
+static uint8_t  s_rendering_bri_pct = 95;
+static char     s_pod_stage_tag[MAYO_POD_COUNT][32] = {};
+static uint32_t s_pod_stage_col[MAYO_POD_COUNT]     = {};
 
 // LVGL buffers & drivers
 static lv_disp_draw_buf_t s_draw_buf;
@@ -163,7 +166,7 @@ static bool    s_dragging_load  = false;
 static bool     s_running           = true;
 static bool     s_wot_sweep_active  = true;   // [S] Automated Pikes Peak WOT vs Manual Load
 static float    s_manual_load       = 0.72f;  // 0.0 .. 1.0 manual throttle/boost scrubber
-static bool     s_auto_tour         = false;  // [P] Cycles pods automatically every 3.8s
+static bool     s_auto_tour         = true;   // [P] Staggered Daylight/Indigo/Menu wave ON by default!
 static uint32_t s_last_tour_ms      = 0;
 
 // Fault injectors
@@ -311,7 +314,7 @@ static inline uint32_t rgb565_to_argb8888(uint16_t c, uint8_t bri_pct) {
 }
 
 static void sdl_disp_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_p) {
-    const uint8_t bri = mayoState().getBrightnessPct();
+    const uint8_t bri = s_rendering_bri_pct;
     uint32_t *dst_pod = s_pod_argb[s_rendering_pod % MAYO_POD_COUNT];
 
     for (int32_t y = area->y1; y <= area->y2; ++y) {
@@ -532,10 +535,11 @@ static void build_and_draw_control_deck(const MayoTelemetrySnapshot &snap, uint3
     } r2_defs[4] = {
         {BTN_VIEW_MODE,  (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? "[V] 1-POD FOCUS" : "[V] 8-POD COCKPIT",
                          (s_view_mode == SIM_VIEW_COCKPIT_8POD), 0xFF00D8FFU},
-        {BTN_NIGHT_MODE, "[N] B5.5 INDIGO", snap.night_mode_active, 0xFF3A66FFU},
+        {BTN_NIGHT_MODE, "[N] LOCK DAY/INDIGO", (!s_auto_tour && snap.night_mode_active), 0xFF3A66FFU},
         {BTN_WOT_SWEEP,  s_wot_sweep_active ? "[S] WOT SWEEP: ON" : "[S] MANUAL LOAD",
                          s_wot_sweep_active, 0xFF00E676U},
-        {BTN_AUTO_TOUR,  "[P] AUTO-TOUR", s_auto_tour, 0xFFFFB300U}
+        {BTN_AUTO_TOUR,  s_auto_tour ? "[P] STAGGER WAVE: ON" : "[P] STAGGER WAVE",
+                         s_auto_tour, 0xFFFFB300U}
     };
     for (int i = 0; i < 4; ++i) {
         DeckButton b{};
@@ -694,10 +698,10 @@ static void present_frame(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         blit_pod_with_bezel(ui_gauges_get_active_tile(), kSinglePodX, kSinglePodY, MAYO_DISP_WIDTH, false);
         build_and_draw_control_deck(snap, now_ms);
     } else {
-        // 8-Pod 4x2 Live Cockpit Grid
+        // 8-Pod 4x2 Live Cockpit Grid + Under-Bezel Menu/Theme State Pills
         const int cols = 4;
         const int cell_w = kCockpitW / cols; // 310
-        const int row_y[2] = {50, 344};
+        const int row_y[2] = {46, 338};
         for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
             int c = p % cols;
             int r = p / cols;
@@ -705,6 +709,14 @@ static void present_frame(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
             int py = row_y[r];
             s_cockpit_pod_rects[p] = {px, py, kCockpitPodDia, kCockpitPodDia};
             blit_pod_with_bezel(p, px, py, kCockpitPodDia, (p == snap.pod_role));
+
+            // Live per-pod menu/illumination state pill directly beneath bezel
+            int pill_w = 194;
+            int pill_x = c * cell_w + (cell_w - pill_w) / 2;
+            int pill_y = py + kCockpitPodDia + 14;
+            uint32_t bcol = s_pod_stage_col[p] ? s_pod_stage_col[p] : 0xFF2B3952U;
+            draw_rounded_box(pill_x, pill_y, pill_w, 18, 6, 0xFF101521U, bcol);
+            draw_text_centered(pill_x, pill_y, pill_w, 18, s_pod_stage_tag[p], 0xFFE2E8F0U, 1);
         }
         build_and_draw_control_deck(snap, now_ms);
     }
@@ -939,6 +951,7 @@ static void step_pikes_peak_physics_50hz(uint32_t now_ms) {
 // CONTROL DECK ACTIONS & MOUSE / KEYBOARD DISPATCH
 // ============================================================================
 static void toggle_indigo_night_mode() {
+    s_auto_tour = false; // Lock uniform theme across all pods when manually toggled
     MayoThemePref cur = mayoState().getThemePref();
     MayoThemePref next = (cur == MAYO_THEME_VW_B55_NIGHT)
         ? MAYO_THEME_DAYLIGHT_RACE
@@ -1007,6 +1020,7 @@ static void handle_deck_button_click(DeckBtnId id, int mx) {
             s_fault_can_drop = !s_fault_can_drop;
             break;
         case BTN_DRAWER:
+            s_auto_tour = false;
             ui_gauges_set_drawer_open(!ui_gauges_is_drawer_open(), true);
             break;
         case BTN_STEP_MAG: {
@@ -1165,6 +1179,7 @@ static void pump_sdl_events() {
                 } else if (key == SDLK_c) {
                     s_fault_can_drop = !s_fault_can_drop;
                 } else if (key == SDLK_d) {
+                    s_auto_tour = false;
                     ui_gauges_set_drawer_open(!ui_gauges_is_drawer_open(), true);
                 } else if (key == SDLK_g) {
                     uint8_t next_m = static_cast<uint8_t>((s_sim_susp_mode + 1U) % MAYO_SUSP_MODE_COUNT);
@@ -1360,6 +1375,89 @@ bool mayo_hal_init() {
     return true;
 }
 
+static void compute_pod_stagger_state(
+    const MayoTelemetrySnapshot &base_snap,
+    uint8_t pod_idx,
+    uint32_t now_ms,
+    bool manual_drawer_open,
+    MayoTelemetrySnapshot &out_snap,
+    bool &out_open_drawer)
+{
+    out_snap       = base_snap;
+    out_snap.pod_role = pod_idx;
+    out_open_drawer   = manual_drawer_open;
+
+    if (!s_auto_tour) {
+        snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                 "P%u: %s %u%%",
+                 static_cast<unsigned>(pod_idx + 1U),
+                 base_snap.night_mode_active ? "B5.5 INDIGO" : "DAYLIGHT",
+                 static_cast<unsigned>(base_snap.brightness_pct));
+        s_pod_stage_col[pod_idx] = base_snap.night_mode_active ? 0xFF3A66FFU : 0xFF00D8FFU;
+        return;
+    }
+
+    // Non-sequential staggered phase offsets across the 8 pods (20s loop)
+    // Guarantees multiple pods are in Daylight, Indigo, Auto-Dim, and Menu Peek simultaneously!
+    static const uint32_t kPhaseOffsets[MAYO_POD_COUNT] = {
+        0U, 6900U, 13800U, 3450U, 10350U, 17250U, 5150U, 12100U
+    };
+    const uint32_t period = (s_view_mode == SIM_VIEW_SINGLE_DECK) ? 10400U : 20000U;
+    const uint32_t slot   = (now_ms + kPhaseOffsets[pod_idx % MAYO_POD_COUNT]) % period;
+
+    const uint32_t t_day_end  = (period * 31U) / 100U; // 0% .. 31%: Daylight 100%
+    const uint32_t t_menu_end = (period * 44U) / 100U; // 31% .. 44%: Setup Menu Drawer cycling options
+    const uint32_t t_ind_end  = (period * 76U) / 100U; // 44% .. 76%: VW B5.5 Indigo Night 84%
+                                                       // 76% .. 100%: Auto CAN Dimmed 58%
+
+    if (slot < t_day_end) {
+        out_snap.theme_pref        = MAYO_THEME_DAYLIGHT_RACE;
+        out_snap.night_mode_active = false;
+        out_snap.brightness_pct    = 100;
+        snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                 "P%u: DAYLIGHT 100%%", static_cast<unsigned>(pod_idx + 1U));
+        s_pod_stage_col[pod_idx] = 0xFF00D8FFU;
+    } else if (slot < t_menu_end) {
+        out_open_drawer = true;
+        uint32_t menu_span = t_menu_end - t_day_end;
+        uint32_t sub = ((slot - t_day_end) * 3U) / (menu_span ? menu_span : 1U);
+        if (sub == 0) {
+            out_snap.theme_pref        = MAYO_THEME_DAYLIGHT_RACE;
+            out_snap.night_mode_active = false;
+            out_snap.brightness_pct    = 100;
+            snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                     "P%u: MENU [DAY RACE]", static_cast<unsigned>(pod_idx + 1U));
+        } else if (sub == 1) {
+            out_snap.theme_pref        = MAYO_THEME_AUTO_CAN;
+            out_snap.night_mode_active = false;
+            out_snap.brightness_pct    = 68;
+            snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                     "P%u: MENU [AUTO CAN]", static_cast<unsigned>(pod_idx + 1U));
+        } else {
+            out_snap.theme_pref        = MAYO_THEME_VW_B55_NIGHT;
+            out_snap.night_mode_active = true;
+            out_snap.brightness_pct    = 84;
+            snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                     "P%u: MENU [B5.5 INDIGO]", static_cast<unsigned>(pod_idx + 1U));
+        }
+        s_pod_stage_col[pod_idx] = 0xFFFFB300U;
+    } else if (slot < t_ind_end) {
+        out_snap.theme_pref        = MAYO_THEME_VW_B55_NIGHT;
+        out_snap.night_mode_active = true;
+        out_snap.brightness_pct    = 84;
+        snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                 "P%u: B5.5 INDIGO 84%%", static_cast<unsigned>(pod_idx + 1U));
+        s_pod_stage_col[pod_idx] = 0xFF3A66FFU;
+    } else {
+        out_snap.theme_pref        = MAYO_THEME_AUTO_CAN;
+        out_snap.night_mode_active = false;
+        out_snap.brightness_pct    = 58;
+        snprintf(s_pod_stage_tag[pod_idx], sizeof(s_pod_stage_tag[pod_idx]),
+                 "P%u: AUTO CAN DIM 58%%", static_cast<unsigned>(pod_idx + 1U));
+        s_pod_stage_col[pod_idx] = 0xFF00E676U;
+    }
+}
+
 bool mayo_hal_step() {
     if (!s_running) {
         return false;
@@ -1374,12 +1472,12 @@ bool mayo_hal_step() {
 
     pump_sdl_events();
 
-    // Auto-Tour mode cycles across all 8 pods smoothly every 3.8s
-    if (s_auto_tour && (now_ms - s_last_tour_ms) >= 3800U) {
+    // In Single-Pod view, Stagger Wave also steps to the next gauge face every 10.4s
+    if (s_auto_tour && s_view_mode != SIM_VIEW_COCKPIT_8POD && (now_ms - s_last_tour_ms) >= 10400U) {
         s_last_tour_ms = now_ms;
         uint8_t nxt = static_cast<uint8_t>((ui_gauges_get_active_tile() + 1U) % MAYO_POD_COUNT);
         mayoState().setPodRole(nxt, false);
-        ui_gauges_select_tile(nxt, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
+        ui_gauges_select_tile(nxt, LV_ANIM_ON);
         update_window_title();
     }
 
@@ -1392,35 +1490,61 @@ bool mayo_hal_step() {
     MayoTelemetrySnapshot snap = mayoState().snapshot(now_ms);
 
     if (s_view_mode == SIM_VIEW_COCKPIT_8POD) {
-        // 1. Process LVGL input/timers on the currently focused pod first
         const uint8_t focus_pod = snap.pod_role;
-        s_rendering_pod = focus_pod;
+        static bool s_manual_drawer = false;
+
+        // 1. Process LVGL pointer input & timers on the currently focused pod first
+        MayoTelemetrySnapshot focus_snap;
+        bool focus_drawer = false;
+        compute_pod_stagger_state(snap, focus_pod, now_ms, s_manual_drawer, focus_snap, focus_drawer);
+
+        s_rendering_pod     = focus_pod;
+        s_rendering_bri_pct = focus_snap.brightness_pct;
         ui_gauges_select_tile(focus_pod, LV_ANIM_OFF);
-        ui_gauges_update(snap, now_ms);
+        ui_gauges_set_drawer_open(focus_drawer, false);
+        ui_gauges_update(focus_snap, now_ms);
         lv_timer_handler();
+        if (!s_auto_tour) {
+            s_manual_drawer = ui_gauges_is_drawer_open();
+        }
         lv_refr_now(nullptr);
 
-        // 2. Render the remaining 7 pods live into their offscreen framebuffers!
-        const bool drawer_was_open = ui_gauges_is_drawer_open();
-        if (drawer_was_open) {
-            ui_gauges_set_drawer_open(false, false);
-        }
+        // 2. Render each of the other 7 pods with its own independent staggered Daylight/Menu/Indigo phase!
         for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
             if (p == focus_pod) continue;
-            s_rendering_pod = p;
+            MayoTelemetrySnapshot pod_snap;
+            bool pod_drawer = false;
+            compute_pod_stagger_state(snap, p, now_ms, false, pod_snap, pod_drawer);
+
+            s_rendering_pod     = p;
+            s_rendering_bri_pct = pod_snap.brightness_pct;
             ui_gauges_select_tile(p, LV_ANIM_OFF);
-            ui_gauges_update(snap, now_ms);
+            ui_gauges_set_drawer_open(pod_drawer, false);
+            ui_gauges_update(pod_snap, now_ms);
             lv_refr_now(nullptr);
         }
-        // Restore focus pod & drawer state
-        s_rendering_pod = focus_pod;
+
+        // Restore focus pod state for next frame's pointer hit-testing
+        s_rendering_pod     = focus_pod;
+        s_rendering_bri_pct = focus_snap.brightness_pct;
         ui_gauges_select_tile(focus_pod, LV_ANIM_OFF);
-        if (drawer_was_open) {
-            ui_gauges_set_drawer_open(true, false);
-        }
+        ui_gauges_set_drawer_open(focus_drawer, false);
     } else {
-        s_rendering_pod = ui_gauges_get_active_tile();
-        ui_gauges_update(snap, now_ms);
+        static bool s_single_manual_drawer = false;
+        if (!s_auto_tour) {
+            s_single_manual_drawer = ui_gauges_is_drawer_open();
+        }
+        uint8_t act_pod = ui_gauges_get_active_tile();
+        MayoTelemetrySnapshot single_snap;
+        bool single_drawer = false;
+        compute_pod_stagger_state(snap, act_pod, now_ms, s_single_manual_drawer, single_snap, single_drawer);
+
+        s_rendering_pod     = act_pod;
+        s_rendering_bri_pct = single_snap.brightness_pct;
+        if (s_auto_tour) {
+            ui_gauges_set_drawer_open(single_drawer, false);
+        }
+        ui_gauges_update(single_snap, now_ms);
         lv_timer_handler();
     }
 
