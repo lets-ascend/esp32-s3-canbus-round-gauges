@@ -42,12 +42,12 @@ enum SimViewMode : uint8_t {
 };
 
 static constexpr int kSingleW  = 540;
-static constexpr int kSingleH  = 652;
+static constexpr int kSingleH  = 658;
 static constexpr int kSinglePodX = (kSingleW - MAYO_DISP_WIDTH) / 2; // 90
-static constexpr int kSinglePodY = 44;
+static constexpr int kSinglePodY = 50;
 
 static constexpr int kCockpitW = 1240;
-static constexpr int kCockpitH = 816;
+static constexpr int kCockpitH = 824;
 static constexpr int kCockpitPodDia = 264; // Scaled cleanly from 360x360 with 2x2 bilinear AA
 
 static constexpr int kPureW    = 420;
@@ -135,10 +135,10 @@ static const uint8_t *lookup_glyph(char c) {
 static SDL_Window   *s_window     = nullptr;
 static SDL_Renderer *s_renderer   = nullptr;
 static SDL_Texture  *s_texture    = nullptr;
-static int           s_win_w      = kSingleW;
-static int           s_win_h      = kSingleH;
-static SimViewMode   s_view_mode  = SIM_VIEW_SINGLE_DECK;
-static SimViewMode   s_prev_non_pure = SIM_VIEW_SINGLE_DECK;
+static int           s_win_w      = kCockpitW;
+static int           s_win_h      = kCockpitH;
+static SimViewMode   s_view_mode  = SIM_VIEW_COCKPIT_8POD;
+static SimViewMode   s_prev_non_pure = SIM_VIEW_COCKPIT_8POD;
 
 // ARGB8888 window canvas + per-pod 360x360 ARGB8888 offscreen cache
 static uint32_t s_win_fb[kMaxFbW * kMaxFbH];
@@ -187,6 +187,8 @@ static char     s_last_tx_summary[64] = "READY";
 enum DeckBtnId : uint8_t {
     BTN_POD_0 = 0, BTN_POD_1, BTN_POD_2, BTN_POD_3,
     BTN_POD_4, BTN_POD_5, BTN_POD_6, BTN_POD_7,
+    BTN_TAB_SINGLE,
+    BTN_TAB_8POD,
     BTN_VIEW_MODE,
     BTN_NIGHT_MODE,
     BTN_WOT_SWEEP,
@@ -425,6 +427,7 @@ static void set_view_mode(SimViewMode next_mode) {
             SDL_DestroyTexture(s_texture);
             s_texture = nullptr;
         }
+        SDL_RenderSetLogicalSize(s_renderer, 0, 0);
         SDL_SetWindowSize(s_window, s_win_w, s_win_h);
         SDL_SetWindowPosition(s_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
         SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
@@ -444,30 +447,54 @@ static void build_and_draw_control_deck(const MayoTelemetrySnapshot &snap, uint3
         return;
     }
 
-    // Top Showroom Status Bar
-    fill_rect(0, 0, s_win_w, 30, 0xFF0D1119U);
-    fill_rect(0, 29, s_win_w, 1, 0xFF222C3EU);
+    // Top Showroom Bar with Prominent [SINGLE GAUGE] | [ALL 8 GAUGES] View Toggle Tabs
+    fill_rect(0, 0, s_win_w, 36, 0xFF0D1119U);
+    fill_rect(0, 35, s_win_w, 1, 0xFF253147U);
 
-    char hdr[128];
-    snprintf(hdr, sizeof(hdr), "MAYO B5.5 TDI SHOWROOM  |  ACTIVE POD %u (%s)  |  %s",
-             static_cast<unsigned>(snap.pod_role + 1U),
-             kPodShortNames[snap.pod_role] + 2,
-             snap.night_mode_active ? "VW B5.5 INDIGO NIGHT" : "DAYLIGHT MOTORSPORT");
-    draw_text(14, 11, hdr, 0xFFE2E8F0U, 1);
+    uint32_t tab_accent = snap.night_mode_active ? 0xFFFF1E1EU : 0xFF00D8FFU;
+    DeckButton t_single{};
+    t_single.id         = BTN_TAB_SINGLE;
+    t_single.x          = 10;
+    t_single.y          = 5;
+    t_single.w          = 166;
+    t_single.h          = 26;
+    snprintf(t_single.label, sizeof(t_single.label), "SINGLE GAUGE [1x1]");
+    t_single.active     = (s_view_mode == SIM_VIEW_SINGLE_DECK);
+    t_single.active_rgb = tab_accent;
+    s_deck_btns.push_back(t_single);
+
+    DeckButton t_all8{};
+    t_all8.id         = BTN_TAB_8POD;
+    t_all8.x          = 182;
+    t_all8.y          = 5;
+    t_all8.w          = 172;
+    t_all8.h          = 26;
+    snprintf(t_all8.label, sizeof(t_all8.label), "ALL 8 GAUGES [4x2]");
+    t_all8.active     = (s_view_mode == SIM_VIEW_COCKPIT_8POD);
+    t_all8.active_rgb = tab_accent;
+    s_deck_btns.push_back(t_all8);
+
+    if (s_view_mode == SIM_VIEW_COCKPIT_8POD) {
+        char hdr[128];
+        snprintf(hdr, sizeof(hdr), "MAYO B5.5 TDI SHOWROOM  |  FOCUS: POD %u (%s)  |  [TAB / V] TOGGLE VIEW",
+                 static_cast<unsigned>(snap.pod_role + 1U),
+                 kPodShortNames[snap.pod_role] + 2);
+        draw_text_centered(360, 0, s_win_w - 550, 36, hdr, 0xFFCBD5E1U, 1);
+    }
 
     // Live CAN TX Indicator Pill on Top-Right
     const bool tx_hot = (s_last_tx_flash_ms > 0) && ((now_ms - s_last_tx_flash_ms) < 900U);
-    int tx_w = 186;
-    draw_rounded_box(s_win_w - tx_w - 10, 5, tx_w, 20, 6,
+    int tx_w = 166;
+    draw_rounded_box(s_win_w - tx_w - 10, 6, tx_w, 24, 6,
                      tx_hot ? 0xFF063B25U : 0xFF141B27U,
                      tx_hot ? 0xFF00E676U : 0xFF28354AU);
     char tx_txt[80];
-    snprintf(tx_txt, sizeof(tx_txt), "CAN TX: %s", s_last_tx_summary);
-    draw_text_centered(s_win_w - tx_w - 10, 5, tx_w, 20, tx_txt,
+    snprintf(tx_txt, sizeof(tx_txt), "TX: %s", s_last_tx_summary);
+    draw_text_centered(s_win_w - tx_w - 10, 6, tx_w, 24, tx_txt,
                        tx_hot ? 0xFF00E676U : 0xFF94A3B8U, 1);
 
     // Deck Panel Area
-    const int deck_y = (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? 628 : 426;
+    const int deck_y = (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? 636 : 432;
     const int deck_h = s_win_h - deck_y;
     fill_rect(0, deck_y, s_win_w, deck_h, 0xFF0B0E16U);
     fill_rect(0, deck_y, s_win_w, 1, 0xFF253147U);
@@ -670,7 +697,7 @@ static void present_frame(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         // 8-Pod 4x2 Live Cockpit Grid
         const int cols = 4;
         const int cell_w = kCockpitW / cols; // 310
-        const int row_y[2] = {42, 336};
+        const int row_y[2] = {50, 344};
         for (uint8_t p = 0; p < MAYO_POD_COUNT; ++p) {
             int c = p % cols;
             int r = p / cols;
@@ -944,6 +971,14 @@ static void handle_deck_button_click(DeckBtnId id, int mx) {
     }
 
     switch (id) {
+        case BTN_TAB_SINGLE:
+            set_view_mode(SIM_VIEW_SINGLE_DECK);
+            update_window_title();
+            break;
+        case BTN_TAB_8POD:
+            set_view_mode(SIM_VIEW_COCKPIT_8POD);
+            update_window_title();
+            break;
         case BTN_VIEW_MODE:
             set_view_mode((s_view_mode == SIM_VIEW_COCKPIT_8POD)
                               ? SIM_VIEW_SINGLE_DECK : SIM_VIEW_COCKPIT_8POD);
@@ -1041,6 +1076,15 @@ static void pump_sdl_events() {
                 s_running = false;
                 break;
 
+            case SDL_WINDOWEVENT:
+                if (ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+                    ev.window.event == SDL_WINDOWEVENT_RESIZED) {
+                    if (s_renderer) {
+                        SDL_RenderSetLogicalSize(s_renderer, s_win_w, s_win_h);
+                    }
+                }
+                break;
+
             case SDL_MOUSEMOTION:
                 if (s_dragging_load) {
                     update_load_from_mouse(ev.motion.x);
@@ -1097,7 +1141,7 @@ static void pump_sdl_events() {
                     mayoState().setPodRole(pod, true);
                     ui_gauges_select_tile(pod, (s_view_mode == SIM_VIEW_COCKPIT_8POD) ? LV_ANIM_OFF : LV_ANIM_ON);
                     update_window_title();
-                } else if (key == SDLK_v) {
+                } else if (key == SDLK_v || key == SDLK_TAB || key == SDLK_SPACE) {
                     set_view_mode((s_view_mode == SIM_VIEW_COCKPIT_8POD)
                                       ? SIM_VIEW_SINGLE_DECK : SIM_VIEW_COCKPIT_8POD);
                     update_window_title();
@@ -1231,15 +1275,15 @@ bool mayo_hal_init() {
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
 
-    s_win_w = kSingleW;
-    s_win_h = kSingleH;
+    s_win_w = kCockpitW;
+    s_win_h = kCockpitH;
     s_window = SDL_CreateWindow(
         "Mayo B5.5 TDI 8-Pod HMI Showroom",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         s_win_w,
         s_win_h,
-        SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI
+        SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI | SDL_WINDOW_RESIZABLE
     );
     if (!s_window) {
         fprintf(stderr, "[HAL SDL2] SDL_CreateWindow failed: %s\n", SDL_GetError());
