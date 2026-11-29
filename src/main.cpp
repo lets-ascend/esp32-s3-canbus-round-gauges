@@ -1,7 +1,7 @@
 /**
  * @file main.cpp
- * @brief Unified entry point for MAYO-8POD-HMI:
- *        - [env:macos_sim]  Native Apple Silicon SDL2 + LVGL 8.4 Simulator
+ * @brief Unified entry point for MAYO-12POD-HMI:
+ *        - [env:macos_sim]  Native Apple Silicon SDL2 + LVGL 8.4 12-Pod Simulator
  *        - [env:dfr1221_s3] ESP32-S3R8 (Core 0 TWAI 1 Mbps CAN + Core 1 LVGL 8.4 PSRAM)
  */
 

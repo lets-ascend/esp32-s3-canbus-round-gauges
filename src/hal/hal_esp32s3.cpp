@@ -211,10 +211,10 @@ static bool init_twai_1mbps_driver() {
     // Exact 1.000 Mbps Classical CAN timing
     twai_timing_config_t t_config = TWAI_TIMING_CONFIG_1MBITS();
 
-    // SJA1000 Single Acceptance Filter for Standard 11-bit IDs 0x610 .. 0x617:
+    // SJA1000 Single Acceptance Filter for Standard 11-bit IDs 0x610 .. 0x61F (0x610..0x618 active):
     // Upper 11 bits of 32-bit filter register [31:21] hold the standard CAN ID.
     // Mask bit = 0 means "MUST MATCH", Mask bit = 1 means "DON'T CARE".
-    // Masking 0x7F8 << 21 forces bits [10:3] to equal 0x610 while ignoring bits [2:0] (0..7)
+    // Masking 0x7F0 << 21 forces bits [10:4] to equal 0x610 while ignoring bits [3:0] (0..15)
     // and ignoring RTR / data bytes [20:0].
     twai_filter_config_t f_config = {
         .acceptance_code = (static_cast<uint32_t>(MAYO_CAN_RX_BASE_ID) << 21),
@@ -234,7 +234,7 @@ static bool init_twai_1mbps_driver() {
         return false;
     }
 
-    ESP_LOGI(TAG, "TWAI 1 Mbps started on TX=%d RX=%d (HW Filter 0x610..0x617)",
+    ESP_LOGI(TAG, "TWAI 1 Mbps started on TX=%d RX=%d (HW Filter 0x610..0x61F)",
              static_cast<int>(MAYO_PIN_CAN_TX), static_cast<int>(MAYO_PIN_CAN_RX));
     return true;
 }

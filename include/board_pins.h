@@ -37,7 +37,7 @@
 // ============================================================================
 #define MAYO_PIN_LCD_BL                 5
 #define MAYO_LCD_BL_ON_LEVEL            1
-#define MAYO_BL_CASCADE_STEP_MS         65U   // Staggered turn-on: role * 65ms reduces 5V bus inrush
+#define MAYO_BL_CASCADE_STEP_MS         45U   // Staggered turn-on: role * 45ms (0..495ms across 12 pods) reduces 5V bus inrush
 
 // ============================================================================
 // SHARED I2C BUS: CST816S CAPACITIVE TOUCH + TCA9554 IO EXPANDER
