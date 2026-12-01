@@ -1,0 +1,2748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCEND Studio iOS App — Interactive 8-Pod Cockpit &amp; AI Gauge Creator</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2307080b' stroke='%2300d8ff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ff1e1e'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-void: #04060a;
+      --bg-panel: #0b0f18;
+      --bg-card: #111726;
+      --border: rgba(148, 163, 184, 0.16);
+      --cyan: #00d8ff;
+      --emerald: #00e676;
+      --amber: #ffb020;
+      --crimson: #ff1e1e;
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #7f8ea3;
+      --font-sans: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: "Avenir Next Condensed", "DIN Alternate", "Bahnschrift", "SF Pro Display", sans-serif;
+      --font-mono: "SF Mono", "JetBrains Mono", Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    :where(a, button, input, select, textarea, summary):focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    body {
+      margin: 0;
+      accent-color: var(--cyan);
+      background:
+        radial-gradient(circle at 22% 20%, rgba(0, 216, 255, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(0, 230, 118, 0.07), transparent 45%),
+        var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @supports not (accent-color: auto) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--cyan) var(--progress, 78%), #1f2937 var(--progress, 78%));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--cyan);
+        margin-top: -4px;
+      }
+    }
+
+    .topbar {
+      border-block-end: 1px solid var(--border);
+      background: rgba(4, 6, 10, 0.88);
+      backdrop-filter: blur(12px);
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 0.9rem;
+      text-decoration: none;
+      color: var(--text-main);
+    }
+
+    .brand-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid var(--cyan);
+      display: grid;
+      place-items: center;
+    }
+    .brand-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--crimson);
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-link {
+      text-decoration: none;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      padding: 0.42rem 0.82rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .btn-link:hover { border-color: var(--cyan); color: var(--text-main); }
+    .btn-link.primary { background: rgba(0, 216, 255, 0.14); border-color: rgba(0, 216, 255, 0.5); color: var(--cyan); }
+
+    .workspace {
+      width: min(1320px, 100% - 2rem);
+      margin: 1.5rem auto 3rem;
+      display: grid;
+      grid-template-columns: 416px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* =========================================================================
+       IPHONE 16 PRO TITANIUM BEZEL SIMULATOR
+       ========================================================================= */
+    .iphone-chassis {
+      width: 406px;
+      height: 828px;
+      margin-inline: auto;
+      border-radius: 54px;
+      padding: 13px;
+      background: linear-gradient(145deg, #353b47, #151821 40%, #2b313d 85%, #12151c);
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.85),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+      position: relative;
+    }
+
+    .iphone-screen {
+      width: 100%;
+      height: 100%;
+      background: #06080e;
+      border-radius: 42px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* Compact Status Bar + Dynamic Island */
+    .ios-statusbar {
+      height: 34px;
+      padding: 0.35rem 1.25rem 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .dynamic-island {
+      width: 102px;
+      height: 22px;
+      background: #000;
+      border-radius: 99px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: var(--emerald);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .ios-header {
+      padding: 0.4rem 0.9rem;
+      border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .ios-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.45rem 0.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      scrollbar-width: none;
+    }
+    .ios-body::-webkit-scrollbar { display: none; }
+
+    .ios-tabbar {
+      height: 56px;
+      background: rgba(10, 14, 23, 0.96);
+      backdrop-filter: blur(12px);
+      border-block-start: 1px solid rgba(255, 255, 255, 0.09);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding-block: 0.25rem 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .ios-tab-btn {
+      position: relative;
+      background: none;
+      border: 0;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.66rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .ios-tab-btn[aria-selected="true"] {
+      color: var(--cyan);
+    }
+
+    .ios-tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: 0 18% auto;
+      border-block-start: 3px solid var(--cyan);
+    }
+
+    /* Full-Phone Gauge Stage (356x356 CSS px) */
+    .phone-gauge-stage {
+      width: 100%;
+      display: grid;
+      place-items: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .phone-gauge-bezel {
+      width: min(100%, 356px);
+      aspect-ratio: 1 / 1;
+      padding: 5px;
+      border-radius: 50%;
+      background: conic-gradient(from 120deg, #2b3448, #090c12 30%, #3a455e 52%, #080a0f 78%, #2b3448);
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.88),
+        inset 0 1px 2px rgba(255, 255, 255, 0.24);
+      display: grid;
+      place-items: center;
+      transition: box-shadow 0.22s ease;
+    }
+
+    .phone-gauge-bezel.bezel-generating {
+      animation: bezelGenPulse 0.56s ease-out;
+    }
+
+    @keyframes bezelGenPulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 216, 255, 0.65), 0 18px 44px rgba(0, 0, 0, 0.88); }
+      45% { box-shadow: 0 0 34px 6px rgba(0, 216, 255, 0.55), 0 0 16px 2px rgba(255, 176, 32, 0.45); }
+      100% { box-shadow: 0 18px 44px rgba(0, 0, 0, 0.88), inset 0 1px 2px rgba(255, 255, 255, 0.24); }
+    }
+
+    #iosAIPreviewCanvas,
+    #iosFocusedPodCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: block;
+      cursor: ew-resize;
+      touch-action: pan-y;
+    }
+
+    .sweep-pill-btn {
+      background: rgba(12, 18, 30, 0.86);
+      backdrop-filter: blur(8px);
+      color: var(--text-secondary);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 0.22rem 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .sweep-pill-btn[aria-pressed="true"] {
+      background: rgba(0, 216, 255, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .stage-pill-tl {
+      position: absolute;
+      top: 4px;
+      left: 2px;
+      z-index: 4;
+    }
+
+    .stage-pill-tr {
+      position: absolute;
+      top: 4px;
+      right: 2px;
+      z-index: 4;
+    }
+
+    /* Accordion-Guide Compliant Collapsible Drawers */
+    .collapsible-card {
+      background: #101624;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      flex-shrink: 0;
+      transition: border-color 0.15s;
+    }
+
+    .collapsible-card[open] {
+      border-color: rgba(0, 216, 255, 0.4);
+    }
+
+    .collapsible-card > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.55ch;
+      padding: 0.55rem 0.72rem;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .collapsible-card > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .collapsible-card > summary::before {
+      content: "";
+      inline-size: 0.95em;
+      block-size: 0.95em;
+      flex-shrink: 0;
+      background-color: var(--cyan);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+
+    .collapsible-card[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    .collapsible-card::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .collapsible-card:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .collapsible-card > summary::before {
+        transition: rotate 0.2s;
+      }
+      .collapsible-card::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.24s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .drawer-body {
+      padding: 0 0.72rem 0.68rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .right-column .collapsible-card {
+      background: var(--bg-panel);
+      border-radius: 14px;
+    }
+
+    .right-column .collapsible-card > summary {
+      padding: 0.85rem 1.05rem;
+      font-size: 0.8rem;
+    }
+
+    .right-column .drawer-body {
+      padding: 0 1.05rem 1rem;
+      gap: 0.75rem;
+    }
+
+    /* Segmented Control inside iOS */
+    .ios-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #101522;
+      padding: 3px;
+      border-radius: 9px;
+      gap: 3px;
+    }
+
+    .ios-seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.34rem 0.25rem;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+
+    .ios-seg-btn[aria-pressed="true"] {
+      background: #1e283d;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    /* 8-Pod Mini Cockpit Grid inside iPhone */
+    .ios-pod-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+
+    .mini-pod-card {
+      background: #0b0f19;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 0.3rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .mini-pod-card:hover { border-color: var(--cyan); }
+
+    .mini-pod-canvas {
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    /* AI Creator Controls */
+    .ios-card {
+      background: #101624;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 0.65rem 0.72rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .prompt-textarea {
+      width: 100%;
+      background: #070a11;
+      color: #fff;
+      border: 1px solid rgba(0, 216, 255, 0.35);
+      border-radius: 9px;
+      padding: 0.45rem 0.6rem;
+      font-family: inherit;
+      font-size: 0.74rem;
+      resize: none;
+      line-height: 1.38;
+    }
+
+    .mini-input, .mini-select {
+      width: 100%;
+      height: 26px;
+      background: #070a11;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.66rem;
+      font-family: var(--font-mono);
+      padding-inline: 5px;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 0.32rem;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .preset-chip {
+      flex: none;
+      background: #182136;
+      color: var(--text-secondary);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      padding: 0.24rem 0.56rem;
+      font-size: 0.64rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-chip:hover, .preset-chip[aria-pressed="true"] {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 216, 255, 0.12);
+    }
+
+    .ios-cta-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 0.5rem 0.55rem;
+      font-weight: 800;
+      font-size: 0.72rem;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .ios-cta-cyan {
+      background: linear-gradient(135deg, #00d8ff, #0099ff);
+      color: #040812;
+    }
+
+    .ios-cta-emerald {
+      background: linear-gradient(135deg, #00e676, #00b85c);
+      color: #03120a;
+    }
+
+    .ios-cta-btn.needs-gen {
+      box-shadow: 0 0 0 2px rgba(255, 176, 32, 0.75), 0 0 18px rgba(0, 216, 255, 0.45);
+    }
+
+    .prompt-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-secondary);
+    }
+
+    .palette-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.1rem 0;
+    }
+
+    .swatch-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      forced-color-adjust: none;
+    }
+
+    .swatch-chip {
+      width: 18px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      padding: 0;
+      forced-color-adjust: none;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .swatch-chip:hover {
+      transform: translateY(-1px) scale(1.08);
+      border-color: #fff;
+    }
+
+    .gen-status-pill {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+
+    .gen-status-pill.dirty {
+      color: var(--amber);
+    }
+
+    /* =========================================================================
+       RIGHT PANE: PAIRED PHYSICAL 52MM POD + COLLAPSIBLE INSPECTOR/INFO
+       ========================================================================= */
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+      min-width: 0;
+    }
+
+    .paired-stage {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.35rem;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .physical-cnc-pod {
+      width: 318px;
+      height: 318px;
+      border-radius: 50%;
+      padding: 14px;
+      background: conic-gradient(from 120deg, #222836, #0b0e15, #2d3548, #090b10, #222836);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(255, 255, 255, 0.2);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .ble-pulse-ring {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 2px solid var(--emerald);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ble-pulse-ring.beaming {
+      animation: bleRipple 0.8s ease-out 2;
+    }
+
+    @keyframes bleRipple {
+      0% { transform: scale(0.94); opacity: 0.95; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+
+    .json-box {
+      background: #060910;
+      border: 1px solid rgba(0, 216, 255, 0.3);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #a5f3fc;
+      overflow-x: auto;
+      max-height: 240px;
+      line-height: 1.48;
+      margin: 0;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(0, 216, 255, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 216, 255, 0.35);
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .paired-stage { grid-template-columns: 1fr; justify-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a href="retail-sales-page.html" class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>ASCEND STUDIO™ <span style="color:var(--cyan);">iOS COMPANION &amp; AI GAUGE CREATOR</span></span>
+    </a>
+    <div class="nav-btns">
+      <a href="ENTHUSIAST_INTEGRATION_GUIDE.md" class="btn-link">Install Guide ↗</a>
+      <a href="investor-deck.html" class="btn-link">← Seed Investor Deck</a>
+      <a href="retail-sales-page.html" class="btn-link primary">$99 Pod Storefront →</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <!-- =====================================================================
+         LEFT: INTERACTIVE IPHONE 16 PRO SIMULATOR
+         ===================================================================== -->
+    <div class="iphone-chassis" aria-label="Interactive iPhone 16 Pro running ASCEND Studio iOS App">
+      <div class="iphone-screen">
+        <div class="ios-statusbar">
+          <span>9:41</span>
+          <div class="dynamic-island">
+            <span>● BLE 5.0</span>
+            <span style="color:#00d8ff;">50Hz</span>
+          </div>
+          <span>5G 100%</span>
+        </div>
+
+        <div class="ios-header">
+          <div>
+            <div style="font-size:0.6rem; font-family:var(--font-mono); color:var(--cyan);">ASCEND STUDIO iOS</div>
+            <strong id="iosScreenTitle" style="font-size:0.96rem;">AI Gauge Creator</strong>
+          </div>
+          <button type="button" id="iosAlarmBtn" style="background:rgba(255,30,30,0.16); color:#ff7b7b; border:1px solid rgba(255,30,30,0.45); border-radius:7px; padding:0.24rem 0.5rem; font-size:0.63rem; font-family:var(--font-mono); font-weight:700; cursor:pointer;">
+            ⚠ 6Hz Test
+          </button>
+        </div>
+
+        <!-- TAB PANEL 1: 8-POD COCKPIT DASHBOARD + SINGLE-GAUGE FOCUS -->
+        <div class="ios-body" id="tabCockpit" role="tabpanel" aria-labelledby="tabBtnCockpit" hidden>
+          <div style="display:flex; gap:0.4rem; align-items:center;">
+            <div class="ios-segmented" role="group" aria-label="iOS Cockpit Theme" style="flex:1;">
+              <button type="button" class="ios-seg-btn" data-theme="day" aria-pressed="true">DAY RACE</button>
+              <button type="button" class="ios-seg-btn" data-theme="indigo" aria-pressed="false">B5.5 INDIGO</button>
+              <button type="button" class="ios-seg-btn" data-theme="ai" aria-pressed="false">AI CUSTOM</button>
+            </div>
+            <button type="button" id="iosToggleGridBtn" title="Toggle 8-Pod Grid vs Single Gauge" style="background:#182136; color:var(--cyan); border:1px solid rgba(0,216,255,0.4); border-radius:8px; padding:0.34rem 0.52rem; font-size:0.66rem; font-family:var(--font-mono); font-weight:700; cursor:pointer; white-space:nowrap;">
+              ◎ 1×
+            </button>
+          </div>
+
+          <div id="iosGridHint" style="font-size:0.62rem; font-family:var(--font-mono); color:var(--text-muted); text-align:center;">
+            TAP ANY GAUGE BELOW TO FOCUS FULL PHONE
+          </div>
+
+          <!-- 8-Pod 2x4 Grid -->
+          <div class="ios-pod-grid" id="iosEightPodGrid"></div>
+
+          <!-- Single-Gauge Focus View (Full-Phone Width!) -->
+          <div id="iosSinglePodFocus" hidden style="display:flex; flex-direction:column; align-items:center; gap:0.5rem;">
+            <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+              <button type="button" id="backTo8PodBtn" style="background:#161f33; color:var(--cyan); border:1px solid rgba(0,216,255,0.4); border-radius:8px; padding:0.3rem 0.6rem; font-size:0.68rem; font-weight:700; cursor:pointer;">
+                ← All 8 Pods
+              </button>
+              <span id="focusedPodLabel" style="font-family:var(--font-mono); font-size:0.68rem; color:var(--text-secondary); font-weight:700;">POD 0 • 0x610</span>
+              <div style="display:flex; gap:0.3rem;">
+                <button type="button" id="prevFocusPodBtn" aria-label="Previous gauge" style="background:#161f33; color:#fff; border:1px solid var(--border); border-radius:7px; padding:0.26rem 0.5rem; cursor:pointer; font-weight:800;">‹</button>
+                <button type="button" id="nextFocusPodBtn" aria-label="Next gauge" style="background:#161f33; color:#fff; border:1px solid var(--border); border-radius:7px; padding:0.26rem 0.5rem; cursor:pointer; font-weight:800;">›</button>
+              </div>
+            </div>
+
+            <div class="phone-gauge-stage">
+              <div class="phone-gauge-bezel">
+                <canvas id="iosFocusedPodCanvas" width="720" height="720" title="Tap dial to step next channel"></canvas>
+              </div>
+            </div>
+
+            <div class="chip-row" id="iosFocusRoleChips" style="width:100%;"></div>
+          </div>
+
+          <!-- Collapsible Throttle Load Drawer -->
+          <details class="collapsible-card" id="cockpitLoadDrawer">
+            <summary>
+              <span>🎚 CAN Throttle Load</span>
+              <span id="iosLoadPct" style="margin-inline-start:auto; color:var(--cyan);">78% WOT</span>
+            </summary>
+            <div class="drawer-body">
+              <input type="range" id="iosLoadSlider" min="8" max="100" value="78" aria-label="CAN Throttle Load" style="width:100%; accent-color:var(--cyan);" />
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB PANEL 2: AI GAUGE CREATOR (DEFAULT ACTIVE) -->
+        <div class="ios-body" id="tabAICreator" role="tabpanel" aria-labelledby="tabBtnAICreator">
+          <!-- FULL-WIDTH PHONE GAUGE (356x356 CSS / 720x720 Retina) -->
+          <div class="phone-gauge-stage">
+            <button type="button" class="sweep-pill-btn stage-pill-tl" id="aiAutoSweepBtn" aria-pressed="true" title="Toggle live telemetry pull sweep (or drag across dial)">
+              ● AUTO <span id="aiLoadPct">78%</span>
+            </button>
+            <button type="button" class="sweep-pill-btn stage-pill-tr" id="aiResetPeakBtn" aria-pressed="false" title="Reset peak-hold watermark">
+              ↺ PEAK
+            </button>
+            <div class="phone-gauge-bezel">
+              <canvas id="iosAIPreviewCanvas" width="720" height="720" title="Drag horizontally on dial to sweep load manually"></canvas>
+            </div>
+          </div>
+
+          <!-- Collapsible AI Prompt & Preset Drawer (click header to collapse for pure full-screen dial!) -->
+          <details class="collapsible-card" id="aiPromptDrawer" open>
+            <summary>
+              <span>✦ AI Gauge Designer</span>
+              <span id="aiStyleBadge" style="margin-inline-start:auto; color:var(--amber); font-size:0.62rem;">911 AMBER+CYAN</span>
+            </summary>
+            <div class="drawer-body">
+              <div class="prompt-meta-row">
+                <label for="aiPromptInput" style="font-weight:700; color:var(--cyan); letter-spacing:0.04em;">AI PROMPT</label>
+                <span style="color:var(--text-muted); font-size:0.56rem;">Enter or tap ✨ Generate</span>
+              </div>
+              <textarea id="aiPromptInput" class="prompt-textarea" rows="2" placeholder="Try: Porsche 992 GT3 0 to 9000 RPM chrono tach 280 deg">Vintage 911 amber &amp; cyan dual-stage compound boost + LP motorsport dial 270 deg</textarea>
+
+              <div class="chip-row" aria-label="Preset AI prompts">
+                <button type="button" class="preset-chip" aria-pressed="true" data-prompt="Vintage 911 amber &amp; cyan dual-stage compound boost + LP motorsport dial 270 deg">911 Amber + Cyan</button>
+                <button type="button" class="preset-chip" data-prompt="ASCEND Daylight Race 0 to 70 PSI compound boost concentric cyan &amp; cobalt dial 270 deg">Daylight Boost</button>
+                <button type="button" class="preset-chip" data-prompt="Authentic 2004 VW B5.5 Wolfsburg deep indigo night dial with crimson 70 PSI boost">VW B5.5 Indigo</button>
+                <button type="button" class="preset-chip" data-prompt="Porsche 992 GT3 matte carbon 0 to 9000 RPM chrono needle tach with crimson redline 280 deg">GT3 9K Chrono</button>
+                <button type="button" class="preset-chip" data-prompt="90s JDM Skyline GT-R Tomei 36-LED emerald wideband lambda dial">JDM 36-LED λ</button>
+                <button type="button" class="preset-chip" data-prompt="BMW E46 M3 competition warm amber pre-turbo EGT 200 to 1800 F chrono needle gauge">E46 M3 EGT</button>
+                <button type="button" class="preset-chip" data-prompt="Pro-Mod nitrous &amp; water-methanol emerald + crimson armed dual-arc dial 270 deg">N2O / WMI Armed</button>
+              </div>
+
+              <div class="palette-status-row">
+                <div class="swatch-strip" aria-label="Generated dial color palette">
+                  <button type="button" class="swatch-chip" id="swatchBg" data-color-target="aiBgColor" aria-label="Edit dial face background color" style="background:#080B10;"></button>
+                  <button type="button" class="swatch-chip" id="swatchPri" data-color-target="aiPrimaryColor" aria-label="Edit primary arc color" style="background:#00D8FF;"></button>
+                  <button type="button" class="swatch-chip" id="swatchSec" data-color-target="aiSecondaryColor" aria-label="Edit secondary arc or needle color" style="background:#FF9F1C;"></button>
+                  <button type="button" class="swatch-chip" id="swatchPeak" data-color-target="aiPeakColor" aria-label="Edit peak marker color" style="background:#FFB020;"></button>
+                  <button type="button" class="swatch-chip" id="swatchCrit" data-color-target="aiPrimaryColor" aria-label="Critical redline alert color" style="background:#FF1E1E;"></button>
+                </div>
+                <div id="aiGenStatus" class="gen-status-pill" role="status" aria-live="polite">✓ Ready • 911 AMBER+CYAN</div>
+              </div>
+
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.45rem;">
+                <button type="button" class="ios-cta-btn ios-cta-cyan" id="generateAIBtn">
+                  ✨ Generate
+                </button>
+                <button type="button" class="ios-cta-btn ios-cta-emerald" id="beamToPodBtn">
+                  ⚡ Beam Pod #0
+                </button>
+              </div>
+            </div>
+          </details>
+
+          <!-- Collapsible Fine-Tune Workbench (Style, Sensor, Title, Unit, Min/Max/Warn, Colors, Sweep) -->
+          <details class="collapsible-card" id="aiWorkbenchDrawer">
+            <summary>
+              <span>⚙ Fine-Tune Style, Scale &amp; Colors</span>
+              <span style="margin-inline-start:auto; color:var(--text-muted); font-size:0.6rem;">Edit live</span>
+            </summary>
+            <div class="drawer-body">
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.4rem; font-size:0.6rem; font-family:var(--font-mono); color:var(--text-secondary);">
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>DIAL STYLE</span>
+                  <select id="aiDialStyleSelect" class="mini-select">
+                    <option value="needle">Motorsport Chrono Needle</option>
+                    <option value="concentric">Dual Concentric Arc</option>
+                    <option value="segmented">36-LED Segment Ring</option>
+                    <option value="minimal">Minimal Precision Halo</option>
+                  </select>
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>CAN SENSOR</span>
+                  <select id="aiChannelSelect" class="mini-select">
+                    <option value="0">01 Compound Boost</option>
+                    <option value="1">02 Pre-Turbo EGT</option>
+                    <option value="2">03 Oil Pressure</option>
+                    <option value="3">04 Wideband λ / AFR</option>
+                    <option value="4">05 WMI / Nitrous</option>
+                    <option value="5">06 Gear / Drivetrain</option>
+                    <option value="6">07 R8 Mag-Ride</option>
+                    <option value="7">08 Race Master G</option>
+                  </select>
+                </label>
+              </div>
+
+              <div style="display:grid; grid-template-columns: 1.4fr 0.75fr 0.65fr 0.65fr 0.65fr; gap:0.32rem; font-size:0.58rem; font-family:var(--font-mono); color:var(--text-secondary);">
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>LABEL</span>
+                  <input id="aiTitleInput" class="mini-input" type="text" value="BOOST PSI" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>UNIT</span>
+                  <input id="aiUnitInput" class="mini-input" type="text" value="PSI" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>MIN</span>
+                  <input id="aiMinInput" class="mini-input" type="number" step="any" value="0" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>MAX</span>
+                  <input id="aiMaxInput" class="mini-input" type="number" step="any" value="70" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>WARN</span>
+                  <input id="aiWarnInput" class="mini-input" type="number" step="any" value="54" />
+                </label>
+              </div>
+
+              <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.35rem; font-size:0.58rem; font-family:var(--font-mono); color:var(--text-secondary);">
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>PRIMARY</span>
+                  <input type="color" id="aiPrimaryColor" value="#ff9f1c" style="width:100%; height:24px; border:0; background:none; cursor:pointer; padding:0;" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>INNER/NDL</span>
+                  <input type="color" id="aiSecondaryColor" value="#e06d06" style="width:100%; height:24px; border:0; background:none; cursor:pointer; padding:0;" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>FACE BG</span>
+                  <input type="color" id="aiBgColor" value="#0c0b0a" style="width:100%; height:24px; border:0; background:none; cursor:pointer; padding:0;" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>PEAK</span>
+                  <input type="color" id="aiPeakColor" value="#ffe066" style="width:100%; height:24px; border:0; background:none; cursor:pointer; padding:0;" />
+                </label>
+              </div>
+
+              <div style="display:grid; grid-template-columns: 1fr 0.8fr 1fr; gap:0.45rem; font-size:0.58rem; font-family:var(--font-mono); color:var(--text-secondary);">
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>SWEEP <strong id="sweepValLbl" style="color:var(--cyan);">240°</strong></span>
+                  <input type="range" id="aiSweepRange" min="180" max="320" step="10" value="240" style="width:100%; accent-color:var(--cyan);" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>TICKS <strong id="ticksValLbl" style="color:var(--cyan);">7</strong></span>
+                  <input type="range" id="aiTicksRange" min="4" max="12" step="1" value="7" style="width:100%; accent-color:var(--cyan);" />
+                </label>
+                <label style="display:flex; flex-direction:column; gap:2px;">
+                  <span>MANUAL LOAD</span>
+                  <input type="range" id="aiLoadSlider" min="5" max="100" value="78" aria-label="Simulated Telemetry Load" style="width:100%; accent-color:var(--cyan);" />
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <!-- Collapsible Bottom BLE / Pod Status Drawer -->
+          <details class="collapsible-card" id="aiBleDrawer">
+            <summary>
+              <span>📡 Pod Target &amp; BLE Status</span>
+              <span id="iosBeamStatus" style="margin-inline-start:auto; font-size:0.58rem; color:var(--emerald); max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Ready • 4 Pods</span>
+            </summary>
+            <div class="drawer-body">
+              <label style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.64rem; font-family:var(--font-mono); color:var(--text-secondary);">
+                <span>TARGET POD SLOT</span>
+                <select id="aiTargetPodSelect" class="mini-select" style="width:120px;">
+                  <option value="0">Pod #0 (0x620)</option>
+                  <option value="1">Pod #1 (0x621)</option>
+                  <option value="2">Pod #2 (0x622)</option>
+                  <option value="3">Pod #3 (0x623)</option>
+                  <option value="4">Pod #4 (0x624)</option>
+                  <option value="5">Pod #5 (0x625)</option>
+                  <option value="6">Pod #6 (0x626)</option>
+                  <option value="7">Pod #7 (0x627)</option>
+                </select>
+              </label>
+              <div style="font-size:0.64rem; font-family:var(--font-mono); color:var(--text-muted); line-height:1.45;">
+                4× 52mm Pods in BLE 5.0 range (`-46` to `-54 dBm`). Drag horizontally on the dial above to sweep telemetry manually anytime.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB PANEL 3: FLEET & ECU SYNC -->
+        <div class="ios-body" id="tabFleet" role="tabpanel" aria-labelledby="tabBtnFleet" hidden>
+          <div class="ios-card">
+            <div style="font-size:0.68rem; font-family:var(--font-mono); color:var(--cyan); font-weight:700;">CONNECTED PODS (BLE 5.0 GATT)</div>
+            <div style="font-size:0.75rem; display:grid; gap:0.4rem;">
+              <div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid rgba(255,255,255,0.07);">
+                <span><strong>ASCEND-52 #0</strong> <span style="color:var(--text-muted); font-family:var(--font-mono);">(-46dBm)</span></span>
+                <span style="color:var(--emerald); font-family:var(--font-mono);">0x610 BOOST</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid rgba(255,255,255,0.07);">
+                <span><strong>ASCEND-52 #1</strong> <span style="color:var(--text-muted); font-family:var(--font-mono);">(-49dBm)</span></span>
+                <span style="color:var(--amber); font-family:var(--font-mono);">0x611 EGT</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid rgba(255,255,255,0.07);">
+                <span><strong>ASCEND-52 #2</strong> <span style="color:var(--text-muted); font-family:var(--font-mono);">(-51dBm)</span></span>
+                <span style="color:var(--cyan); font-family:var(--font-mono);">0x612 VITALS</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; padding:0.35rem 0;">
+                <span><strong>ASCEND-52 #3</strong> <span style="color:var(--text-muted); font-family:var(--font-mono);">(-54dBm)</span></span>
+                <span style="color:var(--cyan); font-family:var(--font-mono);">0x613 LAMBDA</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ios-card">
+            <div style="font-size:0.68rem; font-family:var(--font-mono); color:var(--cyan); font-weight:700;">1-TAP WIRELESS ECU CAN PRESET</div>
+            <select id="ecuPresetSelect" style="width:100%; background:#070a11; color:#fff; border:1px solid var(--border); border-radius:8px; padding:0.52rem; font-size:0.76rem;">
+              <option value="NATIVE_1M">Native 1 Mbps Sensor Hub / Bridge (0x610..0x618)</option>
+              <option value="OBD2_500K">Stock Car OBD-II ISO 15765-4 (500 kbps Mode 01)</option>
+              <option value="HALTECH_V2">Haltech Elite / Nexus / Rebel CAN V2 (1 Mbps)</option>
+              <option value="LINK_GENERIC">Link G4X / G4+ Generic Dash (1 Mbps)</option>
+            </select>
+            <div id="ecuSyncMsg" style="font-size:0.66rem; font-family:var(--font-mono); color:var(--emerald);">
+              ✓ SJA1000 Silicon Filter Synced Across 4 Pods
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom iOS Tab Bar -->
+        <nav class="ios-tabbar" role="tablist" aria-label="ASCEND iOS App Navigation">
+          <button type="button" class="ios-tab-btn" id="tabBtnCockpit" role="tab" data-target="tabCockpit" data-title="8-Pod Live Cockpit" aria-selected="false">
+            <span style="font-size:1rem;">◎</span>
+            <span>Cockpit (8×)</span>
+          </button>
+          <button type="button" class="ios-tab-btn" id="tabBtnAICreator" role="tab" data-target="tabAICreator" data-title="AI Gauge Creator" aria-selected="true">
+            <span style="font-size:1rem;">✦</span>
+            <span>AI Creator</span>
+          </button>
+          <button type="button" class="ios-tab-btn" id="tabBtnFleet" role="tab" data-target="tabFleet" data-title="Pods &amp; ECU Sync" aria-selected="false">
+            <span style="font-size:1rem;">⇄</span>
+            <span>Pods &amp; ECU</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         RIGHT: PAIRED PHYSICAL 52MM POD + COLLAPSIBLE INSPECTOR & INFO CARDS
+         ===================================================================== -->
+    <div class="right-column">
+      <div>
+        <span class="tag-pill">INCLUDED FREE WITH EVERY $99 POD • PRO AI STUDIO $5.99/MO</span>
+        <h1 style="font-size:clamp(1.65rem, 2.5vw, 2.3rem); margin:0.5rem 0 0.35rem; line-height:1.12;">
+          Design Any Dial by Voice or Text. Beam It to Your Dash in 0.6 Seconds.
+        </h1>
+        <p style="color:var(--text-secondary); margin:0; font-size:0.94rem; line-height:1.5;">
+          Pick a preset, type any gauge prompt (e.g., <em>"Porsche 992 GT3 matte carbon 0 to 9000 RPM chrono needle tach with crimson redline 280 deg"</em>), click <strong>✨ Generate</strong> (click again to cycle alternate dial architectures), or open the Fine-Tune workbench—then tap <strong>⚡ Beam Pod #0</strong> to flash your 52mm pod.
+        </p>
+      </div>
+
+      <!-- Live Paired 52mm Hardware Pod -->
+      <div class="paired-stage">
+        <div class="physical-cnc-pod">
+          <div class="ble-pulse-ring" id="blePulseRing"></div>
+          <canvas id="physicalPodCanvas" width="720" height="720" style="width:290px; height:290px; border-radius:50%; display:block;"></canvas>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:0.75rem; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <strong style="font-size:1rem;">Live Paired 52mm Hardware Twin (Pod #0)</strong>
+            <span id="podSyncBadge" class="tag-pill" style="border-color:rgba(0,230,118,0.45); color:var(--emerald); background:rgba(0,230,118,0.12);">SYNCED • 60 FPS</span>
+          </div>
+          <p style="margin:0; font-size:0.84rem; color:var(--text-secondary); line-height:1.5;">
+            Targeted at the <strong>Orient Display <code>AFI240240A0R-1.3INTM</code></strong> (500-nit anti-glare IPS inside our 52mm CNC 6061-T6 sun-hood bezel). Drag across the iPhone dial or toggle <strong>● AUTO</strong> to verify your custom needle, LED ring, or concentric arc under real WOT load sweeps.
+          </p>
+          <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+            <a href="retail-sales-page.html#configurator" class="ios-cta-btn ios-cta-cyan" style="text-decoration:none; padding:0.65rem 1rem;">
+              Order $99 52mm Pod + Free iOS App →
+            </a>
+            <a href="ENTHUSIAST_INTEGRATION_GUIDE.md" class="btn-link" style="display:inline-flex; align-items:center;">
+              Car Fitment &amp; Wiring Guide ↗
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible BLE 5.0 LVGL JSON Manifest -->
+      <details class="collapsible-card" id="jsonManifestDrawer">
+        <summary>
+          <span>📄 BLE 5.0 LVGL JSON Manifest (Pod #0 NVS Payload)</span>
+          <span style="margin-inline-start:auto; color:var(--text-muted); font-size:0.7rem;">Click to inspect JSON</span>
+        </summary>
+        <div class="drawer-body">
+          <pre class="json-box" id="lvglJsonInspector"></pre>
+        </div>
+      </details>
+
+      <!-- Collapsible Bottom Hardware Photo & Native SwiftUI / BLE Architecture Card -->
+      <details class="collapsible-card" id="studioInfoDrawer">
+        <summary>
+          <span>📱 Hardware Photo &amp; Native SwiftUI + CoreBluetooth Architecture</span>
+          <span style="margin-inline-start:auto; color:var(--text-muted); font-size:0.7rem;">Click to expand</span>
+        </summary>
+        <div class="drawer-body">
+          <div style="display:grid; grid-template-columns: 1.1fr 0.9fr; gap:1rem; align-items:stretch;">
+            <div style="border-radius:12px; overflow:hidden; border:1px solid var(--border); background:#06080d;">
+              <img src="assets/ios-ai-gauge-app.png" alt="iPhone 16 Pro running ASCEND Studio beside 52mm CNC gauge pod" style="width:100%; height:100%; object-fit:cover; display:block;" />
+            </div>
+            <div style="background:#080c15; border:1px solid var(--border); border-radius:12px; padding:1rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
+              <div>
+                <span class="tag-pill">SWIFTUI + COREBLUETOOTH SOURCE</span>
+                <p style="margin:0.65rem 0 0; font-size:0.82rem; color:var(--text-secondary); line-height:1.5;">
+                  Located in <code>ios/AscendStudio/</code>: full SwiftUI 8-pod vector canvas renderer, Gemini structured-output AI gauge generator with trackside offline fallback, and CoreBluetooth GATT OTA sync to <code>ESP32-S3-MINI-1-N8</code>.
+                </p>
+              </div>
+              <a href="retail-sales-page.html#enthusiast-integration" class="ios-cta-btn ios-cta-cyan" style="text-decoration:none;">
+                See OBD-II, ECU &amp; Sensor Hub Setup →
+              </a>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      // =======================================================================
+      // SHARED 8-ROLE TELEMETRY + RICH AI GAUGE SYNTHESIZER
+      // =======================================================================
+      const ROLES = [
+        {
+          title: 'BOOST PSI', unit: 'PSI', min: 0, max: 70, warn: 54, crit: 64, decimals: 1,
+          sub: (l) => `LP ${(l * 39.2).toFixed(1)} PSI`,
+          bottom: (l) => `68.5kPa  ${Math.round(78 + l * 46)}F`,
+          rawVal: (l, spec) => spec.min_val + l * (spec.max_val - spec.min_val)
+        },
+        {
+          title: 'PRE-TURBO EGT', unit: '°F', min: 200, max: 1800, warn: 1250, crit: 1550, decimals: 0,
+          sub: (l) => `LP ${Math.round(295 + l * 1090)} +${Math.round(45 + l * 165)}F`,
+          bottom: (l) => `${Math.round(900 + l * 4100)} RPM`,
+          rawVal: (l, spec) => spec.min_val + l * (spec.max_val - spec.min_val)
+        },
+        {
+          title: 'OIL PRESSURE', unit: 'PSI', min: 0, max: 100, warn: 75, crit: 90, decimals: 1,
+          sub: (l) => `OIL ${Math.round(178 + l * 58)}F CLT ${Math.round(186 + l * 20)}F`,
+          bottom: (l) => `${(13.6 + l * 0.6).toFixed(1)} V`,
+          rawVal: (l, spec) => spec.min_val + l * (spec.max_val - spec.min_val)
+        },
+        {
+          title: 'WIDEBAND λ', unit: 'λ', min: 0.65, max: 1.40, warn: 1.10, crit: 1.25, decimals: 2,
+          sub: (l) => `TDM ${Math.round(62 + l * 48)}P LFT 8.6`,
+          bottom: (l) => l > 0.72 ? 'WOT RICH' : (l > 0.42 ? 'POWER' : 'CRUISE'),
+          rawVal: (l, spec) => spec.max_val - l * (spec.max_val - spec.min_val)
+        },
+        {
+          title: 'WMI / NITROUS', unit: '%', min: 0, max: 100, warn: 85, crit: 95, decimals: 0,
+          sub: (l) => `WMI ${Math.round(l * 1450)}cc`,
+          bottom: (l) => l > 0.60 ? 'N2O ARMED' : 'N2O STANDBY',
+          rawVal: (l, spec) => spec.min_val + l * (spec.max_val - spec.min_val)
+        },
+        {
+          title: '01E DRIVETRAIN', unit: 'GEAR', min: 1, max: 6, warn: 5.5, crit: 6.0, decimals: 0,
+          sub: (l) => `01E ${Math.round(150 + l * 52)}F DIF ${Math.round(138 + l * 44)}F`,
+          bottom: (l) => `${Math.round(18 + l * 112)} MPH`,
+          rawVal: (l, spec) => Math.max(spec.min_val, Math.min(spec.max_val, Math.ceil(l * spec.max_val)))
+        },
+        {
+          title: 'R8 MAG-RIDE', unit: 'A', min: 0, max: 2.0, warn: 1.5, crit: 1.85, decimals: 2,
+          sub: (l) => `FL ${(0.25 + l * 1.55).toFixed(1)}A FR ${(0.28 + l * 1.60).toFixed(1)}A`,
+          bottom: (l) => l > 0.7 ? 'MODE: ORIN-RL' : 'MODE: ATTACK',
+          rawVal: (l, spec) => spec.min_val + l * (spec.max_val - spec.min_val)
+        },
+        {
+          title: 'RACE MASTER G', unit: 'G', min: 0, max: 1.6, warn: 1.25, crit: 1.45, decimals: 2,
+          sub: (l) => `Δ ${(-0.12 - l * 0.96).toFixed(2)}s`,
+          bottom: () => 'MARK LOG',
+          rawVal: (l, spec) => spec.min_val + l * (spec.max_val - spec.min_val)
+        }
+      ];
+
+      let draftAISpec = {
+        pod_slot: 0,
+        style_badge: '911 AMBER+CYAN',
+        dial_style: 'concentric',
+        channel_id: 0,
+        title: 'BOOST PSI',
+        unit: 'PSI',
+        min_val: 0,
+        max_val: 70,
+        decimals: 1,
+        dial_bg: '#080B10',
+        primary_arc: '#00D8FF',
+        secondary_arc: '#FF9F1C',
+        peak_hex: '#FFB020',
+        redline_hex: '#FF1E1E',
+        sweep_deg: 270,
+        major_ticks: 8,
+        warn_at: 54,
+        strobe_at: 64,
+        can_profile: 'NATIVE_1M'
+      };
+
+      let beamedPodSpec = { ...draftAISpec };
+
+      let cockpitTheme = 'day';
+      let cockpitSingleFocus = false;
+      let focusedPodIdx = 0;
+      let rightPodTracksCockpit = false;
+      let loadNorm = 0.78;
+      let peakLoadNorm = 0.78;
+      let autoSweepEnabled = true;
+      let alarmActive = false;
+      let ceremonyStartTs = -1;
+      const CEREMONY_DURATION_MS = 850;
+      let textLoadVal = 0.78;
+      let lastTextUpdateTs = 0;
+
+      function normalizePrompt(str) {
+        return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      let lastGeneratedPromptNormalized = normalizePrompt(document.getElementById('aiPromptInput').value);
+      let variationCounter = 0;
+      let promptDirty = false;
+
+      // Realistic 2.0L VW Turbo Street/Canyon Pull (18s smooth progressive cycle)
+      function computeHillClimbLoad(ts) {
+        const phase = ((ts + 2600) % 18000) / 18000;
+        const easeCos = (u) => 0.5 - 0.5 * Math.cos(u * Math.PI);
+        if (phase < 0.14) {
+          return 0.12 + 0.06 * easeCos(phase / 0.14); // 2.5s calm cruise
+        } else if (phase < 0.44) {
+          return 0.18 + 0.54 * easeCos((phase - 0.14) / 0.30); // 5.4s progressive 3rd-gear 2.0T spool
+        } else if (phase < 0.54) {
+          return 0.72 - 0.28 * easeCos((phase - 0.44) / 0.10); // 1.8s smooth manual shift
+        } else if (phase < 0.80) {
+          return 0.44 + 0.44 * easeCos((phase - 0.54) / 0.26); // 4.7s 4th-gear pull
+        } else if (phase < 0.85) {
+          return 0.88 - 0.02 * easeCos((phase - 0.80) / 0.05); // 0.9s peak dwell so eyes read Peak-Hold
+        }
+        return 0.86 - 0.74 * easeCos((phase - 0.85) / 0.15); // 2.7s gentle coast-down
+      }
+
+      function hexLuminance(hex) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+        if (!m) return 0;
+        const n = parseInt(m[1], 16);
+        const r = ((n >> 16) & 255) / 255;
+        const g = ((n >> 8) & 255) / 255;
+        const b = (n & 255) / 255;
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      function formatNumeric(val, decimals) {
+        if (decimals <= 0) return String(Math.round(val));
+        return Number(val).toFixed(decimals);
+      }
+
+      // Build 8 mini canvases + Single-Pod Focus wiring for Tab 1 (Cockpit)
+      const gridEl = document.getElementById('iosEightPodGrid');
+      const gridHintEl = document.getElementById('iosGridHint');
+      const singleFocusWrap = document.getElementById('iosSinglePodFocus');
+      const focusedPodCanvas = document.getElementById('iosFocusedPodCanvas');
+      const focusedPodCtx = focusedPodCanvas.getContext('2d');
+      const focusedPodLabel = document.getElementById('focusedPodLabel');
+      const toggleGridBtn = document.getElementById('iosToggleGridBtn');
+      const focusRoleChips = document.getElementById('iosFocusRoleChips');
+      const miniCtxs = [];
+
+      function setCockpitFocusMode(isSingle, podIdx = focusedPodIdx) {
+        cockpitSingleFocus = isSingle;
+        focusedPodIdx = (podIdx + ROLES.length) % ROLES.length;
+        gridEl.style.display = isSingle ? 'none' : 'grid';
+        gridHintEl.style.display = isSingle ? 'none' : 'block';
+        singleFocusWrap.hidden = !isSingle;
+        toggleGridBtn.textContent = isSingle ? '⊞ 8×' : '◎ 1×';
+        focusedPodLabel.textContent = `POD ${focusedPodIdx} • 0x61${focusedPodIdx}`;
+        rightPodTracksCockpit = isSingle;
+        Array.from(focusRoleChips.children).forEach((chip, i) => {
+          chip.setAttribute('aria-pressed', String(i === focusedPodIdx));
+        });
+      }
+
+      ROLES.forEach((r, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'mini-pod-card';
+        card.setAttribute('aria-label', `Focus Pod ${idx}: ${r.title}`);
+        const c = document.createElement('canvas');
+        c.width = 240;
+        c.height = 240;
+        c.className = 'mini-pod-canvas';
+        card.appendChild(c);
+        card.addEventListener('click', () => setCockpitFocusMode(true, idx));
+        gridEl.appendChild(card);
+        miniCtxs.push(c.getContext('2d'));
+
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'preset-chip';
+        chip.textContent = `0${idx + 1} ${r.title.split(' ')[0]}`;
+        chip.addEventListener('click', () => setCockpitFocusMode(true, idx));
+        focusRoleChips.appendChild(chip);
+      });
+
+      document.getElementById('backTo8PodBtn').addEventListener('click', () => setCockpitFocusMode(false));
+      toggleGridBtn.addEventListener('click', () => setCockpitFocusMode(!cockpitSingleFocus, focusedPodIdx));
+      document.getElementById('prevFocusPodBtn').addEventListener('click', () => setCockpitFocusMode(true, focusedPodIdx - 1));
+      document.getElementById('nextFocusPodBtn').addEventListener('click', () => setCockpitFocusMode(true, focusedPodIdx + 1));
+      focusedPodCanvas.addEventListener('click', () => setCockpitFocusMode(true, focusedPodIdx + 1));
+
+      const aiPreviewCanvas = document.getElementById('iosAIPreviewCanvas');
+      const aiPreviewCtx = aiPreviewCanvas.getContext('2d');
+      const physicalPodCtx = document.getElementById('physicalPodCanvas').getContext('2d');
+      const jsonInspector = document.getElementById('lvglJsonInspector');
+
+      function updateJsonInspector() {
+        jsonInspector.textContent = JSON.stringify(beamedPodSpec, null, 2);
+      }
+      updateJsonInspector();
+
+      // Curated Dark-Anodized / OEM Backlit Motorsport Palettes (luminance always < 0.18)
+      const CURATED_PALETTES = [
+        { bg: '#080B10', pri: '#00D8FF', sec: '#FF9F1C', peak: '#FFB020', badge: '911 AMBER+CYAN' },
+        { bg: '#07080B', pri: '#00D8FF', sec: '#3B82F6', peak: '#FFB800', badge: 'DAYLIGHT RACE' },
+        { bg: '#080D29', pri: '#FF1E1E', sec: '#3A66FF', peak: '#FFB020', badge: 'B5.5 INDIGO' },
+        { bg: '#0A0B0E', pri: '#FF2A2A', sec: '#FF9F1C', peak: '#FFE066', badge: 'STUTTGART GT3' },
+        { bg: '#060D0A', pri: '#00F59B', sec: '#10B981', peak: '#FACC15', badge: 'JDM SPEC-R' },
+        { bg: '#0D0806', pri: '#FF5E1A', sec: '#FF9933', peak: '#FFD166', badge: 'M-COMPETITION' },
+        { bg: '#080B0F', pri: '#00E676', sec: '#FF1E1E', peak: '#FFB020', badge: 'WMI/N2O ARMED' },
+        { bg: '#0A0614', pri: '#F72585', sec: '#00F5D4', peak: '#FEE440', badge: 'TOKYO NIGHT' },
+        { bg: '#0D0B04', pri: '#FFD60A', sec: '#FF3B30', peak: '#FFFFFF', badge: 'MODENA GIALLO' },
+        { bg: '#101520', pri: '#F8FAFC', sec: '#FF2A2A', peak: '#FFB020', badge: 'TITANIUM CARBON' }
+      ];
+
+      function hashStr(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function hexToRgba(hex, alpha) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(hex || '#00D8FF');
+        if (!m) return `rgba(0, 216, 255, ${alpha})`;
+        const n = parseInt(m[1], 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+      }
+
+      function extractCustomTitle(promptText) {
+        const stop = new Set([
+          'a', 'an', 'the', 'with', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'at', 'by', 'from',
+          'gauge', 'dial', 'face', 'needle', 'arc', 'ring', 'led', 'leds', 'segmented', 'concentric',
+          'minimal', 'halo', 'chrono', 'digital', 'analog', 'motorsport', 'style', 'deg', 'degree',
+          'degrees', 'sweep', 'dual', 'stage', 'dark', 'matte', 'carbon', 'black', 'white', 'silver',
+          'red', 'crimson', 'blue', 'cobalt', 'indigo', 'cyan', 'aqua', 'teal', 'amber', 'orange',
+          'gold', 'yellow', 'green', 'emerald', 'lime', 'purple', 'violet', 'magenta', 'pink',
+          'neon', 'redline', 'warn', 'warning', 'peak', 'show', 'make', 'create', 'custom', 'psi',
+          'bar', 'kpa', 'rpm', 'mph', 'kph', 'kmh', 'afr', 'degf', 'degc', 'c', 'f', 'volts', 'v'
+        ]);
+        const words = String(promptText || '')
+          .replace(/#[0-9a-fA-F]{6}/g, ' ')
+          .replace(/[^a-zA-Z0-9\s/-]/g, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 2 && !/^-?\d+(\.\d+)?$/.test(w) && !stop.has(w.toLowerCase()));
+        if (!words.length) return 'CUSTOM TELEM';
+        let label = words[0].toUpperCase();
+        for (let i = 1; i < words.length && i < 3; i++) {
+          const candidate = `${label} ${words[i].toUpperCase()}`;
+          if (candidate.length <= 16) label = candidate;
+        }
+        return label.slice(0, 16);
+      }
+
+      // Natural Language -> Structured LVGL Gauge Spec Synthesizer (with Deterministic Variation Cycling)
+      function synthesizeSpecFromPrompt(promptText, variationIdx = 0) {
+        const raw = String(promptText || '');
+        const p = raw.toLowerCase();
+
+        // 1. Base Dial Style Detection
+        let baseStyle = 'concentric';
+        if (p.includes('concentric') || p.includes('dual-stage') || p.includes('dual-arc')) {
+          baseStyle = 'concentric';
+        } else if (p.includes('led') || p.includes('segment') || p.includes('bargraph') || p.includes('f1') || p.includes('tomei')) {
+          baseStyle = 'segmented';
+        } else if (p.includes('minimal') || p.includes('clean') || p.includes('halo')) {
+          baseStyle = 'minimal';
+        } else if (p.includes('needle') || p.includes('analog') || p.includes('vdo') || p.includes('chrono') || p.includes('tach') || p.includes('gt3') || p.includes('e46')) {
+          baseStyle = 'needle';
+        }
+
+        // 2. 25+ Automotive Channel / Metric Detection
+        let ch = 0, title = 'BOOST PSI', unit = 'PSI', minV = 0, maxV = 70, warn = 54, crit = 64, decimals = 1;
+        let matchedMetric = true;
+        if (p.includes('rpm') || p.includes('tach')) {
+          ch = 1; title = 'ENGINE RPM'; unit = 'RPM'; minV = 0; maxV = 9000; warn = 7200; crit = 8200; decimals = 0;
+        } else if (p.includes('egt') || p.includes('exhaust') || p.includes('pyro')) {
+          ch = 1; title = 'PRE-TURBO EGT'; unit = (p.includes('°c') || p.includes('celsius')) ? '°C' : '°F';
+          minV = unit === '°C' ? 100 : 200; maxV = unit === '°C' ? 1000 : 1800;
+          warn = unit === '°C' ? 680 : 1250; crit = unit === '°C' ? 840 : 1550; decimals = 0;
+        } else if (p.includes('oil') && p.includes('temp')) {
+          ch = 2; title = 'OIL TEMP'; unit = '°F'; minV = 100; maxV = 300; warn = 245; crit = 270; decimals = 0;
+        } else if (p.includes('oil')) {
+          ch = 2; title = 'OIL PRESSURE'; unit = 'PSI'; minV = 0; maxV = 100; warn = 78; crit = 90; decimals = 1;
+        } else if (p.includes('coolant') || p.includes('water temp') || p.includes('clt')) {
+          ch = 2; title = 'COOLANT TEMP'; unit = '°F'; minV = 100; maxV = 260; warn = 215; crit = 235; decimals = 0;
+        } else if (p.includes('iat') || p.includes('intake temp')) {
+          ch = 0; title = 'INTAKE TEMP'; unit = '°F'; minV = 40; maxV = 200; warn = 145; crit = 175; decimals = 0;
+        } else if (p.includes('afr')) {
+          ch = 3; title = 'WIDEBAND AFR'; unit = 'AFR'; minV = 10.0; maxV = 18.0; warn = 15.2; crit = 16.5; decimals = 1;
+        } else if (p.includes('lambda') || p.includes('wideband') || p.includes('λ')) {
+          ch = 3; title = 'WIDEBAND λ'; unit = 'λ'; minV = 0.65; maxV = 1.40; warn = 1.10; crit = 1.25; decimals = 2;
+        } else if (p.includes('e85') || p.includes('ethanol') || p.includes('flex')) {
+          ch = 3; title = 'ETHANOL E%'; unit = '%'; minV = 0; maxV = 100; warn = 85; crit = 95; decimals = 0;
+        } else if (p.includes('fuel') && p.includes('press')) {
+          ch = 3; title = 'FUEL PRESS'; unit = 'PSI'; minV = 0; maxV = 100; warn = 82; crit = 92; decimals = 1;
+        } else if (p.includes('wmi') || p.includes('meth') || p.includes('nitrous') || p.includes('n2o') || p.includes('propane')) {
+          ch = 4; title = p.includes('n2o') || p.includes('nitrous') ? 'N2O / WMI ARMED' : 'WMI INJECTION';
+          unit = '%'; minV = 0; maxV = 100; warn = 85; crit = 95; decimals = 0;
+        } else if (p.includes('emp') || p.includes('backpressure')) {
+          ch = 0; title = 'EXHAUST EMP'; unit = 'PSI'; minV = 0; maxV = 100; warn = 76; crit = 88; decimals = 1;
+        } else if (p.includes('trans') || p.includes('gear') || p.includes('diff')) {
+          ch = 5; title = '01E DRIVETRAIN'; unit = 'GEAR'; minV = 1; maxV = 6; warn = 5.5; crit = 6; decimals = 0;
+        } else if (p.includes('mph') || p.includes('speed')) {
+          ch = 5; title = 'VEHICLE SPEED'; unit = p.includes('kph') || p.includes('kmh') ? 'KM/H' : 'MPH';
+          minV = 0; maxV = unit === 'KM/H' ? 300 : 200; warn = maxV * 0.8; crit = maxV * 0.92; decimals = 0;
+        } else if (p.includes('volt') || p.includes('batt')) {
+          ch = 2; title = 'BATTERY VOLTS'; unit = 'V'; minV = 10.0; maxV = 16.0; warn = 15.0; crit = 15.5; decimals = 1;
+        } else if (p.includes('mag') || p.includes('damper')) {
+          ch = 6; title = 'R8 MAG-RIDE'; unit = 'A'; minV = 0; maxV = 2.0; warn = 1.5; crit = 1.85; decimals = 2;
+        } else if (p.includes('g-force') || p.includes('grip') || p.includes('lap')) {
+          ch = 7; title = 'RACE MASTER G'; unit = 'G'; minV = 0; maxV = 1.6; warn = 1.25; crit = 1.45; decimals = 2;
+        } else if (p.includes('bar')) {
+          ch = 0; title = 'BOOST BAR'; unit = 'BAR'; minV = 0; maxV = 3.5; warn = 2.8; crit = 3.2; decimals = 2;
+        } else if (p.includes('kpa') || p.includes('vacuum')) {
+          ch = 0; title = 'MAP KPA'; unit = 'kPa'; minV = 20; maxV = 400; warn = 330; crit = 370; decimals = 0;
+        } else if (p.includes('boost') || p.includes('psi') || p.includes('turbo')) {
+          ch = 0; title = 'BOOST PSI'; unit = 'PSI'; minV = 0; maxV = 70; warn = 54; crit = 64; decimals = 1;
+        } else {
+          matchedMetric = false;
+          ch = 0;
+          title = extractCustomTitle(raw);
+          unit = p.includes('bar') ? 'BAR' : (p.includes('°c') ? '°C' : (p.includes('°f') ? '°F' : (p.includes('%') ? '%' : 'PSI')));
+          minV = 0; maxV = 100; warn = 80; crit = 92; decimals = 1;
+        }
+
+        // If user entered custom topic + psi/bar/% without hitting specific sensor rule, still use custom title
+        if (matchedMetric && (p.includes('spray') || p.includes('intercooler') || p.includes('brake') || p.includes('clutch'))) {
+          title = extractCustomTitle(raw);
+        }
+
+        // Parse explicit numeric range like "0 to 9000", "0-120", or "up to 45"
+        const rangeMatch = p.match(/(-?\d+(?:\.\d+)?)\s*(?:to|\.\.|-)\s*(\d+(?:\.\d+)?)/);
+        if (rangeMatch) {
+          const parsedMin = Number(rangeMatch[1]);
+          const parsedMax = Number(rangeMatch[2]);
+          if (Number.isFinite(parsedMin) && Number.isFinite(parsedMax) && parsedMax > parsedMin) {
+            minV = parsedMin;
+            maxV = parsedMax;
+            warn = minV + (maxV - minV) * 0.80;
+            crit = minV + (maxV - minV) * 0.91;
+            decimals = (maxV - minV) <= 10 ? 2 : ((maxV - minV) <= 100 ? 1 : 0);
+          }
+        }
+
+        // 3. Curated OEM / Color Motorsport Theme Resolution (All Dark Anodized Surfaces!)
+        let bg = '#07080B', pri = '#00D8FF', sec = '#3B82F6', peak = '#FFB800', sweep = 270, ticks = 8, badge = 'DAYLIGHT RACE';
+        let matchedPalette = true;
+
+        if ((p.includes('amber') && p.includes('cyan')) || p.includes('911')) {
+          bg = '#080B10'; pri = '#00D8FF'; sec = '#FF9F1C'; peak = '#FFB020'; sweep = 270; ticks = 8; badge = '911 AMBER+CYAN';
+        } else if (p.includes('daylight') || p.includes('ascend')) {
+          bg = '#07080B'; pri = '#00D8FF'; sec = '#3B82F6'; peak = '#FFB800'; sweep = 270; ticks = 8; badge = 'DAYLIGHT RACE';
+        } else if (p.includes('indigo') || p.includes('vw') || p.includes('b5') || p.includes('wolfsburg')) {
+          bg = '#080D29'; pri = '#FF1E1E'; sec = '#3A66FF'; peak = '#FFB020'; sweep = 270; ticks = 8; badge = 'B5.5 INDIGO';
+        } else if (p.includes('gt3') || p.includes('992') || p.includes('porsche') || p.includes('993') || p.includes('vdo')) {
+          bg = '#0A0B0E'; pri = p.includes('crimson') ? '#FF1E1E' : '#FF9F1C'; sec = p.includes('amber') ? '#00D8FF' : '#FF3B30';
+          peak = '#FFE066'; sweep = 280; ticks = 9; badge = 'STUTTGART GT3';
+        } else if (p.includes('jdm') || p.includes('tomei') || p.includes('gt-r') || p.includes('defi') || p.includes('supra')) {
+          bg = '#060D0A'; pri = '#00F59B'; sec = '#10B981'; peak = '#FACC15'; sweep = 270; ticks = 9; badge = 'JDM SPEC-R';
+        } else if (p.includes('bmw') || p.includes('e46') || p.includes('m3')) {
+          bg = '#0D0806'; pri = '#FF5E1A'; sec = '#FF9933'; peak = '#FFD166'; sweep = 260; ticks = 8; badge = 'M-COMPETITION';
+        } else if (p.includes('n2o') || p.includes('nitrous') || p.includes('pro-mod') || p.includes('wmi')) {
+          bg = '#080B0F'; pri = '#00E676'; sec = '#FF1E1E'; peak = '#FFB020'; sweep = 270; ticks = 8; badge = 'WMI/N2O ARMED';
+        } else if (p.includes('audi') || p.includes('quattro') || p.includes('amg')) {
+          bg = '#090B10'; pri = '#FF2A3C'; sec = '#38BDF8'; peak = '#FFB020'; sweep = 270; ticks = 8; badge = 'RS TELEMETRY';
+        } else if (p.includes('ferrari') || p.includes('giallo') || p.includes('modena')) {
+          bg = '#0D0B04'; pri = '#FFD60A'; sec = '#FF3B30'; peak = '#FFFFFF'; sweep = 280; ticks = 9; badge = 'MODENA GIALLO';
+        } else if (p.includes('mclaren') || p.includes('papaya')) {
+          bg = '#0C0805'; pri = '#FF7A00'; sec = '#00D8FF'; peak = '#FFE066'; sweep = 270; ticks = 8; badge = 'PAPAYA WORKS';
+        } else if (p.includes('cyber') || p.includes('magenta') || p.includes('neon') || p.includes('tokyo')) {
+          bg = '#0A0614'; pri = '#F72585'; sec = '#00F5D4'; peak = '#FEE440'; sweep = 290; ticks = 10; badge = 'TOKYO NIGHT';
+        } else if (p.includes('white') || p.includes('silver') || p.includes('titanium') || p.includes('panda')) {
+          bg = '#101520'; pri = '#F8FAFC'; sec = '#FF2A2A'; peak = '#FFB020'; sweep = 270; ticks = 9; badge = 'TITANIUM CARBON';
+        } else {
+          matchedPalette = false;
+        }
+
+        // Individual color keyword modifiers (so arbitrary prompts shift palette precisely!)
+        const colorTokens = [];
+        if (p.includes('cyan') || p.includes('ice') || p.includes('aqua')) colorTokens.push('#00D8FF');
+        if (p.includes('emerald') || p.includes('green') || p.includes('lime')) colorTokens.push('#00E676');
+        if (p.includes('amber')) colorTokens.push('#FF9F1C');
+        if (p.includes('gold') || p.includes('yellow')) colorTokens.push('#FFD60A');
+        if (p.includes('orange') || p.includes('papaya')) colorTokens.push('#FF5E1A');
+        if (p.includes('crimson') || p.includes('red')) colorTokens.push('#FF1E1E');
+        if (p.includes('cobalt') || p.includes('blue')) colorTokens.push('#3A66FF');
+        if (p.includes('violet') || p.includes('purple')) colorTokens.push('#A855F7');
+        if (p.includes('teal')) colorTokens.push('#14B8A6');
+        if (p.includes('pink') || p.includes('magenta')) colorTokens.push('#F72585');
+
+        if (!matchedPalette) {
+          if (colorTokens.length > 0) {
+            bg = '#07090E';
+            pri = colorTokens[0];
+            sec = colorTokens[1] || '#FFB020';
+            peak = '#FFE066';
+            badge = 'AI CUSTOM';
+          } else {
+            const pick = CURATED_PALETTES[hashStr(raw) % CURATED_PALETTES.length];
+            bg = pick.bg; pri = pick.pri; sec = pick.sec; peak = pick.peak; badge = pick.badge;
+          }
+        } else if (colorTokens.length >= 2 && !p.includes('911') && !p.includes('daylight')) {
+          pri = colorTokens[0];
+          sec = colorTokens[1];
+        }
+
+        if (p.includes('red needle')) sec = '#FF1E1E';
+
+        const hexMatches = raw.match(/#[0-9a-fA-F]{6}/g);
+        if (hexMatches && hexMatches.length >= 1) pri = hexMatches[0].toUpperCase();
+        if (hexMatches && hexMatches.length >= 2) sec = hexMatches[1].toUpperCase();
+
+        const degMatch = p.match(/(1[89]\d|2\d\d|3[0-2]\d)\s*(?:deg|°)/);
+        if (degMatch) sweep = Math.max(180, Math.min(320, Number(degMatch[1])));
+
+        // 4. Deterministic Variation Transform when user clicks Generate again on same prompt
+        const styles = ['concentric', 'needle', 'segmented', 'minimal'];
+        const baseIdx = styles.indexOf(baseStyle);
+        const finalStyle = styles[(baseIdx + variationIdx) % styles.length];
+        if (variationIdx > 0) {
+          const sweeps = [sweep, 280, 240, 290];
+          sweep = sweeps[variationIdx % sweeps.length];
+          ticks = [7, 8, 9, 10][(ticks + variationIdx) % 4];
+          const altPalette = CURATED_PALETTES[(CURATED_PALETTES.findIndex((c) => c.badge === badge) + variationIdx + CURATED_PALETTES.length) % CURATED_PALETTES.length];
+          if (variationIdx % 2 === 1) {
+            const swap = pri;
+            pri = sec;
+            sec = swap;
+          } else {
+            pri = altPalette.pri;
+            sec = altPalette.sec;
+            bg = altPalette.bg;
+          }
+          badge = `${badge} • V${variationIdx + 1}`;
+        }
+
+        // Enforce dark anodized face background for AI synthesis
+        if (hexLuminance(bg) > 0.25) bg = '#0C1018';
+
+        return {
+          pod_slot: draftAISpec.pod_slot || 0,
+          style_badge: badge,
+          dial_style: finalStyle,
+          channel_id: ch,
+          title,
+          unit,
+          min_val: minV,
+          max_val: maxV,
+          decimals,
+          dial_bg: bg,
+          primary_arc: pri,
+          secondary_arc: sec,
+          peak_hex: peak,
+          redline_hex: '#FF1E1E',
+          sweep_deg: sweep,
+          major_ticks: ticks,
+          warn_at: Number(warn.toFixed(2)),
+          strobe_at: Number(crit.toFixed(2)),
+          can_profile: draftAISpec.can_profile || 'NATIVE_1M'
+        };
+      }
+
+      // Purpose-Built 8-Tile Motorsport Cockpit Renderer for #tabCockpit (DAY RACE & B5.5 INDIGO)
+      const cockpitGTrail = [];
+      function drawCockpitBox(c, x, y, w, h, r, fill, stroke, lw = 1) {
+        c.fillStyle = fill;
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+        c.fill();
+        if (stroke) {
+          c.strokeStyle = stroke;
+          c.lineWidth = lw;
+          c.stroke();
+        }
+      }
+
+      function formatTickNum(val, minV, maxV) {
+        const span = Math.abs(maxV - minV);
+        if (Math.abs(maxV) >= 1000) {
+          if (Math.abs(val) < 0.01) return '0';
+          return `${Number((val / 1000).toFixed(span >= 5000 ? 0 : 1))}k`;
+        }
+        if (span <= 6) return val.toFixed(1);
+        return String(Math.round(val));
+      }
+
+      function paintCockpitPurposeTile(c, size, faceIdx, isNight, loadVal, peakVal, strobeOn, ts, textLoad = loadVal) {
+        const pal = isNight ? {
+          bg: '#080D29', bgCenter: '#0E1A4D', bezel: '#1D327A', card: '#0C153E', border: '#25429E',
+          track: '#121F54', pri: '#FF1E1E', sec: '#3A66FF', tickMaj: '#5980FF', tickMin: '#233B8F',
+          peak: '#FFB020', ok: '#00E676', warn: '#FFAB00', crit: '#FF1E1E', text: '#F0F4FF', sub: '#9BB4FF', muted: '#FF5C5C'
+        } : {
+          bg: '#07080B', bgCenter: '#121722', bezel: '#1B2230', card: '#10141E', border: '#252F42',
+          track: '#181F2C', pri: '#00D8FF', sec: '#3B82F6', tickMaj: '#B8C4D9', tickMin: '#364156',
+          peak: '#FFB800', ok: '#00E676', warn: '#FFB300', crit: '#FF1E1E', text: '#F8FAFC', sub: '#CBD5E1', muted: '#7A8BA6'
+        };
+        const DISP = '"Avenir Next Condensed", "DIN Alternate", sans-serif';
+        const MONO = '"SF Mono", Menlo, monospace';
+        const s = size / 360;
+        const v = Math.max(0.05, Math.min(0.98, loadVal));
+        const vt = Math.max(0.05, Math.min(0.98, textLoad));
+        const pk = Math.max(v, peakVal);
+
+        c.save();
+        c.clearRect(0, 0, size, size);
+        c.scale(s, s);
+
+        const bgG = c.createRadialGradient(180, 145, 22, 180, 180, 178);
+        bgG.addColorStop(0, pal.bgCenter);
+        bgG.addColorStop(0.58, pal.bg);
+        bgG.addColorStop(1, '#040508');
+        c.fillStyle = bgG;
+        c.beginPath();
+        c.arc(180, 180, 178, 0, Math.PI * 2);
+        c.fill();
+
+        c.strokeStyle = pal.bezel;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(180, 180, 175, 0, Math.PI * 2);
+        c.stroke();
+
+        for (let i = 0; i < 8; i++) {
+          const dx = 180 + (i - 3.5) * 9;
+          const dy = 24 + Math.abs(i - 3.5) * 0.6;
+          c.fillStyle = i === faceIdx ? pal.pri : 'rgba(148,163,184,0.28)';
+          c.beginPath();
+          c.arc(dx, dy, i === faceIdx ? 2.5 : 1.6, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        c.textAlign = 'center';
+        c.textBaseline = 'alphabetic';
+
+        if (faceIdx <= 3) {
+          const startR = (135 * Math.PI) / 180;
+          const sweepR = (270 * Math.PI) / 180;
+          let outerF = v, outerCol = pal.pri, innerF = null, innerCol = pal.sec, pkF = pk, majN = 7, scaleMin = 0, scaleMax = 70, warnS = 48, critS = 58, lowCrit = null, tickLbls = null;
+          let title = 'COMPOUND BOOST', pkTxt = `PK ${(pk * 68.5).toFixed(1)}`, bigTxt = (vt * 68.5).toFixed(1),
+              unitTxt = 'PSI MANIFOLD', leftCard = `LP ${(vt * 39.2).toFixed(1)} P`, rightCard = `MAP ${Math.round(101 + vt * 470)}k`,
+              botTxt = `68.5kPa • IAT ${Math.round(78 + vt * 36)}°F`;
+
+          if (faceIdx === 1) {
+            const hp = Math.round(340 + vt * 1260), lp = Math.round(285 + vt * 1075), pkE = Math.round(340 + pk * 1260);
+            outerF = (340 + v * 1260 - 200) / 1600; innerF = (285 + v * 1075 - 200) / 1600; pkF = (pkE - 200) / 1600;
+            outerCol = hp >= 1500 ? pal.crit : (hp >= 1250 ? pal.warn : (isNight ? pal.pri : pal.ok));
+            majN = 8; scaleMin = 200; scaleMax = 1800; warnS = 1250; critS = 1500;
+            tickLbls = ['200', '400', '600', '800', '1.0k', '1.2k', '1.4k', '1.6k', '1.8k'];
+            title = 'PRE-TURBO EGT (°F)'; pkTxt = `PK ${pkE}°F`; bigTxt = String(hp);
+            unitTxt = 'HP TURBINE °F'; leftCard = `LP ${lp}°F`; rightCard = `Δ +${hp - lp}°F`;
+            botTxt = `${Math.round(950 + vt * 3950)} RPM • WOT`;
+          } else if (faceIdx === 2) {
+            const oilP = 18 + vt * 68, pkO = 18 + pk * 68;
+            outerF = (18 + v * 68) / 100; pkF = pkO / 100; outerCol = oilP < 18 ? pal.crit : pal.pri;
+            majN = 5; scaleMin = 0; scaleMax = 100; warnS = null; critS = null; lowCrit = 15;
+            title = 'OIL PRESSURE (PSI)'; pkTxt = `PK ${pkO.toFixed(1)}`; bigTxt = oilP.toFixed(1);
+            unitTxt = 'PSI GALLERY'; leftCard = `OIL ${Math.round(184 + vt * 48)}°F`; rightCard = `CLT ${Math.round(188 + vt * 16)}°F`;
+            botTxt = `ALT ${(13.8 + vt * 0.4).toFixed(1)} V • OK`;
+          } else if (faceIdx === 3) {
+            const lamLive = 1.28 - v * 0.54;
+            const lam = 1.28 - vt * 0.54, afr = (lam * 14.7).toFixed(1);
+            outerF = Math.max(0.05, (lamLive - 0.65) / 0.95); pkF = null;
+            outerCol = lam <= 0.85 ? (isNight ? pal.pri : pal.ok) : (lam <= 1.02 ? pal.warn : pal.pri);
+            majN = 5; scaleMin = 0.65; scaleMax = 1.60; warnS = null; critS = null; lowCrit = 0.80;
+            tickLbls = ['0.65', '0.84', '1.03', '1.22', '1.41', '1.60'];
+            title = 'WIDEBAND λ / AFR'; pkTxt = `${lam <= 0.85 ? 'WOT RICH' : (lam <= 1.02 ? 'POWER' : 'CRUISE')} • ${afr}`;
+            bigTxt = lam.toFixed(2); unitTxt = 'λ EQ RATIO';
+            leftCard = `RAIL ${(4.2 + vt * 21.8).toFixed(1)}k`; rightCard = `LFT ${(7.2 + vt * 2.1).toFixed(1)}P`;
+            botTxt = `FUEL ${Math.round(78 + vt * 18)}°F • AFR ${afr}`;
+          } else {
+            outerF = (v * 68.5) / 70;
+            innerF = (v * 39.2) / 45;
+          }
+
+          c.lineCap = 'round';
+          c.strokeStyle = pal.track; c.lineWidth = 12;
+          c.beginPath(); c.arc(180, 180, 138, startR, startR + sweepR); c.stroke();
+          c.strokeStyle = outerCol;
+          c.beginPath(); c.arc(180, 180, 138, startR, startR + sweepR * Math.max(0.02, Math.min(0.99, outerF))); c.stroke();
+
+          if (innerF !== null) {
+            c.strokeStyle = pal.track; c.lineWidth = 6;
+            c.beginPath(); c.arc(180, 180, 120, startR, startR + sweepR); c.stroke();
+            c.strokeStyle = innerCol;
+            c.beginPath(); c.arc(180, 180, 120, startR, startR + sweepR * Math.max(0.02, Math.min(0.99, innerF))); c.stroke();
+          }
+
+          const totalTicks = majN * 4;
+          c.textBaseline = 'middle';
+          for (let i = 0; i <= totalTicks; i++) {
+            const frac = i / totalTicks, a = startR + sweepR * frac, maj = i % 4 === 0;
+            const valAt = scaleMin + frac * (scaleMax - scaleMin);
+            const inCrit = (critS !== null && valAt >= critS) || (lowCrit !== null && valAt <= lowCrit);
+            const inWarn = warnS !== null && valAt >= warnS && !inCrit;
+            const swept = frac <= outerF + 0.015;
+            c.strokeStyle = inCrit ? pal.crit : (inWarn && maj ? pal.warn : (maj ? pal.tickMaj : pal.tickMin));
+            c.lineWidth = maj ? 2 : 1;
+            c.beginPath();
+            c.moveTo(180 + Math.cos(a) * (maj ? 165 : 169), 180 + Math.sin(a) * (maj ? 165 : 169));
+            c.lineTo(180 + Math.cos(a) * 173.5, 180 + Math.sin(a) * 173.5);
+            c.stroke();
+
+            if (maj && size >= 280) {
+              const mIdx = Math.round(i / 4);
+              const lbl = tickLbls ? tickLbls[mIdx] : formatTickNum(valAt, scaleMin, scaleMax);
+              c.fillStyle = inCrit ? pal.crit : (inWarn ? pal.warn : (swept ? pal.text : pal.muted));
+              c.font = `700 10px ${DISP}`;
+              c.fillText(lbl, 180 + Math.cos(a) * 154, 180 + Math.sin(a) * 154);
+            }
+          }
+          c.textBaseline = 'alphabetic';
+
+          if (pkF !== null) {
+            const pkA = startR + sweepR * Math.min(0.98, Math.max(0.03, pkF));
+            c.strokeStyle = pal.peak; c.lineWidth = 3.5;
+            c.beginPath();
+            c.moveTo(180 + Math.cos(pkA) * 129, 180 + Math.sin(pkA) * 129);
+            c.lineTo(180 + Math.cos(pkA) * 146, 180 + Math.sin(pkA) * 146);
+            c.stroke();
+          }
+
+          c.fillStyle = pal.muted; c.font = `700 12px ${DISP}`; c.fillText(title, 180, 86);
+          drawCockpitBox(c, 120, 93, 120, 20, 10, 'rgba(255,176,32,0.14)', 'rgba(255,176,32,0.48)', 1);
+          c.fillStyle = pal.peak; c.font = `700 10px ${MONO}`; c.fillText(pkTxt, 180, 107);
+
+          c.fillStyle = outerCol === pal.crit ? pal.crit : pal.text;
+          c.font = `800 56px ${DISP}`; c.fillText(bigTxt, 180, 166);
+          c.fillStyle = pal.sub; c.font = `700 11px ${MONO}`; c.fillText(unitTxt, 180, 182);
+
+          if (size >= 280) {
+            drawCockpitBox(c, 82, 192, 94, 24, 7, pal.card, pal.border, 1);
+            drawCockpitBox(c, 184, 192, 94, 24, 7, pal.card, pal.border, 1);
+            c.font = `700 10.5px ${MONO}`;
+            c.fillStyle = pal.sec; c.fillText(leftCard, 129, 208);
+            c.fillStyle = pal.pri; c.fillText(rightCard, 231, 208);
+            drawCockpitBox(c, 90, 224, 180, 24, 12, pal.card, pal.border, 1);
+            c.fillStyle = pal.sub; c.font = `700 10.5px ${MONO}`; c.fillText(botTxt, 180, 240);
+          } else {
+            drawCockpitBox(c, 92, 214, 176, 26, 13, pal.card, pal.border, 1);
+            c.fillStyle = pal.sub; c.font = `700 11px ${MONO}`; c.fillText(botTxt, 180, 231);
+          }
+        } else if (faceIdx === 4) {
+          // TILE 05: TRI-INJECTABLES BARS (with 9Hz damped numbers + bar endpoint scales)
+          const wmiPct = Math.round(vt * 96), wmiCc = Math.round(vt * 1475), propPsi = Math.round(115 + vt * 92), n2oPsi = Math.round(910 + vt * 85), armed = v > 0.52;
+          c.fillStyle = pal.muted; c.font = `700 13px ${DISP}`; c.fillText('TRI-INJECTABLES', 180, 62);
+          [
+            { y: 82, tag: 'WMI METH', minS: '0', maxS: '1500cc', val: `${wmiPct}% ${wmiCc}cc`, f: (v * 1475) / 1500, col: pal.pri },
+            { y: 136, tag: 'PROPANE', minS: '0', maxS: '250 PSI', val: `${propPsi} PSI`, f: (115 + v * 92) / 250, col: pal.warn },
+            { y: 190, tag: 'NITROUS', minS: '0', maxS: '1200 PSI', val: `${n2oPsi} PSI`, f: (910 + v * 85) / 1200, col: armed ? pal.crit : pal.sec }
+          ].forEach((b) => {
+            drawCockpitBox(c, 54, b.y, 252, 44, 10, pal.card, pal.border, 1);
+            c.textAlign = 'left'; c.fillStyle = pal.sub; c.font = `700 10px ${MONO}`; c.fillText(`${b.tag} (${b.minS}-${b.maxS})`, 66, b.y + 16);
+            c.textAlign = 'right'; c.fillStyle = pal.text; c.font = `800 11.5px ${MONO}`; c.fillText(b.val, 294, b.y + 16);
+            drawCockpitBox(c, 66, b.y + 24, 228, 11, 5.5, pal.track, null, 0);
+            drawCockpitBox(c, 66, b.y + 24, Math.max(10, Math.min(228, 228 * b.f)), 11, 5.5, b.col, null, 0);
+          });
+          c.textAlign = 'center';
+          drawCockpitBox(c, 84, 252, 192, 26, 13, armed ? 'rgba(255,30,30,0.22)' : pal.card, armed ? pal.crit : pal.border, 1);
+          c.fillStyle = armed ? '#FFFFFF' : pal.ok; c.font = `700 11px ${MONO}`;
+          c.fillText(armed ? '● N2O ARMED' : 'STANDBY • 92% WMI', 180, 269);
+        } else if (faceIdx === 5) {
+          // TILE 06: 01E DRIVETRAIN
+          const gear = Math.max(1, Math.min(6, Math.ceil(v * 6))), mph = Math.round(22 + vt * 114),
+                transF = Math.round(158 + vt * 46), diffF = Math.round(146 + vt * 42), slipPct = Math.round(2 + vt * 14);
+          c.lineCap = 'round';
+          c.strokeStyle = pal.track; c.lineWidth = 10;
+          c.beginPath(); c.arc(180, 180, 150, (142 * Math.PI) / 180, (218 * Math.PI) / 180); c.stroke();
+          c.beginPath(); c.arc(180, 180, 150, (-38 * Math.PI) / 180, (38 * Math.PI) / 180); c.stroke();
+          c.strokeStyle = pal.pri;
+          c.beginPath(); c.arc(180, 180, 150, ((218 - 76 * Math.min(0.95, (158 + v * 46 - 100) / 160)) * Math.PI) / 180, (218 * Math.PI) / 180); c.stroke();
+          c.strokeStyle = pal.sec;
+          c.beginPath(); c.arc(180, 180, 150, ((38 - 76 * Math.min(0.95, (146 + v * 42 - 100) / 160)) * Math.PI) / 180, (38 * Math.PI) / 180); c.stroke();
+
+          c.fillStyle = pal.muted; c.font = `700 12px ${DISP}`; c.fillText('01E DRIVETRAIN', 180, 62);
+          c.fillStyle = pal.text; c.font = `800 26px ${DISP}`; c.fillText(`${mph} MPH`, 180, 94);
+          drawCockpitBox(c, 138, 110, 84, 92, 16, pal.card, pal.pri, 2);
+          c.fillStyle = pal.text; c.font = `800 62px ${DISP}`; c.fillText(String(gear), 180, 176);
+          c.fillStyle = pal.sub; c.font = `700 9.5px ${MONO}`; c.fillText('GEAR', 180, 193);
+          c.fillStyle = pal.sub; c.font = `700 12px ${DISP}`;
+          c.fillText(`${transF}°F`, 86, 168); c.fillText(`${diffF}°F`, 274, 168);
+          drawCockpitBox(c, 88, 220, 184, 11, 5.5, pal.track, pal.border, 1);
+          drawCockpitBox(c, 88, 220, Math.max(12, ((2 + v * 14) / 20) * 184), 11, 5.5, slipPct >= 12 ? pal.warn : pal.ok, null, 0);
+          c.fillStyle = pal.sub; c.font = `700 11px ${MONO}`; c.fillText(`SLIP ${slipPct}% (0–20%)`, 180, 254);
+        } else if (faceIdx === 6) {
+          // TILE 07: R8 ACTIVE MAG-RIDE 4-CORNER (slow natural 2.0 VW canyon sway)
+          const sway = Math.sin(ts * 0.00075);
+          c.fillStyle = pal.muted; c.font = `700 12.5px ${DISP}`; c.fillText('R8 ACTIVE MAG-RIDE (0–2A / ±25mm)', 180, 56);
+          const cy = 156;
+          drawCockpitBox(c, 150, cy - 64, 60, 128, 16, pal.card, pal.sec, 1.8);
+          drawCockpitBox(c, 158, cy - 32, 44, 82, 8, pal.bg, pal.tickMaj, 1);
+          [[-42, -49], [34, -49], [-42, 27], [34, 27]].forEach(([dx, dy]) => {
+            drawCockpitBox(c, 180 + dx, cy + dy, 8, 22, 2.5, pal.track, pal.sub, 1);
+          });
+          [
+            { bx: 102, by: 82, lx: 64, s: -1, a: 0.6 + v * 0.95 + sway * 0.2, mm: Math.round(-6 + vt * 12 + sway * 9) },
+            { bx: 230, by: 82, lx: 296, s: 1, a: 0.6 + v * 0.95 - sway * 0.2, mm: Math.round(-6 + vt * 12 - sway * 9) },
+            { bx: 102, by: 162, lx: 64, s: -1, a: 0.7 + v * 1.0 - sway * 0.18, mm: Math.round(-16 * vt + sway * 7) },
+            { bx: 230, by: 162, lx: 296, s: 1, a: 0.7 + v * 1.0 + sway * 0.18, mm: Math.round(-16 * vt - sway * 7) }
+          ].forEach((cn) => {
+            const rhX = cn.s < 0 ? cn.bx : cn.bx + 15, maX = cn.s < 0 ? cn.bx + 15 : cn.bx;
+            drawCockpitBox(c, rhX, cn.by, 10, 56, 3, pal.track, pal.border, 1);
+            drawCockpitBox(c, maX, cn.by, 10, 56, 3, pal.track, pal.border, 1);
+            const dy = Math.round((Math.max(-25, Math.min(25, cn.mm)) / 25) * 24);
+            drawCockpitBox(c, rhX + 1.5, dy >= 0 ? cn.by + 28 - dy : cn.by + 28, 7, Math.max(3, Math.abs(dy)), 2, pal.sec, null, 0);
+            const mp = Math.round(Math.min(1, cn.a / 2.0) * 52);
+            drawCockpitBox(c, maX + 1.5, cn.by + 54 - mp, 7, Math.max(3, mp), 2, cn.a >= 1.5 ? pal.crit : pal.pri, null, 0);
+            c.textAlign = cn.s < 0 ? 'left' : 'right';
+            c.fillStyle = pal.text; c.font = `800 11.5px ${MONO}`; c.fillText(`${cn.a.toFixed(1)}A`, cn.lx, cn.by + 24);
+            c.fillStyle = cn.mm >= 0 ? pal.ok : pal.warn; c.font = `700 10px ${MONO}`; c.fillText(`${cn.mm >= 0 ? '+' : ''}${cn.mm}mm`, cn.lx, cn.by + 40);
+          });
+          c.textAlign = 'center';
+          drawCockpitBox(c, 96, 244, 168, 26, 13, pal.card, pal.warn, 1);
+          c.fillStyle = pal.warn; c.font = `700 11px ${MONO}`; c.fillText('MODE: ATTACK', 180, 261);
+        } else {
+          // TILE 08: RACE MASTER G-CIRCLE (slow calm cornering sweep + G ring scale markers)
+          const ang = ts * 0.00055, gMag = 0.25 + v * 1.15, lat = Math.cos(ang) * gMag, lon = Math.sin(ang * 1.35) * gMag * 0.85;
+          if (size >= 280) {
+            cockpitGTrail.push({ x: lat, y: -lon });
+            if (cockpitGTrail.length > 14) cockpitGTrail.shift();
+          }
+          c.fillStyle = pal.muted; c.font = `700 11.5px ${DISP}`; c.fillText('RACE MASTER • GRIP & Δ', 180, 54);
+          drawCockpitBox(c, 118, 64, 124, 24, 12, 'rgba(0,230,118,0.16)', pal.ok, 1.5);
+          c.fillStyle = pal.ok; c.font = `800 13px ${MONO}`; c.fillText(`${(-0.12 - vt * 0.94).toFixed(2)}s`, 180, 80.5);
+          [0.33, 0.66, 1.0].forEach((rf, ri) => {
+            c.strokeStyle = rf === 1.0 ? pal.bezel : 'rgba(148,163,184,0.2)';
+            c.beginPath(); c.arc(180, 162, 56 * rf, 0, Math.PI * 2); c.stroke();
+            if (size >= 280) {
+              c.fillStyle = pal.muted; c.font = `700 7.5px ${MONO}`;
+              c.fillText(`${((ri + 1) * 0.5).toFixed(1)}G`, 180, 162 - 56 * rf - 2);
+            }
+          });
+          c.strokeStyle = 'rgba(148,163,184,0.22)';
+          c.beginPath(); c.moveTo(124, 162); c.lineTo(236, 162); c.moveTo(180, 106); c.lineTo(180, 218); c.stroke();
+          cockpitGTrail.forEach((pt, ti) => {
+            c.fillStyle = isNight ? `rgba(255,30,30,${((ti + 1) / cockpitGTrail.length * 0.45).toFixed(2)})` : `rgba(0,216,255,${((ti + 1) / cockpitGTrail.length * 0.45).toFixed(2)})`;
+            c.beginPath(); c.arc(180 + (pt.x / 1.5) * 56, 162 + (pt.y / 1.5) * 56, 2 + ((ti + 1) / cockpitGTrail.length) * 3, 0, Math.PI * 2); c.fill();
+          });
+          c.fillStyle = pal.pri; c.strokeStyle = '#fff'; c.lineWidth = 1.8;
+          c.beginPath(); c.arc(180 + (lat / 1.5) * 56, 162 - (lon / 1.5) * 56, 6, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = pal.text; c.font = `800 13px ${MONO}`;
+          c.fillText(`${lat >= 0 ? '+' : ''}${lat.toFixed(2)}G`, 80, 166);
+          c.fillText(`${lon >= 0 ? '+' : ''}${lon.toFixed(2)}G`, 280, 166);
+          drawCockpitBox(c, 96, 244, 168, 26, 13, pal.card, pal.pri, 1);
+          c.fillStyle = pal.text; c.font = `700 11px ${MONO}`; c.fillText('MARK LOG', 180, 261);
+        }
+
+        if (strobeOn) {
+          c.strokeStyle = '#FF1E1E'; c.lineWidth = 14;
+          c.beginPath(); c.arc(180, 180, 171, 0, Math.PI * 2); c.stroke();
+          drawCockpitBox(c, 104, 42, 152, 26, 13, '#FF1E1E', null, 0);
+          c.fillStyle = '#FFFFFF'; c.font = `800 12px ${MONO}`; c.fillText('! HIGH EGT 1585F !', 180, 59);
+        }
+        c.restore();
+      }
+
+      // Production ASCEND Motorsport Circular Dial Painter (360x360 virtual space)
+      // Matches docs/assets/cockpit-daylight-12pod.png, ios-ai-gauge-app.png & ui_gauges.cpp
+      function paintCircularDial(ctx, size, roleIdx, themeType, customSpec, loadVal, peakVal, strobeOn, ts = performance.now(), textLoad = loadVal) {
+        if (themeType === 'day' || themeType === 'indigo') {
+          paintCockpitPurposeTile(ctx, size, roleIdx, themeType === 'indigo', loadVal, peakVal, strobeOn, ts, textLoad);
+          return;
+        }
+        const s = size / 360;
+        ctx.save();
+        ctx.clearRect(0, 0, size, size);
+        ctx.scale(s, s);
+
+        const isAi = themeType === 'ai' && customSpec;
+        const activeChannel = isAi ? customSpec.channel_id : roleIdx;
+        const role = ROLES[activeChannel] || ROLES[0];
+        const spec = isAi ? customSpec : {
+          dial_style: 'concentric',
+          title: role.title,
+          unit: role.unit,
+          min_val: role.min,
+          max_val: role.max,
+          decimals: role.decimals,
+          warn_at: role.warn,
+          strobe_at: role.crit,
+          dial_bg: themeType === 'indigo' ? '#080D29' : '#07080B',
+          primary_arc: themeType === 'indigo' ? '#FF1E1E' : '#00D8FF',
+          secondary_arc: themeType === 'indigo' ? '#3A66FF' : '#3B82F6',
+          peak_hex: '#FFB800',
+          redline_hex: '#FF1E1E',
+          sweep_deg: 270,
+          major_ticks: 8,
+          style_badge: themeType === 'indigo' ? 'B5.5 INDIGO' : 'DAY RACE'
+        };
+
+        let pri = spec.primary_arc;
+        if (!isAi && roleIdx === 1) {
+          const egt = 340 + loadVal * 1260;
+          pri = egt >= 1500 ? '#FF1E1E' : (egt >= 1250 ? '#FFB020' : '#00E676');
+        }
+
+        const isLightManualOverride = hexLuminance(spec.dial_bg) > 0.55;
+        const isIndigo = themeType === 'indigo' || spec.dial_bg === '#080D29';
+        const fgMain = isLightManualOverride ? '#0F172A' : '#F8FAFC';
+        const fgSub = isLightManualOverride ? 'rgba(15,23,42,0.78)' : '#CBD5E1';
+        const fgMuted = isLightManualOverride ? 'rgba(15,23,42,0.58)' : '#8FA1BC';
+        const bezelRingCol = isIndigo ? '#1D327A' : (isLightManualOverride ? 'rgba(15,23,42,0.28)' : '#1B2230');
+        const trackCol = isLightManualOverride ? 'rgba(15,23,42,0.12)' : (isIndigo ? '#121F54' : '#181F2C');
+        const cardBg = isLightManualOverride ? 'rgba(15,23,42,0.08)' : (isIndigo ? '#0C153E' : '#10141E');
+        const cardBorder = isLightManualOverride ? 'rgba(15,23,42,0.22)' : (isIndigo ? '#25429E' : '#252F42');
+        const tickMajorCol = isLightManualOverride ? 'rgba(15,23,42,0.85)' : (isIndigo ? '#5980FF' : '#B8C4D9');
+        const tickMinorCol = isLightManualOverride ? 'rgba(15,23,42,0.28)' : (isIndigo ? '#233B8F' : '#364156');
+
+        const sweepDeg = spec.sweep_deg || 270;
+        const majorCount = Math.max(4, Math.min(12, spec.major_ticks || 8));
+        const startRad = ((90 + (360 - sweepDeg) / 2) * Math.PI) / 180;
+        const sweepRad = (sweepDeg * Math.PI) / 180;
+        const clampedLoad = Math.max(0.02, Math.min(0.99, loadVal));
+        const clampedTextLoad = Math.max(0.02, Math.min(0.99, textLoad));
+
+        // 1. Multi-layer Radial Dial Vignette (matte-carbon / anodized depth)
+        const bgGrad = ctx.createRadialGradient(180, 148, 22, 180, 180, 178);
+        if (isLightManualOverride) {
+          bgGrad.addColorStop(0, spec.dial_bg);
+          bgGrad.addColorStop(1, '#CBD5E1');
+        } else {
+          bgGrad.addColorStop(0, isIndigo ? '#0D1746' : '#121722');
+          bgGrad.addColorStop(0.58, spec.dial_bg);
+          bgGrad.addColorStop(1, '#040508');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.beginPath();
+        ctx.arc(180, 180, 178, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Machined Outer Step Ring (R=175) & Subtle Inner Chapter Hairline (R=146)
+        ctx.strokeStyle = bezelRingCol;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(180, 180, 175, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = isIndigo ? 'rgba(89,128,255,0.22)' : 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(180, 180, 146, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const liveVal = role.rawVal(clampedTextLoad, spec);
+        const peakValEng = role.rawVal(peakVal, spec);
+        const warnFrac = Math.max(0.08, Math.min(0.96, (spec.warn_at - spec.min_val) / Math.max(0.001, spec.max_val - spec.min_val)));
+        const critFrac = Math.max(warnFrac + 0.04, Math.min(0.98, (spec.strobe_at - spec.min_val) / Math.max(0.001, spec.max_val - spec.min_val)));
+        const isCritical = liveVal >= spec.strobe_at && activeChannel !== 3;
+
+        // 3. Outer Precision Perimeter Notches (R=165..173.5) + Illuminated Notch Numbers Ring (R=154) Across ALL Styles
+        const minorPerMajor = size >= 300 ? 4 : 3;
+        const totalSubTicks = majorCount * minorPerMajor;
+        ctx.lineCap = 'round';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i <= totalSubTicks; i++) {
+          const frac = i / totalSubTicks;
+          const a = startRad + sweepRad * frac;
+          const major = i % minorPerMajor === 0;
+          const r1 = major ? 165 : 169;
+          const r2 = 173.5;
+          let tCol = major ? tickMajorCol : tickMinorCol;
+          if (frac >= critFrac) tCol = spec.redline_hex;
+          else if (frac >= warnFrac && major) tCol = '#FFB020';
+          ctx.strokeStyle = tCol;
+          ctx.lineWidth = major ? 2.1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(180 + Math.cos(a) * r1, 180 + Math.sin(a) * r1);
+          ctx.lineTo(180 + Math.cos(a) * r2, 180 + Math.sin(a) * r2);
+          ctx.stroke();
+
+          if (major && size >= 300) {
+            const tickVal = spec.min_val + frac * (spec.max_val - spec.min_val);
+            const labelTxt = formatTickNum(tickVal, spec.min_val, spec.max_val);
+            const sweptPast = frac <= clampedLoad + 0.015;
+            ctx.fillStyle = frac >= critFrac
+              ? spec.redline_hex
+              : (frac >= warnFrac ? '#FFB020' : (sweptPast ? fgMain : fgMuted));
+            ctx.font = '700 10px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+            ctx.fillText(labelTxt, 180 + Math.cos(a) * 154, 180 + Math.sin(a) * 154);
+          }
+        }
+
+        // 4. Dial Architecture Variant (framed cleanly inside the R=154 notch-number ring)
+        if (spec.dial_style === 'segmented') {
+          const segTotal = 36;
+          const litCount = Math.round(clampedLoad * segTotal);
+          for (let i = 0; i < segTotal; i++) {
+            const frac = i / (segTotal - 1);
+            const a = startRad + sweepRad * frac;
+            const segColor = frac >= critFrac ? spec.redline_hex : (frac >= warnFrac ? '#FFB020' : pri);
+            ctx.save();
+            if (i < litCount && size >= 300) {
+              ctx.shadowColor = segColor;
+              ctx.shadowBlur = 7;
+            }
+            ctx.strokeStyle = i < litCount ? segColor : trackCol;
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'butt';
+            ctx.beginPath();
+            ctx.moveTo(180 + Math.cos(a) * 128, 180 + Math.sin(a) * 128);
+            ctx.lineTo(180 + Math.cos(a) * 144, 180 + Math.sin(a) * 144);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Inner secondary progress ring
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = trackCol;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.arc(180, 180, 117, startRad, startRad + sweepRad);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.strokeStyle = spec.secondary_arc;
+          if (size >= 300) { ctx.shadowColor = spec.secondary_arc; ctx.shadowBlur = 7; }
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.arc(180, 180, 117, startRad, startRad + sweepRad * Math.min(1, clampedLoad * 0.84));
+          ctx.stroke();
+          ctx.restore();
+        } else if (spec.dial_style === 'minimal') {
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = trackCol;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad, startRad + sweepRad);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.strokeStyle = pri;
+          if (size >= 300) { ctx.shadowColor = pri; ctx.shadowBlur = 12; }
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad, startRad + sweepRad * clampedLoad);
+          ctx.stroke();
+          ctx.restore();
+
+          const tipA = startRad + sweepRad * clampedLoad;
+          ctx.save();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.shadowColor = pri;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(180 + Math.cos(tipA) * 138, 180 + Math.sin(tipA) * 138, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (spec.dial_style === 'needle') {
+          // Track cavity + amber warn + redline band + glowing trailing wake at R=138
+          ctx.lineCap = 'butt';
+          ctx.strokeStyle = trackCol;
+          ctx.lineWidth = 8.5;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad, startRad + sweepRad);
+          ctx.stroke();
+
+          ctx.strokeStyle = hexToRgba(pri, 0.34);
+          ctx.lineWidth = 8.5;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad, startRad + sweepRad * clampedLoad);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#FFB020';
+          ctx.lineWidth = 8.5;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad + sweepRad * warnFrac, startRad + sweepRad * critFrac);
+          ctx.stroke();
+
+          ctx.strokeStyle = spec.redline_hex;
+          ctx.lineWidth = 8.5;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad + sweepRad * critFrac, startRad + sweepRad);
+          ctx.stroke();
+        } else {
+          // Concentric Dual-Stage Motorsport (Outer R=138, Inner R=120)
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = trackCol;
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad, startRad + sweepRad);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.strokeStyle = isCritical ? spec.redline_hex : pri;
+          if (size >= 300) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 11; }
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.arc(180, 180, 138, startRad, startRad + sweepRad * clampedLoad);
+          ctx.stroke();
+          ctx.restore();
+
+          // Inner secondary arc + micro-ticks (R=120 / R=111..114)
+          ctx.strokeStyle = trackCol;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(180, 180, 120, startRad, startRad + sweepRad);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.strokeStyle = spec.secondary_arc;
+          if (size >= 300) { ctx.shadowColor = spec.secondary_arc; ctx.shadowBlur = 8; }
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(180, 180, 120, startRad, startRad + sweepRad * Math.min(1, clampedLoad * 0.84));
+          ctx.stroke();
+          ctx.restore();
+
+          if (size >= 300) {
+            const innerTickN = 28;
+            for (let i = 0; i <= innerTickN; i++) {
+              const frac = i / innerTickN;
+              const a = startRad + sweepRad * frac;
+              ctx.strokeStyle = frac <= clampedLoad * 0.84 ? hexToRgba(spec.secondary_arc, 0.72) : 'rgba(148,163,184,0.16)';
+              ctx.lineWidth = i % 4 === 0 ? 1.4 : 0.9;
+              ctx.beginPath();
+              ctx.moveTo(180 + Math.cos(a) * 111, 180 + Math.sin(a) * 111);
+              ctx.lineTo(180 + Math.cos(a) * 114, 180 + Math.sin(a) * 114);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // 5. Radial Peak-Hold Watermark Tick (R=129..146)
+        const pkAng = startRad + sweepRad * Math.min(0.985, Math.max(clampedLoad, peakVal));
+        ctx.strokeStyle = spec.peak_hex;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(180 + Math.cos(pkAng) * 129, 180 + Math.sin(pkAng) * 129);
+        ctx.lineTo(180 + Math.cos(pkAng) * 146, 180 + Math.sin(pkAng) * 146);
+        ctx.stroke();
+
+        // 6. Central Typography & Recessed Telemetry Cards
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const peakStr = `PK ${formatNumeric(peakValEng, spec.decimals)} ${spec.unit}`;
+
+        if (spec.dial_style === 'needle') {
+          // Upper label + Peak capsule cleanly centered inside R=118
+          ctx.fillStyle = fgMuted;
+          ctx.font = '700 12px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.fillText(spec.title, 180, 92);
+
+          ctx.fillStyle = 'rgba(255,176,32,0.14)';
+          ctx.beginPath();
+          ctx.roundRect(122, 100, 116, 20, 10);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,176,32,0.48)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = spec.peak_hex;
+          ctx.font = '700 10px "SF Mono", Menlo, monospace';
+          ctx.fillText(peakStr, 180, 114);
+
+          // Recessed OLED Digital Sub-Window at lower 6-o'clock
+          ctx.fillStyle = isLightManualOverride ? 'rgba(15,23,42,0.1)' : '#070A10';
+          ctx.beginPath();
+          ctx.roundRect(108, 214, 144, 38, 8);
+          ctx.fill();
+          ctx.strokeStyle = hexToRgba(pri, 0.45);
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = isCritical ? spec.redline_hex : fgMain;
+          ctx.font = '800 22px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.fillText(`${formatNumeric(liveVal, spec.decimals)} ${spec.unit}`, 180, 240);
+
+          // Illuminated Multi-Piece Chrono Needle pointing directly to R=141 / R=154 numbers
+          const ndlA = startRad + sweepRad * clampedLoad;
+          ctx.save();
+          ctx.translate(180, 180);
+          ctx.rotate(ndlA);
+          ctx.shadowColor = spec.secondary_arc;
+          ctx.shadowBlur = size >= 300 ? 11 : 4;
+          ctx.fillStyle = spec.secondary_arc;
+          ctx.beginPath();
+          ctx.moveTo(-24, -4.8);
+          ctx.lineTo(138, -1.4);
+          ctx.lineTo(141, 0);
+          ctx.lineTo(138, 1.4);
+          ctx.lineTo(-24, 4.8);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(14, 0);
+          ctx.lineTo(133, 0);
+          ctx.stroke();
+          ctx.restore();
+
+          // 3-Piece CNC Anodized Center Hub Cap
+          ctx.fillStyle = '#151B26';
+          ctx.beginPath();
+          ctx.arc(180, 180, 19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = pri;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.fillStyle = '#090C12';
+          ctx.beginPath();
+          ctx.arc(180, 180, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (size >= 300) {
+            ctx.fillStyle = 'rgba(255,30,30,0.10)';
+            ctx.beginPath();
+            ctx.roundRect(140, 263, 80, 18, 9);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,30,30,0.42)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = '#FF6B6B';
+            ctx.font = '700 9.5px "SF Mono", Menlo, monospace';
+            ctx.fillText('! ANOM', 180, 275.5);
+          }
+        } else if (size < 300) {
+          // Clean Mini-Pod Grid Layout
+          ctx.fillStyle = fgMuted;
+          ctx.font = '700 13px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.fillText(spec.title, 180, 96);
+
+          ctx.fillStyle = isCritical ? spec.redline_hex : fgMain;
+          ctx.font = '800 66px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.fillText(formatNumeric(liveVal, spec.decimals), 180, 194);
+
+          ctx.fillStyle = spec.secondary_arc;
+          ctx.font = '700 15px "SF Mono", Menlo, monospace';
+          ctx.fillText(spec.unit, 180, 224);
+
+          ctx.fillStyle = cardBg;
+          ctx.beginPath();
+          ctx.roundRect(96, 242, 168, 28, 14);
+          ctx.fill();
+          ctx.strokeStyle = cardBorder;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = fgSub;
+          ctx.font = '600 12.5px "SF Mono", Menlo, monospace';
+          ctx.fillText(role.bottom(clampedTextLoad), 180, 261);
+        } else {
+          // Full-Size Concentric / Segmented / Minimal Motorsport Layout (zero collisions + explicit unit callout)
+          ctx.fillStyle = fgMuted;
+          ctx.font = '700 12px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.fillText(spec.title, 180, 86);
+
+          // Amber PK Capsule Pill
+          ctx.fillStyle = 'rgba(255,176,32,0.14)';
+          ctx.beginPath();
+          ctx.roundRect(120, 93, 120, 20, 10);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,176,32,0.48)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = spec.peak_hex;
+          ctx.font = '700 10px "SF Mono", Menlo, monospace';
+          ctx.fillText(peakStr, 180, 107);
+
+          // Giant Tabular Motorsport Numeral (9 Hz damped)
+          ctx.fillStyle = isCritical ? spec.redline_hex : fgMain;
+          ctx.font = '800 58px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.fillText(formatNumeric(liveVal, spec.decimals), 180, 167);
+
+          // Unmistakable Unit Callout right beneath center numeral
+          ctx.fillStyle = fgSub;
+          ctx.font = '700 11.5px "SF Mono", Menlo, monospace';
+          ctx.fillText(spec.unit, 180, 184);
+
+          // Dual Recessed Sub-Telemetry Cards (live sub-channel + explicit Warn threshold)
+          const subText = role.sub(clampedTextLoad);
+          const leftCard = subText.slice(0, 12);
+          const rightCard = `WARN ${formatNumeric(spec.warn_at, spec.decimals)}`.slice(0, 12);
+
+          ctx.fillStyle = cardBg;
+          ctx.strokeStyle = cardBorder;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(82, 193, 94, 23, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.roundRect(184, 193, 94, 23, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = spec.secondary_arc;
+          ctx.font = '700 10px "SF Mono", Menlo, monospace';
+          ctx.fillText(leftCard, 129, 208);
+          ctx.fillStyle = '#FFB020';
+          ctx.fillText(rightCard, 231, 208);
+
+          // Bottom Telemetry Capsule Pill
+          ctx.fillStyle = cardBg;
+          ctx.beginPath();
+          ctx.roundRect(94, 223, 172, 24, 12);
+          ctx.fill();
+          ctx.strokeStyle = cardBorder;
+          ctx.stroke();
+          ctx.fillStyle = fgSub;
+          ctx.font = '600 11px "SF Mono", Menlo, monospace';
+          ctx.fillText(role.bottom(clampedTextLoad), 180, 239);
+
+          // 6-O'Clock Momentary Anomaly Throat Pill (! ANOM)
+          ctx.fillStyle = 'rgba(255,30,30,0.10)';
+          ctx.beginPath();
+          ctx.roundRect(136, 254, 88, 18, 9);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,30,30,0.42)';
+          ctx.stroke();
+          ctx.fillStyle = '#FF6B6B';
+          ctx.font = '700 9.5px "SF Mono", Menlo, monospace';
+          ctx.fillText('! ANOM', 180, 266.5);
+        }
+
+        // 7. Subtle Anti-Glare Sapphire Glass Specular Crescent (upper-left optical depth)
+        if (!isLightManualOverride && size >= 300) {
+          const glass = ctx.createLinearGradient(55, 25, 220, 210);
+          glass.addColorStop(0, 'rgba(255,255,255,0.065)');
+          glass.addColorStop(0.55, 'rgba(255,255,255,0.015)');
+          glass.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = glass;
+          ctx.beginPath();
+          ctx.arc(180, 180, 173, Math.PI * 0.98, Math.PI * 1.88);
+          ctx.quadraticCurveTo(155, 135, 180 + Math.cos(Math.PI * 0.98) * 173, 180 + Math.sin(Math.PI * 0.98) * 173);
+          ctx.fill();
+        }
+
+        // 8. 6 Hz Hardware Critical Perimeter Strobe
+        if (strobeOn) {
+          ctx.strokeStyle = '#FF1E1E';
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.arc(180, 180, 171, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#FF1E1E';
+          ctx.beginPath();
+          ctx.roundRect(104, 42, 152, 26, 13);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 12px "SF Mono", Menlo, monospace';
+          ctx.fillText('! HIGH EGT 1585F !', 180, 59);
+        }
+
+        ctx.restore();
+      }
+
+      const aiLoadSlider = document.getElementById('aiLoadSlider');
+      const aiLoadPctEl = document.getElementById('aiLoadPct');
+      const aiAutoSweepBtn = document.getElementById('aiAutoSweepBtn');
+      const aiResetPeakBtn = document.getElementById('aiResetPeakBtn');
+      const loadSlider = document.getElementById('iosLoadSlider');
+      const iosLoadPctEl = document.getElementById('iosLoadPct');
+
+      function syncLoadControls(pct) {
+        const clamped = Math.max(5, Math.min(100, Math.round(pct)));
+        aiLoadSlider.value = String(clamped);
+        aiLoadSlider.style.setProperty('--progress', `${clamped}%`);
+        aiLoadPctEl.textContent = `${clamped}%`;
+        loadSlider.value = String(Math.max(8, clamped));
+        loadSlider.style.setProperty('--progress', `${Math.max(8, clamped)}%`);
+        iosLoadPctEl.textContent = `${clamped}% WOT`;
+      }
+
+      function setAutoSweep(enabled) {
+        autoSweepEnabled = enabled;
+        aiAutoSweepBtn.setAttribute('aria-pressed', String(enabled));
+        aiAutoSweepBtn.innerHTML = `${enabled ? '● AUTO' : '▶ MANUAL'} <span id="aiLoadPct">${Math.round(loadNorm * 100)}%</span>`;
+      }
+
+      let lastVisibleLoad = loadNorm;
+
+      // 60 FPS Animation Loop (supports Key-On Sweep Ceremony after clicking ✨ Generate)
+      function animate(ts) {
+        if (autoSweepEnabled) {
+          loadNorm = computeHillClimbLoad(ts);
+          const pct = Math.max(5, Math.min(100, Math.round(loadNorm * 100)));
+          aiLoadSlider.value = String(pct);
+          aiLoadSlider.style.setProperty('--progress', `${pct}%`);
+          const pctSpan = document.getElementById('aiLoadPct');
+          if (pctSpan) pctSpan.textContent = `${pct}%`;
+          loadSlider.value = String(Math.max(8, pct));
+          loadSlider.style.setProperty('--progress', `${Math.max(8, pct)}%`);
+          iosLoadPctEl.textContent = `${pct}% WOT`;
+        }
+
+        let targetLoad = Math.max(0.05, Math.min(0.98, loadNorm));
+        let aiDisplayLoad = targetLoad;
+        if (ceremonyStartTs > 0) {
+          const elapsed = ts - ceremonyStartTs;
+          if (elapsed >= CEREMONY_DURATION_MS) {
+            ceremonyStartTs = -1;
+          } else {
+            const t = elapsed / CEREMONY_DURATION_MS;
+            if (t < 0.45) {
+              const u = t / 0.45;
+              aiDisplayLoad = 0.03 + 0.95 * (1 - Math.pow(1 - u, 3));
+            } else {
+              const u = (t - 0.45) / 0.55;
+              const ease = u * u * (3 - 2 * u);
+              aiDisplayLoad = 0.98 + (targetLoad - 0.98) * ease;
+            }
+          }
+        }
+
+        lastVisibleLoad = targetLoad;
+        if (targetLoad > peakLoadNorm) {
+          peakLoadNorm = targetLoad;
+        }
+        if (ts - lastTextUpdateTs >= 110 || !autoSweepEnabled) {
+          textLoadVal = targetLoad;
+          lastTextUpdateTs = ts;
+        }
+        const strobeFlash = alarmActive && (Math.floor(ts / 83) % 2 === 0);
+
+        // Draw AI Creator Preview on iPhone (720x720 Retina)
+        if (!document.getElementById('tabAICreator').hidden) {
+          paintCircularDial(aiPreviewCtx, 720, draftAISpec.channel_id, 'ai', draftAISpec, aiDisplayLoad, peakLoadNorm, strobeFlash, ts, ceremonyStartTs > 0 ? aiDisplayLoad : textLoadVal);
+        }
+
+        // Draw Paired Physical 52mm Pod on Right
+        if (!document.getElementById('tabCockpit').hidden && rightPodTracksCockpit) {
+          paintCircularDial(physicalPodCtx, 720, focusedPodIdx, cockpitTheme, draftAISpec, targetLoad, peakLoadNorm, strobeFlash, ts, textLoadVal);
+        } else {
+          paintCircularDial(physicalPodCtx, 720, beamedPodSpec.channel_id, 'ai', beamedPodSpec, targetLoad, peakLoadNorm, strobeFlash, ts, textLoadVal);
+        }
+
+        // Draw 8-Pod Cockpit Grid or Focused Single Pod when Tab 1 is visible
+        if (!document.getElementById('tabCockpit').hidden) {
+          if (cockpitSingleFocus) {
+            paintCircularDial(focusedPodCtx, 720, focusedPodIdx, cockpitTheme, draftAISpec, targetLoad, peakLoadNorm, strobeFlash, ts, textLoadVal);
+          } else {
+            miniCtxs.forEach((mCtx, idx) => {
+              paintCircularDial(mCtx, 240, idx, cockpitTheme, draftAISpec, targetLoad, peakLoadNorm, strobeFlash, ts, textLoadVal);
+            });
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+
+      // UI Event Wiring
+      const tabBtns = Array.from(document.querySelectorAll('.ios-tab-btn'));
+      const screenTitle = document.getElementById('iosScreenTitle');
+      function selectTab(btn) {
+        tabBtns.forEach((b) => {
+          const sel = b === btn;
+          b.setAttribute('aria-selected', String(sel));
+          document.getElementById(b.dataset.target).hidden = !sel;
+        });
+        screenTitle.textContent = btn.dataset.title;
+      }
+
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => selectTab(btn));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const dir = e.key === 'ArrowRight' ? 1 : -1;
+            const nextBtn = tabBtns[(idx + dir + tabBtns.length) % tabBtns.length];
+            nextBtn.focus();
+            selectTab(nextBtn);
+          }
+        });
+      });
+
+      document.querySelectorAll('.ios-seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cockpitTheme = btn.dataset.theme;
+          document.querySelectorAll('.ios-seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        });
+      });
+
+      function onManualLoadInput(val) {
+        loadNorm = Math.max(0.05, Math.min(0.98, Number(val) / 100));
+        textLoadVal = loadNorm;
+        lastTextUpdateTs = performance.now();
+        peakLoadNorm = Math.max(peakLoadNorm, loadNorm);
+        setAutoSweep(false);
+        syncLoadControls(val);
+      }
+
+      aiLoadSlider.addEventListener('input', () => onManualLoadInput(aiLoadSlider.value));
+      loadSlider.addEventListener('input', () => onManualLoadInput(loadSlider.value));
+
+      // Direct horizontal drag-to-scrub on the full-phone gauge canvas
+      let draggingDial = false;
+      function scrubFromPointer(e) {
+        const rect = aiPreviewCanvas.getBoundingClientRect();
+        const norm = Math.max(0.05, Math.min(0.98, (e.clientX - rect.left) / rect.width));
+        onManualLoadInput(norm * 100);
+      }
+      aiPreviewCanvas.addEventListener('pointerdown', (e) => {
+        draggingDial = true;
+        aiPreviewCanvas.setPointerCapture?.(e.pointerId);
+        scrubFromPointer(e);
+      });
+      aiPreviewCanvas.addEventListener('pointermove', (e) => {
+        if (draggingDial) scrubFromPointer(e);
+      });
+      aiPreviewCanvas.addEventListener('pointerup', () => { draggingDial = false; });
+      aiPreviewCanvas.addEventListener('pointercancel', () => { draggingDial = false; });
+
+      aiAutoSweepBtn.addEventListener('click', () => {
+        setAutoSweep(!autoSweepEnabled);
+      });
+
+      aiResetPeakBtn.addEventListener('click', () => {
+        peakLoadNorm = lastVisibleLoad;
+      });
+
+      document.getElementById('iosAlarmBtn').addEventListener('click', (e) => {
+        alarmActive = !alarmActive;
+        e.currentTarget.textContent = alarmActive ? '✕ Clear' : '⚠ 6Hz Test';
+      });
+
+      const promptBox = document.getElementById('aiPromptInput');
+      const generateBtn = document.getElementById('generateAIBtn');
+      const aiGenStatus = document.getElementById('aiGenStatus');
+      const aiBezel = document.querySelector('#tabAICreator .phone-gauge-bezel');
+      const aiDialStyleSelect = document.getElementById('aiDialStyleSelect');
+      const aiChannelSelect = document.getElementById('aiChannelSelect');
+      const aiTitleInput = document.getElementById('aiTitleInput');
+      const aiUnitInput = document.getElementById('aiUnitInput');
+      const aiMinInput = document.getElementById('aiMinInput');
+      const aiMaxInput = document.getElementById('aiMaxInput');
+      const aiWarnInput = document.getElementById('aiWarnInput');
+      const priColor = document.getElementById('aiPrimaryColor');
+      const secColor = document.getElementById('aiSecondaryColor');
+      const bgColor = document.getElementById('aiBgColor');
+      const peakColor = document.getElementById('aiPeakColor');
+      const sweepRange = document.getElementById('aiSweepRange');
+      const ticksRange = document.getElementById('aiTicksRange');
+      const targetPodSelect = document.getElementById('aiTargetPodSelect');
+      const beamBtn = document.getElementById('beamToPodBtn');
+
+      function updateSwatchStrip(spec) {
+        document.getElementById('swatchBg').style.background = spec.dial_bg;
+        document.getElementById('swatchPri').style.background = spec.primary_arc;
+        document.getElementById('swatchSec').style.background = spec.secondary_arc;
+        document.getElementById('swatchPeak').style.background = spec.peak_hex;
+        document.getElementById('swatchCrit').style.background = spec.redline_hex;
+      }
+
+      document.querySelectorAll('.swatch-chip[data-color-target]').forEach((sw) => {
+        sw.addEventListener('click', () => {
+          const workbench = document.getElementById('aiWorkbenchDrawer');
+          workbench.open = true;
+          const targetInput = document.getElementById(sw.dataset.colorTarget);
+          targetInput?.focus();
+          targetInput?.click();
+        });
+      });
+
+      function applySynthesized(spec) {
+        draftAISpec = spec;
+        aiDialStyleSelect.value = spec.dial_style;
+        aiChannelSelect.value = String(spec.channel_id);
+        aiTitleInput.value = spec.title;
+        aiUnitInput.value = spec.unit;
+        aiMinInput.value = String(spec.min_val);
+        aiMaxInput.value = String(spec.max_val);
+        aiWarnInput.value = String(spec.warn_at);
+        priColor.value = spec.primary_arc;
+        secColor.value = spec.secondary_arc;
+        bgColor.value = spec.dial_bg;
+        peakColor.value = spec.peak_hex;
+        sweepRange.value = String(spec.sweep_deg);
+        ticksRange.value = String(spec.major_ticks);
+        const sweepPct = ((spec.sweep_deg - 180) / (320 - 180)) * 100;
+        sweepRange.style.setProperty('--progress', `${sweepPct}%`);
+        document.getElementById('sweepValLbl').textContent = `${spec.sweep_deg}°`;
+        document.getElementById('ticksValLbl').textContent = String(spec.major_ticks);
+        document.getElementById('aiStyleBadge').textContent = spec.style_badge;
+        updateSwatchStrip(spec);
+      }
+      applySynthesized(draftAISpec);
+
+      function triggerAIGenerate(forceResetVariant = false) {
+        const norm = normalizePrompt(promptBox.value);
+        if (forceResetVariant || norm !== lastGeneratedPromptNormalized) {
+          variationCounter = 0;
+          lastGeneratedPromptNormalized = norm;
+        } else {
+          variationCounter += 1;
+        }
+
+        const spec = synthesizeSpecFromPrompt(promptBox.value, variationCounter);
+        peakLoadNorm = lastVisibleLoad;
+        promptDirty = false;
+        applySynthesized(spec);
+
+        // Tactile ceremony: dial key-on sweep + bezel pulse + visible inline confirmation
+        ceremonyStartTs = performance.now();
+        aiBezel.classList.remove('bezel-generating');
+        void aiBezel.offsetWidth;
+        aiBezel.classList.add('bezel-generating');
+
+        generateBtn.classList.remove('needs-gen');
+        generateBtn.textContent = '✨ Synthesizing...';
+        window.setTimeout(() => {
+          generateBtn.textContent = '✨ Generate (Next Variant)';
+        }, 160);
+
+        aiGenStatus.classList.remove('dirty');
+        aiGenStatus.textContent = `✓ ${spec.style_badge} (${spec.dial_style})`;
+        document.getElementById('iosBeamStatus').textContent = `✓ Draft '${spec.style_badge}'`;
+        document.getElementById('podSyncBadge').textContent = `DRAFT READY • TAP BEAM ⚡`;
+      }
+
+      aiDialStyleSelect.addEventListener('change', () => {
+        draftAISpec.dial_style = aiDialStyleSelect.value;
+      });
+
+      aiChannelSelect.addEventListener('change', () => {
+        const ch = Number(aiChannelSelect.value);
+        const r = ROLES[ch];
+        draftAISpec.channel_id = ch;
+        draftAISpec.title = r.title;
+        draftAISpec.unit = r.unit;
+        draftAISpec.min_val = r.min;
+        draftAISpec.max_val = r.max;
+        draftAISpec.warn_at = r.warn;
+        draftAISpec.strobe_at = r.crit;
+        draftAISpec.decimals = r.decimals;
+        applySynthesized(draftAISpec);
+      });
+
+      aiTitleInput.addEventListener('input', () => { draftAISpec.title = aiTitleInput.value.toUpperCase() || 'GAUGE'; });
+      aiUnitInput.addEventListener('input', () => { draftAISpec.unit = aiUnitInput.value; });
+      aiMinInput.addEventListener('input', () => {
+        const v = Number(aiMinInput.value);
+        if (Number.isFinite(v)) draftAISpec.min_val = v;
+      });
+      aiMaxInput.addEventListener('input', () => {
+        const v = Number(aiMaxInput.value);
+        if (Number.isFinite(v) && v > draftAISpec.min_val) draftAISpec.max_val = v;
+      });
+      aiWarnInput.addEventListener('input', () => {
+        const v = Number(aiWarnInput.value);
+        if (Number.isFinite(v)) draftAISpec.warn_at = v;
+      });
+
+      // Typing in prompt stages the prompt cleanly so clicking ✨ Generate produces a real, visible synthesis
+      promptBox.addEventListener('input', () => {
+        promptDirty = true;
+        aiGenStatus.classList.add('dirty');
+        aiGenStatus.textContent = '● Prompt edited — tap ✨ Generate';
+        generateBtn.classList.add('needs-gen');
+        generateBtn.textContent = '✨ Generate';
+      });
+
+      promptBox.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          triggerAIGenerate(false);
+        }
+      });
+
+      generateBtn.addEventListener('click', () => triggerAIGenerate(false));
+
+      const presetChips = Array.from(document.querySelectorAll('#aiPromptDrawer .preset-chip[data-prompt]'));
+      presetChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          presetChips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+          promptBox.value = chip.dataset.prompt;
+          triggerAIGenerate(true);
+        });
+      });
+
+      priColor.addEventListener('input', () => { draftAISpec.primary_arc = priColor.value.toUpperCase(); updateSwatchStrip(draftAISpec); });
+      secColor.addEventListener('input', () => { draftAISpec.secondary_arc = secColor.value.toUpperCase(); updateSwatchStrip(draftAISpec); });
+      bgColor.addEventListener('input', () => { draftAISpec.dial_bg = bgColor.value.toUpperCase(); updateSwatchStrip(draftAISpec); });
+      peakColor.addEventListener('input', () => { draftAISpec.peak_hex = peakColor.value.toUpperCase(); updateSwatchStrip(draftAISpec); });
+
+      sweepRange.addEventListener('input', () => {
+        draftAISpec.sweep_deg = Number(sweepRange.value);
+        const sweepPct = ((draftAISpec.sweep_deg - 180) / (320 - 180)) * 100;
+        sweepRange.style.setProperty('--progress', `${sweepPct}%`);
+        document.getElementById('sweepValLbl').textContent = `${sweepRange.value}°`;
+      });
+
+      ticksRange.addEventListener('input', () => {
+        draftAISpec.major_ticks = Number(ticksRange.value);
+        document.getElementById('ticksValLbl').textContent = ticksRange.value;
+      });
+
+      targetPodSelect.addEventListener('change', () => {
+        const slot = Number(targetPodSelect.value);
+        draftAISpec.pod_slot = slot;
+        beamBtn.textContent = `⚡ Beam Pod #${slot}`;
+      });
+
+      beamBtn.addEventListener('click', () => {
+        const ring = document.getElementById('blePulseRing');
+        const status = document.getElementById('iosBeamStatus');
+        const badge = document.getElementById('podSyncBadge');
+        ring.classList.remove('beaming');
+        void ring.offsetWidth;
+        ring.classList.add('beaming');
+
+        rightPodTracksCockpit = false;
+        beamedPodSpec = { ...draftAISpec };
+        updateJsonInspector();
+        status.textContent = `✓ Beamed '${beamedPodSpec.style_badge}'`;
+        badge.textContent = `SYNCED • ${beamedPodSpec.style_badge}`;
+        aiGenStatus.classList.remove('dirty');
+        aiGenStatus.textContent = `⚡ Beamed to Pod #${beamedPodSpec.pod_slot}`;
+      });
+
+      document.getElementById('ecuPresetSelect').addEventListener('change', (e) => {
+        draftAISpec.can_profile = e.target.value;
+        beamedPodSpec.can_profile = e.target.value;
+        updateJsonInspector();
+        const label = e.target.options[e.target.selectedIndex].textContent;
+        document.getElementById('ecuSyncMsg').textContent = `✓ Flashed '${label}' to 4 Pods`;
+      });
+
+      Object.defineProperty(window, '__ascendStudioDebug', {
+        get() {
+          return {
+            liveLoad: lastVisibleLoad,
+            peakLoad: peakLoadNorm,
+            autoSweepEnabled,
+            draftAISpec: { ...draftAISpec },
+            beamedPodSpec: { ...beamedPodSpec }
+          };
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

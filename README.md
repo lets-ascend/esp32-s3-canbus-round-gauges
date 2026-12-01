@@ -84,7 +84,7 @@ Every pod holds all **12 horizontal tiles** in an `lv_tileview`—and **Water-Me
 | **`7`** | **Exhaust Drive (`EMP`)** | `0–100.0 PSI` Exhaust Manifold Backpressure outer arc (`DIN 92`), inner Boost comparison arc, live `EMP:Boost` drive ratio (`DRV x.xx:1`), Pikes Peak `ALT FT` |
 | **`8`** | **RS4 01E Drivetrain** | Massive `DIN 92` Gear Indicator (`N, 1–6, R`) framed by opposing `01E Gearbox °F` and `Rear Diff °F` arcs, `MPH`, and Torsen `Wheel Slip %` |
 | **`9`** | **Audi R8 Mag-Ride** | Vector top-down B5.5 Passat Wagon chassis + 4 bi-directional ride-height (`mm`) & damper current (`A`) corner bars + interactive **`STREET / ATTACK / ORIN-RL`** button |
-| **`10`** | **Orin Race Master** | 2D `1.5G` Friction Circle with 16-point fading G-trail, Pikes Peak `Sector Δ (+/-0.00s)` banner, and tactile **`MARK LOG`** button |
+| **`10`** | **Traction / Grip Limit (`ORIN-RL`)** | `0–100%` outer grip-limit arc (`Green / Amber / Crimson`), `0–30%` inner wheel-slip arc, radial peak-grip needle, `DIN 92` live `%`, `SLIP %` + combined `G`, and interactive **`ORIN-RL ON / ACT / RL LIMIT! / PASSIVE`** mode pill |
 | **`11`** | **Momentary Anomaly Pad** | Dedicated **2x2 race-gloved momentary touch pad** (`BOOST/EGT`, `WMI/N2O/PROP`, `01E/AWD`, `MAGRIDE/KNOCK`) with live millisecond hold timer & session event counter |
 
 ---

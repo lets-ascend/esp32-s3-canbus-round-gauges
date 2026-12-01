@@ -137,15 +137,19 @@ static void lvgl_tick_timer_cb(void *arg) {
 // ============================================================================
 static void load_nvs_settings() {
     s_prefs.begin("mayo_hmi", true);
-    uint8_t role  = s_prefs.getUChar("pod_role", 0);
-    uint8_t bri   = s_prefs.getUChar("bri_pct", 90);
-    uint8_t theme = s_prefs.getUChar("theme", static_cast<uint8_t>(MAYO_THEME_AUTO_CAN));
+    uint8_t role     = s_prefs.getUChar("pod_role", 0);
+    uint8_t bri      = s_prefs.getUChar("bri_pct", 90);
+    uint8_t theme    = s_prefs.getUChar("theme", static_cast<uint8_t>(MAYO_THEME_AUTO_CAN));
+    uint8_t can_prof = s_prefs.getUChar("can_prof", static_cast<uint8_t>(MAYO_CAN_PROFILE_NATIVE_1M));
     s_prefs.end();
 
     mayoState().setPodRole(role % MAYO_POD_COUNT, false);
     mayoState().setBrightnessPct(bri, false);
     if (theme <= static_cast<uint8_t>(MAYO_THEME_VW_B55_NIGHT)) {
         mayoState().setThemePref(static_cast<MayoThemePref>(theme), false);
+    }
+    if (can_prof < static_cast<uint8_t>(MAYO_CAN_PROFILE_COUNT)) {
+        mayoState().setCanProfile(static_cast<MayoCanProfile>(can_prof), false);
     }
 }
 
@@ -169,6 +173,14 @@ static void esp_on_save_theme_pref(MayoThemePref pref) {
     s_prefs.begin("mayo_hmi", false);
     s_prefs.putUChar("theme", static_cast<uint8_t>(pref));
     s_prefs.end();
+}
+
+static void esp_on_save_can_profile(uint8_t new_profile) {
+    s_prefs.begin("mayo_hmi", false);
+    s_prefs.putUChar("can_prof", new_profile);
+    s_prefs.end();
+    ESP_LOGI(TAG, "Saved can_profile=%u (%s)", new_profile,
+             mayo_can_profile_name(static_cast<MayoCanProfile>(new_profile)));
 }
 
 static void esp_on_tx_cmd(mayo_pod_cmd_type_t cmd_type, uint16_t cmd_val) {
@@ -208,19 +220,23 @@ static bool init_twai_1mbps_driver() {
                               TWAI_ALERT_ERR_PASS |
                               TWAI_ALERT_RX_QUEUE_FULL;
 
-    // Exact 1.000 Mbps Classical CAN timing
-    twai_timing_config_t t_config = TWAI_TIMING_CONFIG_1MBITS();
+    const MayoCanProfile prof = mayoState().getCanProfile();
+    twai_timing_config_t t_config = (prof == MAYO_CAN_PROFILE_OBD2_500K)
+                                        ? twai_timing_config_t(TWAI_TIMING_CONFIG_500KBITS())
+                                        : twai_timing_config_t(TWAI_TIMING_CONFIG_1MBITS());
 
-    // SJA1000 Single Acceptance Filter for Standard 11-bit IDs 0x610 .. 0x61F (0x610..0x618 active):
-    // Upper 11 bits of 32-bit filter register [31:21] hold the standard CAN ID.
-    // Mask bit = 0 means "MUST MATCH", Mask bit = 1 means "DON'T CARE".
-    // Masking 0x7F0 << 21 forces bits [10:4] to equal 0x610 while ignoring bits [3:0] (0..15)
-    // and ignoring RTR / data bytes [20:0].
-    twai_filter_config_t f_config = {
-        .acceptance_code = (static_cast<uint32_t>(MAYO_CAN_RX_BASE_ID) << 21),
-        .acceptance_mask = ~(static_cast<uint32_t>(MAYO_CAN_RX_FILTER_MASK) << 21),
-        .single_filter   = true
-    };
+    twai_filter_config_t f_config = TWAI_FILTER_CONFIG_ACCEPT_ALL();
+    if (prof == MAYO_CAN_PROFILE_NATIVE_1M) {
+        // SJA1000 Single Acceptance Filter for Standard 11-bit IDs 0x610 .. 0x61F
+        f_config.acceptance_code = (static_cast<uint32_t>(MAYO_CAN_RX_BASE_ID) << 21);
+        f_config.acceptance_mask = ~(static_cast<uint32_t>(MAYO_CAN_RX_FILTER_MASK) << 21);
+        f_config.single_filter   = true;
+    } else if (prof == MAYO_CAN_PROFILE_OBD2_500K) {
+        // SJA1000 Single Acceptance Filter for OBD-II ECU Responses 0x7E8 .. 0x7EF
+        f_config.acceptance_code = (static_cast<uint32_t>(MAYO_OBD2_RX_BASE_ID) << 21);
+        f_config.acceptance_mask = ~(static_cast<uint32_t>(MAYO_OBD2_RX_FILTER_MASK) << 21);
+        f_config.single_filter   = true;
+    }
 
     esp_err_t err = twai_driver_install(&g_config, &t_config, &f_config);
     if (err != ESP_OK) {
@@ -234,7 +250,9 @@ static bool init_twai_1mbps_driver() {
         return false;
     }
 
-    ESP_LOGI(TAG, "TWAI 1 Mbps started on TX=%d RX=%d (HW Filter 0x610..0x61F)",
+    ESP_LOGI(TAG, "TWAI started (%s @ %lu bps) TX=%d RX=%d",
+             mayo_can_profile_name(prof),
+             static_cast<unsigned long>(mayo_can_profile_baudrate(prof)),
              static_cast<int>(MAYO_PIN_CAN_TX), static_cast<int>(MAYO_PIN_CAN_RX));
     return true;
 }
@@ -243,6 +261,8 @@ static void can_twai_core0_task(void *arg) {
     (void)arg;
     bool driver_ok = init_twai_1mbps_driver();
     bool recovering = false;
+    uint8_t obd2_cursor = 0;
+    uint32_t last_obd2_poll_ms = 0;
 
     for (;;) {
         if (!driver_ok) {
@@ -282,6 +302,21 @@ static void can_twai_core0_task(void *arg) {
         while (xQueueReceive(s_can_tx_queue, &tx_msg, 0) == pdTRUE) {
             if (twai_transmit(&tx_msg, pdMS_TO_TICKS(5)) == ESP_OK) {
                 mayoState().notifyTxSent();
+            }
+        }
+
+        // 2b. If operating directly on a stock 500 kbps OBD-II bus, poll next Mode 01 PID every 25ms
+        if (mayoState().getCanProfile() == MAYO_CAN_PROFILE_OBD2_500K) {
+            const uint32_t now_ms = mayo_hal_millis();
+            if ((now_ms - last_obd2_poll_ms) >= 25U) {
+                last_obd2_poll_ms = now_ms;
+                twai_message_t req{};
+                const uint8_t pid = mayo_obd2_next_query_pid(&obd2_cursor);
+                req.identifier       = mayo_obd2_build_query_frame(pid, req.data);
+                req.extd             = 0;
+                req.rtr              = 0;
+                req.data_length_code = 8;
+                twai_transmit(&req, pdMS_TO_TICKS(2));
             }
         }
 
@@ -385,10 +420,11 @@ bool mayo_hal_init() {
     load_nvs_settings();
 
     MayoHalCallbacks cbs{};
-    cbs.on_tx_cmd          = esp_on_tx_cmd;
-    cbs.on_save_pod_role   = esp_on_save_pod_role;
-    cbs.on_set_brightness  = esp_on_set_brightness;
-    cbs.on_save_theme_pref = esp_on_save_theme_pref;
+    cbs.on_tx_cmd           = esp_on_tx_cmd;
+    cbs.on_save_pod_role    = esp_on_save_pod_role;
+    cbs.on_set_brightness   = esp_on_set_brightness;
+    cbs.on_save_theme_pref  = esp_on_save_theme_pref;
+    cbs.on_save_can_profile = esp_on_save_can_profile;
     mayoState().setCallbacks(cbs);
 
     if (!init_dfr1221_panel_and_touch()) {

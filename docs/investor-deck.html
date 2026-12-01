@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCEND Motorsport — Seed Investor Deck | The $99 60-FPS CAN Gauge Disruption</title>
+  <style>
+    :root {
+      --bg-void: #050609;
+      --bg-slide: #090b10;
+      --bg-card: #0f131c;
+      --bg-card-elevated: #141a26;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-bright: rgba(0, 216, 255, 0.38);
+      --cyan: #00d8ff;
+      --cyan-soft: rgba(0, 216, 255, 0.14);
+      --indigo-vw: #080d29;
+      --blue-vw: #2e5bff;
+      --crimson: #ff1e1e;
+      --crimson-soft: rgba(255, 30, 30, 0.15);
+      --amber: #ffb020;
+      --amber-soft: rgba(255, 176, 32, 0.15);
+      --emerald: #00e676;
+      --emerald-soft: rgba(0, 230, 118, 0.14);
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8494a9;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", "Menlo", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .deck-topbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      height: 54px;
+      background: rgba(5, 6, 9, 0.88);
+      backdrop-filter: blur(12px);
+      border-block-end: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline: 1.25rem;
+      z-index: 40;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+
+    .brand-ring {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 216, 255, 0.45);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-ring::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--crimson);
+    }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.38rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      text-decoration: none;
+    }
+
+    .ctrl-btn:hover, .ctrl-btn:focus-visible {
+      border-color: var(--cyan);
+      color: var(--text-main);
+      background: var(--bg-card-elevated);
+      outline: none;
+    }
+
+    .ctrl-btn.primary {
+      background: rgba(0, 216, 255, 0.14);
+      border-color: rgba(0, 216, 255, 0.5);
+      color: var(--cyan);
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      min-inline-size: 64px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .deck-progress-track {
+      position: fixed;
+      inset: 54px 0 auto 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.05);
+      z-index: 40;
+    }
+
+    .deck-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), #38bdf8, var(--emerald));
+      width: 7.69%;
+      transition: width 0.25s ease;
+    }
+
+    .deck-stage {
+      position: relative;
+      height: calc(100dvh - 57px);
+      margin-block-start: 57px;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+      overflow-y: auto;
+    }
+
+    .slide {
+      display: none;
+      width: min(1320px, 100%);
+      min-height: min(742px, calc(100dvh - 96px));
+      background:
+        radial-gradient(circle at 88% 12%, rgba(0, 216, 255, 0.07), transparent 42%),
+        radial-gradient(circle at 10% 90%, rgba(46, 91, 255, 0.08), transparent 45%),
+        var(--bg-slide);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: clamp(1.4rem, 2.5vw, 2.5rem);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      position: relative;
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: slideFadeIn 0.24s ease-out;
+    }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      border-block-end: 1px solid var(--border-subtle);
+      padding-block-end: 0.85rem;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      margin-block-end: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .eyebrow::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .slide-title {
+      font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+      font-weight: 800;
+    }
+
+    .slide-subtitle {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      max-width: 68ch;
+      margin-block-start: 0.3rem;
+      line-height: 1.45;
+    }
+
+    .header-kpi-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      border-radius: 999px;
+      padding: 0.42rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--cyan);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+    .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.15rem; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-4 { grid-column: span 4; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.05rem 1.15rem;
+      position: relative;
+    }
+
+    .card.accent-cyan { border-color: rgba(0, 216, 255, 0.35); }
+    .card.accent-crimson { border-color: rgba(255, 30, 30, 0.35); }
+    .card.accent-emerald { border-color: rgba(0, 230, 118, 0.35); }
+    .card.accent-amber { border-color: rgba(255, 176, 32, 0.35); }
+
+    .metric-big {
+      font-family: var(--font-mono);
+      font-size: clamp(1.6rem, 2.5vw, 2.35rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+
+    .metric-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-block-start: 0.25rem;
+      font-weight: 600;
+    }
+
+    .bullet-list {
+      margin: 0.55rem 0 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.5rem;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .bullet-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+    }
+
+    .bullet-list li::before {
+      content: "▸";
+      color: var(--cyan);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(0, 216, 255, 0.3); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(0, 230, 118, 0.3); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(255, 176, 32, 0.3); }
+    .tag-crimson { background: var(--crimson-soft); color: #ff6b6b; border: 1px solid rgba(255, 30, 30, 0.35); }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      border-block-start: 1px solid rgba(148, 163, 184, 0.09);
+      padding-block-start: 0.65rem;
+      font-family: var(--font-mono);
+    }
+
+    .cluster-frame {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: #040507;
+      position: relative;
+    }
+
+    .cluster-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+    }
+
+    .theme-toggle-group {
+      display: inline-flex;
+      background: #07090e;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .theme-toggle-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 0.36rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .theme-toggle-btn[aria-pressed="true"] {
+      background: rgba(0, 216, 255, 0.16);
+      color: var(--cyan);
+      box-shadow: inset 0 0 0 1px rgba(0, 216, 255, 0.4);
+    }
+
+    .theme-toggle-btn.indigo[aria-pressed="true"] {
+      background: rgba(46, 91, 255, 0.22);
+      color: #ff6b6b;
+      box-shadow: inset 0 0 0 1px rgba(255, 30, 30, 0.5);
+    }
+
+    /* Modern Web Guidance Compliant Responsive Table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(440px, 60vh);
+      container-type: inline-size;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      background: var(--bg-card);
+    }
+
+    .table-wrapper table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.81rem;
+    }
+
+    .table-wrapper caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .table-wrapper thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    .table-wrapper th,
+    .table-wrapper td {
+      padding: 0.62rem 0.8rem;
+      text-align: left;
+      border-block-end: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    .table-wrapper thead th {
+      background: #131926;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .table-wrapper tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: #101521;
+      color: var(--text-main);
+      font-weight: 700;
+      border-inline-end: 1px solid var(--border-subtle);
+    }
+
+    .table-wrapper tbody tr.highlight-row th,
+    .table-wrapper tbody tr.highlight-row td {
+      background: rgba(0, 216, 255, 0.08);
+      border-block-end-color: rgba(0, 216, 255, 0.28);
+    }
+
+    .table-wrapper tbody tr.highlight-row th {
+      background: #0c1f2c;
+      color: var(--cyan);
+    }
+
+    @container (width < 600px) {
+      .table-wrapper table,
+      .table-wrapper thead,
+      .table-wrapper tbody,
+      .table-wrapper tr,
+      .table-wrapper th,
+      .table-wrapper td {
+        display: block;
+        white-space: normal;
+      }
+      .table-wrapper thead {
+        display: none;
+      }
+      .table-wrapper tr {
+        margin-block-end: 0.85rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+      }
+      .table-wrapper tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: #161e2e;
+      }
+      .table-wrapper td:nth-child(2)::before { content: var(--label-2) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(3)::before { content: var(--label-3) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(4)::before { content: var(--label-4) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(5)::before { content: var(--label-5) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(6)::before { content: var(--label-6) ": "; color: var(--text-muted); font-weight: 600; }
+    }
+
+    /* Slide Overview Modal Dialog (light-dismiss-a-dialog compliant) */
+    dialog#slideOverviewDialog {
+      background: #0b0f18;
+      color: var(--text-main);
+      border: 1px solid var(--border-bright);
+      border-radius: 14px;
+      width: min(1040px, 92vw);
+      max-height: 84vh;
+      padding: 1.35rem;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
+    }
+
+    dialog#slideOverviewDialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 0.75rem;
+      margin-block-start: 1rem;
+    }
+
+    .overview-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.75rem 0.85rem;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .overview-tile:hover, .overview-tile:focus-visible {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .overview-tile .num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--cyan);
+      display: block;
+      margin-block-end: 0.25rem;
+    }
+
+    .overview-tile .ttl {
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: block;
+    }
+
+    svg text {
+      font-family: var(--font-sans);
+    }
+
+    @media (max-width: 980px) {
+      html, body { overflow: auto; }
+      .deck-stage { height: auto; align-items: stretch; }
+      .grid-2, .grid-3, .grid-4, .grid-12 { grid-template-columns: 1fr; }
+      .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 1; }
+    }
+
+    @media print {
+      @page { size: 16in 9in; margin: 0; }
+      html, body {
+        background: #090b10 !important;
+        overflow: visible !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .deck-topbar, .deck-progress-track, dialog { display: none !important; }
+      .deck-stage { margin: 0; padding: 0; display: block; height: auto; }
+      .slide {
+        display: flex !important;
+        width: 16in !important;
+        height: 9in !important;
+        min-height: 9in !important;
+        border-radius: 0 !important;
+        border: none !important;
+        page-break-after: always;
+        break-after: page;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="deck-topbar">
+    <div class="brand-lockup">
+      <span class="brand-ring" aria-hidden="true"></span>
+      <span>ASCEND MOTORSPORT <span style="color:var(--text-muted);font-weight:500;">// SEED INVESTOR DECK</span></span>
+    </div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" id="prevSlideBtn" aria-label="Previous slide">← Prev</button>
+      <span class="slide-counter" id="slideCounter" aria-live="polite">01 / 13</span>
+      <button type="button" class="ctrl-btn" id="nextSlideBtn" aria-label="Next slide">Next →</button>
+      <button type="button" class="ctrl-btn" id="openOverviewBtn">All Slides (G)</button>
+      <button type="button" class="ctrl-btn" onclick="window.print()">Export PDF</button>
+      <a href="ios-app-preview.html" class="ctrl-btn">✦ iOS AI App ↗</a>
+      <a href="retail-sales-page.html" class="ctrl-btn primary">$99 Storefront ↗</a>
+    </div>
+  </header>
+
+  <div class="deck-progress-track" aria-hidden="true">
+    <div class="deck-progress-fill" id="progressBar"></div>
+  </div>
+
+  <main class="deck-stage" id="deckStage">
+
+    <!-- =====================================================================
+         SLIDE 01: COVER / DISRUPTIVE $99 THESIS
+         ===================================================================== -->
+    <section class="slide active" data-title="Cover & The $99 Disruption">
+      <div class="grid-12" style="align-items:center; flex:1;">
+        <div class="col-6" style="display:flex; flex-direction:column; gap:1.1rem;">
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <span class="tag tag-cyan">SEED ROUND: $1.5M</span>
+            <span class="tag tag-emerald">$99 MSRP (50% UNDER COMP)</span>
+            <span class="tag tag-amber">$37.40 BATCH-1 COGS → $23.80 SCALE</span>
+          </div>
+          <h1 style="font-size:clamp(2.1rem, 3.6vw, 3.3rem); font-weight:900; letter-spacing:-0.03em; line-height:1.05;">
+            Motorsport's First<br/>
+            <span style="color:var(--cyan);">$99 60-FPS Touch</span><br/>
+            CAN Gauge System.
+          </h1>
+          <p style="color:var(--text-secondary); font-size:1.02rem; line-height:1.55; margin:0; max-width:52ch;">
+            By pairing an <strong>$18 360×360 QSPI touch screen module</strong> with dual-core ESP32-S3 silicon, ASCEND delivers <strong>2.25× the resolution of $200 FlockGauge</strong> at <strong>half the price ($99)</strong>—unlocking multi-pod impulse bundles and 62%–76% hardware gross margins.
+          </p>
+
+          <div class="grid-3" style="margin-block-start:0.4rem;">
+            <div class="card accent-emerald">
+              <div class="metric-big" style="color:var(--emerald);">$99</div>
+              <div class="metric-label">Disruptive Impulse MSRP</div>
+            </div>
+            <div class="card accent-cyan">
+              <div class="metric-big" style="color:var(--cyan);">&lt;$38</div>
+              <div class="metric-label">Day-1 Landed BOM ($18 LCD)</div>
+            </div>
+            <div class="card accent-amber">
+              <div class="metric-big" style="color:var(--amber);">2.25×</div>
+              <div class="metric-label">Pixels vs. $200 FlockGauge</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6" style="display:flex; flex-direction:column; gap:0.85rem;">
+          <div class="cluster-frame" style="box-shadow: 0 18px 50px rgba(0, 216, 255, 0.14);">
+            <img src="assets/cockpit-daylight-8pod.png" alt="ASCEND 8-Pod 360x360 Daylight Motorsport Instrument Cluster" />
+          </div>
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:0.75rem 1rem;">
+            <div>
+              <div style="font-size:0.74rem; font-family:var(--font-mono); color:var(--cyan);">8 PODS FOR $679 (VS. $1,600+ WITH FLOCKGAUGE / AEM)</div>
+              <div style="font-size:0.83rem; color:var(--text-secondary);">1 universal SKU across all 8 roles • Pikes Peak Compound-Turbo TDI validated</div>
+            </div>
+            <span class="tag tag-emerald">60 FPS QSPI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>ASCEND MOTORSPORT INC. // CONFIDENTIAL SEED DECK</span>
+        <span>USE ← / → ARROW KEYS TO NAVIGATE • PRESS 'G' FOR SLIDE GRID</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 02: THE PROBLEM & PRICE-TO-VALUE QUADRANT (VS. FLOCKGAUGE)
+         ===================================================================== -->
+    <section class="slide" data-title="The $200 Gauge Bottleneck">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">02 // Problem &amp; Price Elasticity</div>
+          <h2 class="slide-title">Why Should a 52mm CAN Gauge Cost $200–$320?</h2>
+          <p class="slide-subtitle">Incumbents and boutique digital gauges price single 52mm pods at $200+, turning a 4-gauge cockpit into an $850+ purchase—while still shipping low-res 240×240 panels or single-sensor LEDs.</p>
+        </div>
+        <span class="header-kpi-pill">SUB-$100 CATEGORY KILLER</span>
+      </div>
+
+      <div class="grid-12" style="align-items:stretch; flex:1;">
+        <div class="col-5" style="display:flex; flex-direction:column; gap:0.85rem; justify-content:space-between;">
+          <div class="card accent-crimson">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:0.98rem;">1. Overpriced Boutique Digital ($200 FlockGauge)</h3>
+              <span class="tag tag-crimson">$200 / GAUGE</span>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>FlockGauge ($200)</strong> &amp; AEM ($235) force buyers to pay $800+ for a 4-pod setup.</li>
+              <li>240×240 resolution (57.6K px), read-only CAN/OBD, no cross-pod strobe sync.</li>
+            </ul>
+          </div>
+
+          <div class="card accent-amber">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:0.98rem;">2. Full Motorsport Dashes ($2,200–$4,500)</h3>
+              <span class="tag tag-amber">RUINS OEM INTERIOR</span>
+            </div>
+            <ul class="bullet-list">
+              <li>MoTeC / AiM rectangular screens ruin classic 911, BMW M, JDM, &amp; VW interiors.</li>
+              <li>Requires steering-column hacking &amp; Windows-only config software.</li>
+            </ul>
+          </div>
+
+          <div class="card accent-emerald">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:0.96rem;">3. The Ring / GoPro / Bambu Lab Playbook</h3>
+              <span class="tag tag-emerald">PROVEN $1B+ FORMULA</span>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>Ring ($1B+ Amazon exit) &amp; Wyze</strong> killed $500 security cameras with &lt;$99 smartphone-chip hardware + a slick mobile app; <strong>GoPro</strong> killed $1,500 camcorders; <strong>Bambu Lab</strong> took over 3D printing in 18 mos.</li>
+              <li>ASCEND runs that exact play on car gauges: <strong>$18 smartwatch touch screens → $99 retail (62%–76% margin) + $5.99/mo iOS AI app</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Custom SVG Price vs Specs Quadrant Infographic -->
+        <div class="col-7 card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-block-end:0.4rem;">
+            <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-secondary);">INFOGRAPHIC // AFFORDABILITY × TELEMETRY PERFORMANCE</span>
+            <span class="tag tag-cyan">THE RING / GOPRO / BAMBU PLAYBOOK FOR MOTORSPORT</span>
+          </div>
+          <svg viewBox="0 0 680 400" width="100%" height="100%" role="img" aria-label="2x2 positioning chart comparing ASCEND at $99 360x360 60FPS against $200 FlockGauge 240x240, $235 AEM, and $3000 MoTeC">
+            <defs>
+              <radialGradient id="ascendGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#00e676" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#00e676" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect x="50" y="20" width="600" height="330" rx="10" fill="#090c14" stroke="rgba(148,163,184,0.18)"/>
+            <rect x="350" y="20" width="300" height="165" rx="8" fill="rgba(0,230,118,0.06)" stroke="rgba(0,230,118,0.35)" stroke-dasharray="5 4"/>
+            <line x1="350" y1="20" x2="350" y2="350" stroke="rgba(148,163,184,0.25)" stroke-width="1.5"/>
+            <line x1="50" y1="185" x2="650" y2="185" stroke="rgba(148,163,184,0.25)" stroke-width="1.5"/>
+
+            <text x="350" y="382" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">AFFORDABILITY &amp; 52MM OEM FITMENT (LOWER PRICE →)</text>
+            <text x="18" y="185" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle" transform="rotate(-90 18 185)">RESOLUTION, 60 FPS &amp; BI-DIR CAN →</text>
+
+            <!-- Top-Left: Full Race Dashes -->
+            <circle cx="135" cy="84" r="28" fill="rgba(255,176,32,0.14)" stroke="#ffb020" stroke-width="2"/>
+            <text x="135" y="81" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">MoTeC / AiM</text>
+            <text x="135" y="96" fill="#ffb020" font-size="10" text-anchor="middle">$2,495–$4,200</text>
+            <text x="135" y="128" fill="#8494a9" font-size="10" text-anchor="middle">Cuts OEM Dash • Overkill</text>
+
+            <!-- Mid-Left: Banks iDash -->
+            <circle cx="245" cy="175" r="24" fill="rgba(148,163,184,0.14)" stroke="#94a3b8" stroke-width="1.8"/>
+            <text x="245" y="172" fill="#f8fafc" font-size="10.5" font-weight="700" text-anchor="middle">Banks iDash</text>
+            <text x="245" y="186" fill="#94a3b8" font-size="9.5" text-anchor="middle">$319–$429</text>
+
+            <!-- Mid: FlockGauge ($200) -->
+            <circle cx="330" cy="158" r="28" fill="rgba(255,30,30,0.16)" stroke="#ff4d4d" stroke-width="2"/>
+            <text x="330" y="154" fill="#ffffff" font-size="11" font-weight="700" text-anchor="middle">FlockGauge</text>
+            <text x="330" y="169" fill="#ff8080" font-size="10.5" font-weight="700" text-anchor="middle">$200 (240×240)</text>
+            <text x="330" y="202" fill="#94a3b8" font-size="9.5" text-anchor="middle">Read-Only • 2.25× Fewer Pixels</text>
+
+            <!-- Bottom: AEM / Analog -->
+            <circle cx="290" cy="282" r="26" fill="rgba(148,163,184,0.12)" stroke="#64748b" stroke-width="1.8"/>
+            <text x="290" y="279" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">AEM X-Series</text>
+            <text x="290" y="293" fill="#94a3b8" font-size="10" text-anchor="middle">$235 • 7-Seg LED</text>
+
+            <!-- Cheap Analog / Stepper -->
+            <circle cx="495" cy="292" r="23" fill="rgba(148,163,184,0.1)" stroke="#475569" stroke-width="1.5"/>
+            <text x="495" y="289" fill="#94a3b8" font-size="10.5" font-weight="700" text-anchor="middle">Cheap Steppers</text>
+            <text x="495" y="303" fill="#64748b" font-size="9.5" text-anchor="middle">$75 • Brass Senders</text>
+
+            <!-- Top-Right Winner: ASCEND $99 -->
+            <circle cx="545" cy="86" r="72" fill="url(#ascendGlow)"/>
+            <circle cx="545" cy="86" r="36" fill="rgba(0,230,118,0.22)" stroke="#00e676" stroke-width="3"/>
+            <text x="545" y="81" fill="#ffffff" font-size="13.5" font-weight="900" text-anchor="middle">ASCEND 360</text>
+            <text x="545" y="99" fill="#00e676" font-size="13" font-weight="900" text-anchor="middle">$99 MSRP</text>
+            <rect x="444" y="132" width="202" height="26" rx="13" fill="#09231c" stroke="#00e676"/>
+            <text x="545" y="149" fill="#00d8ff" font-size="10.5" font-weight="800" text-anchor="middle">360×360 • 60 FPS • Bi-Dir CAN</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>STRATEGIC MOAT: WE RETAIL AT $99 WITH HEALTHY 62%–76% MARGINS WHERE $200 COMPETITORS CANNOT FOLLOW</span>
+        <span>SLIDE 02 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 03: THE SOLUTION & INTERACTIVE DAY/NIGHT SHOWCASE
+         ===================================================================== -->
+    <section class="slide" data-title="The Solution: Modular 360° CAN Pods">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">03 // Product Overview</div>
+          <h2 class="slide-title">One $99 Universal Pod. Every Channel in the Car.</h2>
+          <p class="slide-subtitle">Edge-to-edge 1.85" (360×360) capacitive touch IPS inside a 52mm anodized housing—with period-correct OEM night themes.</p>
+        </div>
+        <div class="theme-toggle-group" role="group" aria-label="Cluster Theme Preview">
+          <button type="button" class="theme-toggle-btn" id="deckDayBtn" aria-pressed="true">☀ DAYLIGHT RACE (#00D8FF)</button>
+          <button type="button" class="theme-toggle-btn indigo" id="deckNightBtn" aria-pressed="false">☾ VW B5.5 INDIGO (#FF1E1E)</button>
+        </div>
+      </div>
+
+      <div class="grid-12" style="align-items:center; flex:1;">
+        <div class="col-7">
+          <div class="cluster-frame" style="border-color:rgba(0,216,255,0.32);">
+            <img id="deckClusterImg" src="assets/cockpit-daylight-8pod.png" alt="8-Pod Cluster Preview" />
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-block-start:0.55rem; font-size:0.76rem; color:var(--text-muted); font-family:var(--font-mono);">
+            <span id="deckThemeCaption">ACTIVE PALETTE: MATTE CARBON #07080B + CYAN #00D8FF (DAYLIGHT HIGH-CONTRAST)</span>
+            <span>CLICK BUTTONS ABOVE TO SWITCH LIVE RENDER ↑</span>
+          </div>
+        </div>
+
+        <div class="col-5" style="display:flex; flex-direction:column; gap:0.8rem;">
+          <div class="card accent-cyan">
+            <h3 style="font-size:0.95rem; color:var(--cyan);">Zero-SKU Bloat: Single-Binary Fleet Architecture</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary); margin:0.35rem 0 0; line-height:1.45;">
+              We manufacture and stock <strong>one universal $99 gauge SKU</strong>. Swipe down from the top bezel on any pod to assign <code>Pod 0</code>–<code>Pod 7</code> in NVS flash—configuring boot face, <code>0x620 + role</code> CAN TX ID, and a staggered <code>role × 65 ms</code> backlight power-on cascade.
+            </p>
+          </div>
+
+          <div class="card accent-emerald">
+            <h3 style="font-size:0.95rem; color:var(--emerald);">2 Pods for the Price of 1 Competitor</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary); margin:0.35rem 0 0; line-height:1.45;">
+              Even a $99 single-pod buyer gets all 8 horizontal tiles at 60 FPS—and for $279 (3-Pack) or $359 (4-Pack), builders outfit an entire A-pillar or console for less than two legacy gauges.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.95rem;">Chameleon OEM Restomod Night Themes</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary); margin:0.35rem 0 0; line-height:1.45;">
+              Automatically tracks the vehicle's CAN headlight bit (<code>0x617 Bit 0</code>) to transition from glare-proof Daylight Race into authentic Wolfsburg Indigo/Crimson, BMW Amber, or Porsche Green.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>INVENTORY EFFICIENCY: 1 UNIVERSAL HARDWARE SKU SERVES $99 SINGLE ORDERS TO $679 8-POD SYSTEMS</span>
+        <span>SLIDE 03 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 04: DEEP-TECH HARDWARE & DUAL-CORE PIPELINE INFOGRAPHIC
+         ===================================================================== -->
+    <section class="slide" data-title="Deep-Tech Architecture Infographic">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">04 // Silicon &amp; Firmware Moat</div>
+          <h2 class="slide-title">Deterministic Dual-Core 1 Mbps CAN + 80 MHz QSPI Engine</h2>
+          <p class="slide-subtitle">How we squeeze $2,500 motorsport dash smoothness out of an $18 smartwatch-scale QSPI optical module with 88% flash headroom remaining.</p>
+        </div>
+        <span class="header-kpi-pill">ZERO CPU INTERRUPT FLOODING</span>
+      </div>
+
+      <div class="card" style="flex:1; display:flex; flex-direction:column; justify-content:center; padding:1.1rem 1.25rem;">
+        <svg viewBox="0 0 1160 365" width="100%" height="100%" role="img" aria-label="Dual-core ESP32-S3R8 pipeline infographic from 1 Mbps CAN bus through SJA1000 silicon filter, Core 0 TWAI, atomic state store, to Core 1 PSRAM QSPI display">
+          <defs>
+            <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#00d8ff"/>
+            </marker>
+            <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#00e676"/>
+            </marker>
+          </defs>
+
+          <!-- Stage 1 -->
+          <rect x="14" y="34" width="205" height="296" rx="12" fill="#0b101b" stroke="rgba(148,163,184,0.28)" stroke-width="1.5"/>
+          <text x="116" y="64" fill="#00d8ff" font-size="11" font-weight="800" text-anchor="middle">1. VEHICLE CAN BUS</text>
+          <text x="116" y="83" fill="#94a3b8" font-size="10.5" text-anchor="middle">ISO 11898 • 1 Mbps @ 50 Hz</text>
+          <rect x="30" y="104" width="173" height="44" rx="7" fill="#121a2b" stroke="rgba(0,216,255,0.3)"/>
+          <text x="116" y="124" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">ECU &amp; Powertrain</text>
+          <text x="116" y="139" fill="#8494a9" font-size="9.5" text-anchor="middle">0x610..0x615 (Boost/EGT/Fuel)</text>
+          <rect x="30" y="160" width="173" height="44" rx="7" fill="#121a2b" stroke="rgba(0,216,255,0.3)"/>
+          <text x="116" y="180" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">Active Mag-Ride</text>
+          <text x="116" y="195" fill="#8494a9" font-size="9.5" text-anchor="middle">0x616 (4-Corner mA + Ride mm)</text>
+          <rect x="30" y="216" width="173" height="44" rx="7" fill="#121a2b" stroke="rgba(0,230,118,0.35)"/>
+          <text x="116" y="236" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">Jetson Orin / Safety GW</text>
+          <text x="116" y="251" fill="#00e676" font-size="9.5" text-anchor="middle">0x617 RX &lt;-&gt; 0x620+r Pod TX</text>
+          <text x="116" y="296" fill="#ffb020" font-size="10" font-weight="700" text-anchor="middle">400+ Frames/sec Broadcast</text>
+
+          <path d="M222 182 L262 182" stroke="#00d8ff" stroke-width="3" marker-end="url(#arrowCyan)"/>
+
+          <!-- Stage 2 -->
+          <rect x="268" y="34" width="250" height="296" rx="12" fill="#0c1522" stroke="#00d8ff" stroke-width="1.8"/>
+          <text x="393" y="64" fill="#00d8ff" font-size="11" font-weight="800" text-anchor="middle">2. ESP32-S3 CORE 0 (REAL-TIME)</text>
+          <text x="393" y="83" fill="#94a3b8" font-size="10.5" text-anchor="middle">Dedicated TWAI Driver + Silicon Filter</text>
+          <rect x="286" y="102" width="214" height="62" rx="8" fill="#09222e" stroke="#00d8ff"/>
+          <text x="393" y="124" fill="#ffffff" font-size="11" font-weight="700" text-anchor="middle">SJA1000 Hardware Mask</text>
+          <text x="393" y="141" fill="#00d8ff" font-size="10" font-family="monospace" text-anchor="middle">code: 0x610&lt;&lt;21 | mask: ~0x7F8</text>
+          <text x="393" y="156" fill="#00e676" font-size="9.5" text-anchor="middle">Drops noisy ECU IDs in silicon (0% CPU)</text>
+          <rect x="286" y="178" width="214" height="58" rx="8" fill="#121a2b" stroke="rgba(148,163,184,0.25)"/>
+          <text x="393" y="200" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">Auto Bus-Off Recovery</text>
+          <text x="393" y="218" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Self-healing TWAI state machine + Watchdog</text>
+          <rect x="286" y="250" width="214" height="58" rx="8" fill="#121a2b" stroke="rgba(148,163,184,0.25)"/>
+          <text x="393" y="272" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">Compile-Time Packed C Structs</text>
+          <text x="393" y="290" fill="#ffb020" font-size="9.5" font-family="monospace" text-anchor="middle">static_assert(sizeof == 8)</text>
+
+          <path d="M522 182 L562 182" stroke="#00e676" stroke-width="3" marker-end="url(#arrowEmerald)"/>
+
+          <!-- Stage 3 -->
+          <rect x="568" y="34" width="244" height="296" rx="12" fill="#0b121c" stroke="rgba(0,230,118,0.45)" stroke-width="1.6"/>
+          <text x="690" y="64" fill="#00e676" font-size="11" font-weight="800" text-anchor="middle">3. ATOMIC STATE &amp; SAFETY</text>
+          <text x="690" y="83" fill="#94a3b8" font-size="10.5" text-anchor="middle">Cross-Platform Shared C++ Core</text>
+          <rect x="586" y="104" width="208" height="58" rx="8" fill="#121d28" stroke="rgba(0,230,118,0.3)"/>
+          <text x="690" y="126" fill="#ffffff" font-size="11" font-weight="700" text-anchor="middle">Mutex Snapshot + Peak-Hold</text>
+          <text x="690" y="144" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Integer hypot G-force (isqrt32) + 13 Peaks</text>
+          <rect x="586" y="176" width="208" height="64" rx="8" fill="rgba(255,30,30,0.12)" stroke="rgba(255,30,30,0.5)"/>
+          <text x="690" y="198" fill="#ff6b6b" font-size="11" font-weight="700" text-anchor="middle">6.02 Hz Priority Strobe Engine</text>
+          <text x="690" y="214" fill="#f8fafc" font-size="9.5" text-anchor="middle">EGT ≥1550°F • Oil &lt;15 PSI • WMI Fault</text>
+          <text x="690" y="229" fill="#ffb020" font-size="9.5" text-anchor="middle">&gt;1000ms Timeout -&gt; NO CAN BUS Alert</text>
+          <rect x="586" y="254" width="208" height="54" rx="8" fill="#121a2b" stroke="rgba(148,163,184,0.25)"/>
+          <text x="690" y="275" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">ESP32 NVS Role Persistence</text>
+          <text x="690" y="292" fill="#8494a9" font-size="9.5" text-anchor="middle">Pod Role (0..7) • Theme • PWM Brightness</text>
+
+          <path d="M816 182 L856 182" stroke="#00d8ff" stroke-width="3" marker-end="url(#arrowCyan)"/>
+
+          <!-- Stage 4 -->
+          <rect x="862" y="34" width="284" height="296" rx="12" fill="#0d1322" stroke="#00d8ff" stroke-width="1.8"/>
+          <text x="1004" y="64" fill="#00d8ff" font-size="11" font-weight="800" text-anchor="middle">4. CORE 1: 60 FPS QSPI DMA</text>
+          <text x="1004" y="83" fill="#94a3b8" font-size="10.5" text-anchor="middle">$18 Module • 8 MB Octal PSRAM</text>
+          <rect x="880" y="104" width="248" height="60" rx="8" fill="#09222e" stroke="#00d8ff"/>
+          <text x="1004" y="126" fill="#ffffff" font-size="11" font-weight="700" text-anchor="middle">Full-Frame Double Buffering</text>
+          <text x="1004" y="143" fill="#00d8ff" font-size="10" font-family="monospace" text-anchor="middle">2 × 259.2 KB RGB565 in OPI PSRAM</text>
+          <text x="1004" y="157" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Zero scanline tearing • Async SPI2 DMA</text>
+          <rect x="880" y="178" width="248" height="58" rx="8" fill="#121a2b" stroke="rgba(148,163,184,0.25)"/>
+          <text x="1004" y="200" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">Quantized Dirty-Flag Delta UI</text>
+          <text x="1004" y="218" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Arcs &amp; labels redraw only on value delta</text>
+          <rect x="880" y="250" width="248" height="58" rx="8" fill="rgba(0,230,118,0.1)" stroke="rgba(0,230,118,0.4)"/>
+          <text x="1004" y="272" fill="#00e676" font-size="11" font-weight="800" text-anchor="middle">ST77916 80 MHz Quad-SPI IPS</text>
+          <text x="1004" y="290" fill="#f8fafc" font-size="10" text-anchor="middle">360×360 (129.6K px vs Flock's 57.6K px)</text>
+        </svg>
+      </div>
+
+      <div class="grid-4">
+        <div class="card"><span class="tag tag-cyan">7.4% SRAM USED</span> <span style="font-size:0.8rem; color:var(--text-secondary); margin-inline-start:0.4rem;">92.6% free for OTA &amp; logging</span></div>
+        <div class="card"><span class="tag tag-emerald">11.3% FLASH USED</span> <span style="font-size:0.8rem; color:var(--text-secondary); margin-inline-start:0.4rem;">Room for 20+ ECU profiles</span></div>
+        <div class="card"><span class="tag tag-amber">80 MHz QSPI</span> <span style="font-size:0.8rem; color:var(--text-secondary); margin-inline-start:0.4rem;">4× bandwidth vs standard SPI</span></div>
+        <div class="card"><span class="tag tag-crimson">65 ms CASCADE</span> <span style="font-size:0.8rem; color:var(--text-secondary); margin-inline-start:0.4rem;">Eliminates 8-pod 5V inrush spike</span></div>
+      </div>
+
+      <div class="slide-footer">
+        <span>HARDWARE/SOFTWARE CO-DESIGN: $18 SMARTWATCH SUPPLY CHAIN DELIVERS $2,500 RACE-DASH PERFORMANCE</span>
+        <span>SLIDE 04 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 05: SOFTWARE MOAT — MACOS DIGITAL TWIN & STUDIO FLYWHEEL
+         ===================================================================== -->
+    <section class="slide" data-title="Software Moat: iOS AI Gauge Creator & Twin">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">05 // iOS Companion, AI Studio &amp; Desktop Twin</div>
+          <h2 class="slide-title">ASCEND Studio iOS App: Prompt Any Gauge &amp; Beam Over BLE in 0.6s</h2>
+          <p class="slide-subtitle">While $200 FlockGauge forces manual 240×240 bitmap cropping, our native SwiftUI iOS app mirrors the 8-pod cockpit at 60 FPS and includes an <strong>AI-Powered Gauge Creator</strong> that beams custom vector LVGL faces over BLE 5.0.</p>
+        </div>
+        <a href="ios-app-preview.html" class="ctrl-btn primary" style="flex-shrink:0;">Try Live iOS AI App ↗</a>
+      </div>
+
+      <div class="grid-12" style="flex:1; align-items:stretch;">
+        <div class="col-6" style="display:flex; flex-direction:column; gap:0.8rem; justify-content:space-between;">
+          <div class="cluster-frame" style="flex:1; max-height:290px;">
+            <img src="assets/ios-ai-gauge-app.png" alt="iPhone 16 Pro running ASCEND Studio AI Gauge Creator beside 52mm CNC pod" />
+          </div>
+          <div class="card accent-cyan">
+            <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--cyan);">PROMPT → 360×360 VECTOR LVGL → BLE 5.0 OTA</div>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin:0.3rem 0 0; line-height:1.45;">
+              Type <em>"Porsche 993 VDO warm amber boost + oil dial"</em> or <em>"90s JDM Tomei green AFR"</em> on your iPhone—AI synthesizes structured hex palettes, sweep angles, tick geometry, and redline strobes into a <code>&lt;512B</code> NVS manifest beamed instantaneously to any pod.
+            </p>
+          </div>
+        </div>
+
+        <div class="col-6" style="display:flex; flex-direction:column; gap:0.85rem; justify-content:space-between;">
+          <div class="card accent-emerald">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:0.98rem;">1. Pocket 8-Pod Live Cockpit + Wireless Setup</h3>
+              <span class="tag tag-emerald">SWIFTUI + BLE 5.0</span>
+            </div>
+            <ul class="bullet-list">
+              <li>Mirrors all 8 circular 60 FPS gauges live on iPhone (<code>ios/AscendStudio/</code>)—acting as a 9th cockpit screen or pit-crew telemetry monitor.</li>
+              <li>1-tap wireless ECU protocol switching (Haltech, Link G4X, MoTeC, Hondata, OBD-II) &amp; NVS Pod Role assignment.</li>
+            </ul>
+          </div>
+
+          <div class="card accent-cyan">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:0.98rem;">2. High-Margin Recurring Revenue ($5.99/mo Pro)</h3>
+              <span class="tag tag-cyan">88% APP MARGIN</span>
+            </div>
+            <ul class="bullet-list">
+              <li>Core iOS dashboard &amp; ECU sync ship <strong>free</strong> with every $99 pod; <strong>ASCEND AI Studio Pro ($5.99/mo or $49/yr)</strong> unlocks unlimited AI dial generation, custom startup crests, &amp; cloud session logs.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:0.98rem;">3. Native macOS SDL2 Simulator (&lt;2s Build)</h3>
+              <span class="tag tag-amber">ZERO-CAC FUNNEL</span>
+            </div>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin:0.35rem 0 0; line-height:1.45;">
+              100% shared C++ firmware compiles natively on Apple Silicon for desktop showroom demos and zero-CAC customer acquisition.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>TRIPLE-PLATFORM ECOSYSTEM: ESP32-S3 POD FIRMWARE + SWIFTUI iOS AI APP + NATIVE MACOS TWIN</span>
+        <span>SLIDE 05 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 06: ALL 8 BI-DIRECTIONAL INSTRUMENT FACES
+         ===================================================================== -->
+    <section class="slide" data-title="8-Pod Bi-Directional Ecosystem">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">06 // Bi-Directional HMI Ecosystem</div>
+          <h2 class="slide-title">Beyond Read-Only $200 Gauges: Active Cockpit Command Pods</h2>
+          <p class="slide-subtitle">Unlike FlockGauge or AEM (read-only displays), every $99 ASCEND pod both listens at 50 Hz (<code>0x610..0x617</code>) and transmits tactile touch commands (<code>0x620 + role</code>) back to the car.</p>
+        </div>
+        <span class="header-kpi-pill">32+ LIVE CHANNELS</span>
+      </div>
+
+      <div class="grid-4" style="flex:1; align-content:stretch;">
+        <div class="card accent-cyan">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-cyan">POD 0</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">0x610</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Compound Boost</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;">Concentric 270° Total Boost (<code>0–70 PSI</code>) + Inner LP Stage (<code>0–45 PSI</code>), radial peak-hold needle, Baro <code>kPa</code> &amp; Charge <code>IAT °F</code>.</p>
+        </div>
+
+        <div class="card accent-amber">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-amber">POD 1</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">0x611</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Dual Pre-Turbo EGT</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;">HP &amp; LP EGT (<code>200–1800°F</code>) with dynamic Green/Amber/Crimson color staging, live interstage <code>ΔT</code>, &amp; digital <code>RPM</code>.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-cyan">POD 2</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">0x612</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Engine Vitals</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;"><code>0–100 PSI</code> Oil Pressure arc with <code>&lt;15 PSI</code> low-pressure strobe zone, Oil <code>°F</code>, Coolant <code>°F</code>, and Alternator <code>Volts</code>.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-cyan">POD 3</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">0x613</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Fuel &amp; Wideband λ</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;"><code>0.65–1.60 λ</code> Wideband arc, live combustion state pill, High-Pressure Tandem PSI, Lift Pump PSI, &amp; Fuel Cooler <code>°F</code>.</p>
+        </div>
+
+        <div class="card accent-crimson">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-crimson">POD 4</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">0x614</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Tri-Injectables</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;">3-channel motorsport progress bars: Water-Methanol (<code>%</code> + <code>cc/min</code> + Tank), Propane <code>PSI</code>, &amp; Nitrous <code>SAFE/ARMED</code>.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-cyan">POD 5</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">0x615</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Drivetrain &amp; Slip</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;">Center Gear Indicator (<code>R, N, 1–6</code>) flanked by opposing Gearbox <code>°F</code> &amp; Rear Diff <code>°F</code> arcs, <code>MPH</code>, &amp; Wheel Slip <code>%</code>.</p>
+        </div>
+
+        <div class="card accent-emerald">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-emerald">POD 6 • TX</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--emerald);">0x616 / 0x626</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Active Mag-Ride</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;">Top-down chassis vector + 4-corner damper <code>mA</code> &amp; ride height <code>mm</code> + <strong>interactive touch button</strong> cycling <code>STREET / ATTACK / ORIN-RL</code>.</p>
+        </div>
+
+        <div class="card accent-emerald">
+          <div style="display:flex; justify-content:space-between;"><span class="tag tag-emerald">POD 7 • TX</span><span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--emerald);">0x617 / 0x627</span></div>
+          <h3 style="font-size:0.96rem; margin-block-start:0.45rem;">Race Master G-Meter</h3>
+          <p style="font-size:0.8rem; color:var(--text-secondary); line-height:1.42; margin:0.35rem 0 0;"><code>1.5G</code> 2D Friction Circle with 16-point fading trail, live Sector <code>Δ (-0.84s)</code>, &amp; tactile <strong><code>MARK LOG</code></strong> telemetry flag trigger.</p>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>BI-DIRECTIONAL ADVANTAGE: REDUCES $450 CAN KEYPADS &amp; CONSOLE SWITCHES</span>
+        <span>SLIDE 06 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 07: MARKET OPPORTUNITY (TAM / SAM / SOM INFOGRAPHIC)
+         ===================================================================== -->
+    <section class="slide" data-title="Market Size: TAM / SAM / SOM">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">07 // Market Expansion via $99 Price Point</div>
+          <h2 class="slide-title">$99 Expands Our Addressable Market into Mainstream Enthusiasts</h2>
+          <p class="slide-subtitle">At $200+, digital CAN gauges were reserved for big-budget builds. At $99 (or $148 w/ plug-and-play OBD-II bridge), every daily-driven WRX, GTI, Miata, Civic Type R, &amp; Tacoma becomes a buyer.</p>
+        </div>
+        <span class="header-kpi-pill">3.4× VOLUME EXPANSION</span>
+      </div>
+
+      <div class="grid-12" style="flex:1; align-items:center;">
+        <div class="col-6 card" style="height:100%; display:flex; flex-direction:column; justify-content:center;">
+          <svg viewBox="0 0 540 360" width="100%" height="100%" role="img" aria-label="Concentric market sizing graphic: $4.8B TAM, $820M Expanded SAM, $36.8M Year 5 SOM">
+            <circle cx="205" cy="185" r="158" fill="rgba(46,91,255,0.10)" stroke="#2e5bff" stroke-width="2"/>
+            <circle cx="205" cy="228" r="112" fill="rgba(0,216,255,0.12)" stroke="#00d8ff" stroke-width="2.2"/>
+            <circle cx="205" cy="278" r="58" fill="rgba(0,230,118,0.22)" stroke="#00e676" stroke-width="2.8"/>
+
+            <text x="205" y="64" fill="#93c5fd" font-size="13" font-weight="800" text-anchor="middle">TAM: $4.8B</text>
+            <text x="205" y="82" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Global Motorsport &amp; Specialty</text>
+            <text x="205" y="96" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Performance Electronics</text>
+
+            <text x="205" y="152" fill="#00d8ff" font-size="13" font-weight="800" text-anchor="middle">SAM: $820M</text>
+            <text x="205" y="169" fill="#e2e8f0" font-size="10.5" text-anchor="middle">52mm Gauges, OBD-II Pods</text>
+            <text x="205" y="183" fill="#e2e8f0" font-size="10.5" text-anchor="middle">&amp; Standalone ECU Displays</text>
+
+            <text x="205" y="274" fill="#ffffff" font-size="14" font-weight="900" text-anchor="middle">SOM: $36.8M</text>
+            <text x="205" y="292" fill="#00e676" font-size="10.5" font-weight="700" text-anchor="middle">Year 5 Target (360K Pods)</text>
+
+            <line x1="334" y1="92" x2="380" y2="92" stroke="#2e5bff" stroke-width="1.5"/>
+            <text x="386" y="88" fill="#f8fafc" font-size="11.5" font-weight="700">SEMA + EU/JP/ANZ</text>
+            <text x="386" y="103" fill="#8494a9" font-size="10">Track, Street Tuner, Diesel, Off-Road</text>
+
+            <line x1="316" y1="215" x2="380" y2="215" stroke="#00d8ff" stroke-width="1.5"/>
+            <text x="386" y="211" fill="#00d8ff" font-size="11.5" font-weight="700">~2.1M Enthusiast Cars/Yr</text>
+            <text x="386" y="226" fill="#8494a9" font-size="10">Unlocked by &lt;$100 Entry Price</text>
+
+            <line x1="263" y1="282" x2="380" y2="282" stroke="#00e676" stroke-width="2"/>
+            <text x="386" y="278" fill="#00e676" font-size="11.5" font-weight="700">~100K Cars / Yr 5</text>
+            <text x="386" y="293" fill="#8494a9" font-size="10">3.6 Pods Avg per Customer</text>
+          </svg>
+        </div>
+
+        <div class="col-6" style="display:flex; flex-direction:column; gap:0.85rem;">
+          <div class="card accent-cyan">
+            <h3 style="font-size:0.98rem;">Segment 1: Street/Track OBD-II &amp; Flash-Tune Cars ($340M)</h3>
+            <p style="font-size:0.83rem; color:var(--text-secondary); margin:0.3rem 0 0; line-height:1.45;">
+              Stage-1/2 GTI, WRX, Civic Si/Type R, BMW B58, &amp; Tacoma owners who balked at $200 FlockGauge jump immediately at a <strong>$99 pod + $49 OBD-II CAN bridge</strong>.
+            </p>
+          </div>
+          <div class="card accent-emerald">
+            <h3 style="font-size:0.98rem;">Segment 2: Standalone ECU &amp; Restomod Builds ($310M)</h3>
+            <p style="font-size:0.83rem; color:var(--text-secondary); margin:0.3rem 0 0; line-height:1.45;">
+              Haltech, Link, MaxxECU, Holley, &amp; RusEFI builders order <strong>$279 Trio</strong>, <strong>$359 Quad</strong>, and <strong>$679 8-Pod</strong> packages with period-correct Indigo/Amber night lighting.
+            </p>
+          </div>
+          <div class="card accent-amber">
+            <h3 style="font-size:0.98rem;">Segment 3: Compound-Turbo Diesel &amp; UTVs ($170M)</h3>
+            <p style="font-size:0.83rem; color:var(--text-secondary); margin:0.3rem 0 0; line-height:1.45;">
+              Cummins/Duramax/Powerstroke &amp; TDI trucks needing dual 1800°F EGTs, 70 PSI compound boost, water-meth flow, &amp; trans temp—at less than half of Banks iDash.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>BOTTOM-UP SOM: 100,000 ORDERS × $327 BLENDED HW BASKET + $4.1M STUDIO SAAS = $36.8M</span>
+        <span>SLIDE 07 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 08: UNIT ECONOMICS & REAL $18 SCREEN BOM WATERFALL
+         ===================================================================== -->
+    <section class="slide" data-title="Unit Economics & <$40 BOM">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">08 // Verified Hardware BOM &amp; Gross Margin</div>
+          <h2 class="slide-title">$18 Display Module → $37.40 All-In Cost → $99 Category Killer</h2>
+          <p class="slide-subtitle">Because our integrated `ESP32-S3R8 + 360×360 QSPI Touch` module costs just <strong>$18</strong> today, we hit <strong>62.2% Day-1 DTC margin</strong> at $99 MSRP—and scale to <strong>76.0% margin ($23.80 COGS)</strong> at volume.</p>
+        </div>
+        <span class="header-kpi-pill">62.2% → 76.0% DTC MARGIN</span>
+      </div>
+
+      <div class="grid-12" style="flex:1; align-items:stretch;">
+        <div class="col-7 card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="font-size:1rem;">Single-Pod Landed COGS Breakdown vs. $99 MSRP</h3>
+            <span class="tag tag-emerald">50% CHEAPER THAN $200 FLOCKGAUGE</span>
+          </div>
+
+          <svg viewBox="0 0 640 270" width="100%" height="100%" role="img" aria-label="Stacked horizontal cost vs margin chart at Batch 1 ($37.40 COGS including $18 screen, 62.2% margin at $99) and 10K Scale ($23.80 COGS, 76.0% margin at $99)">
+            <!-- Batch 1 (<$40 Actual BOM) -->
+            <text x="12" y="34" fill="#f8fafc" font-size="12" font-weight="700">Today (Batch 1) — $99 MSRP | $37.40 All-In COGS (&lt;$40!) | 62.2% Gross Margin</text>
+            <rect x="12" y="46" width="112" height="42" rx="4" fill="#2e5bff"/>
+            <rect x="126" y="46" width="63" height="42" rx="4" fill="#ffb020"/>
+            <rect x="191" y="46" width="57" height="42" rx="4" fill="#94a3b8"/>
+            <rect x="250" y="46" width="374" height="42" rx="4" fill="rgba(0,230,118,0.22)" stroke="#00e676" stroke-width="1.8"/>
+            <text x="68" y="71" fill="#ffffff" font-size="11" font-family="monospace" font-weight="700" text-anchor="middle">$18 LCD</text>
+            <text x="437" y="72" fill="#00e676" font-size="13" font-family="monospace" font-weight="800" text-anchor="middle">+$61.60 PROFIT / POD (62.2%)</text>
+            <text x="12" y="106" fill="#94a3b8" font-size="10">■ $18.00 S3R8 + 360×360 QSPI Touch   ■ $10.20 52mm Anodized Housing   ■ $9.20 CAN/Buck PCB + DTM Pigtail + Box</text>
+
+            <!-- Scale (10,000+ units Custom PCBA) -->
+            <text x="12" y="154" fill="#00d8ff" font-size="12" font-weight="700">Scale DFM (10K+ Pods) — $99 MSRP | $23.80 Landed COGS | 76.0% DTC Margin</text>
+            <rect x="12" y="166" width="76" height="42" rx="4" fill="#2e5bff"/>
+            <rect x="90" y="166" width="36" height="42" rx="4" fill="#ffb020"/>
+            <rect x="128" y="166" width="35" height="42" rx="4" fill="#94a3b8"/>
+            <rect x="165" y="166" width="459" height="42" rx="4" fill="rgba(0,216,255,0.22)" stroke="#00d8ff" stroke-width="2"/>
+            <text x="50" y="191" fill="#ffffff" font-size="10" font-family="monospace" font-weight="700" text-anchor="middle">$12.40</text>
+            <text x="394" y="192" fill="#00d8ff" font-size="13" font-family="monospace" font-weight="800" text-anchor="middle">+$75.20 PROFIT / POD (76.0% DTC / 66.9% B2B)</text>
+            <text x="12" y="226" fill="#94a3b8" font-size="10">■ $12.40 Direct Panel + S3R8 Reel   ■ $5.80 Die-Cast/CNC 52mm Body   ■ $5.60 Single-Board Auto PCBA + Molded DTM</text>
+          </svg>
+
+          <div style="font-size:0.8rem; color:var(--text-secondary); background:#0a0d14; padding:0.65rem 0.85rem; border-radius:8px; border:1px solid var(--border-subtle);">
+            <strong>High-Margin Attach Boosters:</strong> 72% of orders attach a <strong>$29 ECU PnP Cable</strong> ($4.80 COGS = <strong>83% margin</strong>) or <strong>$49 OBD-II CAN Bridge</strong> ($11.50 COGS = <strong>76% margin</strong>), lifting blended basket margin even higher.
+          </div>
+        </div>
+
+        <div class="col-5" style="display:flex; flex-direction:column; gap:0.75rem; justify-content:space-between;">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Single 360™ Pod (1×)</strong>
+              <span class="tag tag-emerald">$99 MSRP</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-block-start:0.3rem;">Impulse-buy wedge (50% under $200 FlockGauge). Batch-1 COGS: <code>$37.40</code> → Scale: <code>$23.80</code>.</div>
+          </div>
+
+          <div class="card accent-cyan">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Trio (3×) &amp; Quad Track Pack (4×)</strong>
+              <span class="tag tag-cyan">$279 / $359</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-block-start:0.3rem;">64% of orders! 4 gauges for less than 2 competitor gauges. Scale profit: <strong>+$260 / Quad Pack</strong>.</div>
+          </div>
+
+          <div class="card accent-emerald">
+            <div style="display:flex; justify-content:between; align-items:center; justify-content:space-between;">
+              <strong>8-Pod Pro Cockpit System</strong>
+              <span class="tag tag-emerald">$679 MSRP</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-block-start:0.3rem;">Full Pikes Peak 8-pod cluster + CAN hub. Scale COGS: <code>$198</code> (<strong>+$481 gross profit / kit</strong>).</div>
+          </div>
+
+          <div class="card accent-amber">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>ECU PnP Cables &amp; Studio SaaS</strong>
+              <span class="tag tag-amber">$29–$49 + $6/mo</span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-block-start:0.3rem;">83% margin pre-pinned ECU harnesses + 88% margin custom dial &amp; cloud log subscription.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>ZERO SUBSIDY HARDWARE: PROFITABLE ON UNIT #1 AT $99 WHILE LOCKING OUT $200 COMPETITORS</span>
+        <span>SLIDE 08 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 09: COMPETITIVE LANDSCAPE TABLE (FEATURING FLOCKGAUGE)
+         ===================================================================== -->
+    <section class="slide" data-title="Competitive Matrix vs. FlockGauge">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">09 // Head-to-Head Competitive Matrix</div>
+          <h2 class="slide-title">2.25× More Pixels &amp; Bi-Directional CAN at Half of FlockGauge's Price</h2>
+          <p class="slide-subtitle">Direct comparison against FlockGauge ($200), AEM X-Series ($235), Banks iDash ($319+), and full race dashes.</p>
+        </div>
+        <span class="header-kpi-pill">50% COST ADVANTAGE</span>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="comp-matrix-caption" class="table-wrapper" style="flex:1;">
+        <table style="--label-2:'ASCEND 360 ($99)'; --label-3:'FlockGauge ($200)'; --label-4:'AEM X-Series ($235)'; --label-5:'Banks iDash ($319+)'; --label-6:'MoTeC C125 Dash';">
+          <caption id="comp-matrix-caption">Head-to-head comparison against FlockGauge, AEM, Banks iDash, and MoTeC</caption>
+          <thead>
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col" style="color:var(--cyan);">ASCEND 360™ Pod</th>
+              <th scope="col" style="color:#ff8080;">FlockGauge (52mm)</th>
+              <th scope="col">AEM X-Series</th>
+              <th scope="col">Banks iDash 1.8"</th>
+              <th scope="col">MoTeC C125 / AiM</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight-row">
+              <th scope="row">Single Gauge MSRP</th>
+              <td style="color:var(--emerald); font-weight:900;">$99 (All 8 Tiles!)</td>
+              <td style="color:#ff8080; font-weight:700;">~$200 (+OBD/CAN extra)</td>
+              <td>$235</td>
+              <td>$319–$429</td>
+              <td>$2,495–$4,200</td>
+            </tr>
+            <tr>
+              <th scope="row">4-Pod Cockpit Cost</th>
+              <td style="color:var(--emerald); font-weight:800;">$359 Quad Pack</td>
+              <td>~$800 (4 × $200)</td>
+              <td>$940 (4 × $235)</td>
+              <td>$1,276+</td>
+              <td>$2,495+</td>
+            </tr>
+            <tr>
+              <th scope="row">Screen Resolution</th>
+              <td style="color:var(--cyan); font-weight:700;">360×360 IPS (129.6K px)</td>
+              <td>240×240 LCD (57.6K px)</td>
+              <td>7-Segment LED</td>
+              <td>240×240 LCD</td>
+              <td>800×480 TFT</td>
+            </tr>
+            <tr>
+              <th scope="row">Render Pipeline &amp; FPS</th>
+              <td style="color:var(--cyan); font-weight:700;">60 FPS (80MHz QSPI DMA)</td>
+              <td>Standard SPI</td>
+              <td>LED Multiplex</td>
+              <td>~15–20 FPS</td>
+              <td>50 FPS</td>
+            </tr>
+            <tr>
+              <th scope="row">Bi-Directional CAN TX</th>
+              <td style="color:var(--emerald); font-weight:700;">Yes (Susp / Log / Ack)</td>
+              <td>No (Read-Only CAN/OBD)</td>
+              <td>No (Read-Only)</td>
+              <td>Proprietary Bus</td>
+              <td>Requires $450 Keypad</td>
+            </tr>
+            <tr>
+              <th scope="row">Multi-Pod Sync Strobe</th>
+              <td style="color:var(--emerald); font-weight:700;">6 Hz Across All 8 Pods</td>
+              <td>Single-Pod LED/Buzzer</td>
+              <td>Single-Pod LED</td>
+              <td>Single Screen</td>
+              <td>Single Dash Bar</td>
+            </tr>
+            <tr>
+              <th scope="row">iOS App &amp; AI Gauge Creator</th>
+              <td style="color:var(--emerald); font-weight:800;">SwiftUI 8-Pod Dash + AI Prompt → BLE</td>
+              <td>Manual 240×240 Image Upload</td>
+              <td>None</td>
+              <td>Basic Mobile App</td>
+              <td>Windows-Only PC</td>
+            </tr>
+            <tr>
+              <th scope="row">Native macOS Desktop Sim</th>
+              <td style="color:var(--emerald); font-weight:700;">Included (60 FPS SDL2)</td>
+              <td>None</td>
+              <td>None</td>
+              <td>None</td>
+              <td>Windows-Only Config</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="slide-footer">
+        <span>COMPETITIVE KNOCKOUT: HIGHER SPEC IN EVERY ROW AT 50% OF FLOCKGAUGE'S RETAIL PRICE</span>
+        <span>SLIDE 09 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 10: TRACTION & PIKES PEAK VALIDATION
+         ===================================================================== -->
+    <section class="slide" data-title="Traction & Pikes Peak Validation">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">10 // Engineering Validation &amp; Traction</div>
+          <h2 class="slide-title">Forged for Pikes Peak: "Project Mayo" 70-PSI Testbed</h2>
+          <p class="slide-subtitle">100% of our dual-target C++17 firmware, 8 circular instrument faces, 1 Mbps CAN wire protocol, and macOS Showroom Simulator are built and running today on $18 display hardware.</p>
+        </div>
+        <span class="header-kpi-pill">TRL-7 PRODUCTION READY</span>
+      </div>
+
+      <div class="grid-12" style="flex:1; align-items:stretch;">
+        <div class="col-6" style="display:flex; flex-direction:column; gap:0.85rem; justify-content:space-between;">
+          <div class="cluster-frame" style="flex:1; min-height:220px;">
+            <img src="assets/cockpit-installed-hero.png" alt="ASCEND Round CAN Gauges installed in Pikes Peak motorsport cockpit" onerror="this.src='assets/cockpit-indigo-8pod.png'" />
+          </div>
+          <div class="card accent-cyan">
+            <div style="font-family:var(--font-mono); font-size:0.72rem; color:var(--cyan);">EXTREME REAL-WORLD TORTURE TEST</div>
+            <div style="font-size:0.84rem; color:var(--text-secondary); margin-block-start:0.25rem; line-height:1.45;">
+              Engineered for a 9,390 ft → 14,115 ft Pikes Peak Hill-Climb 2004 VW Passat B5.5 Compound-Turbo TDI integrating BorgWarner S257SX-E + GTB2056VK turbos, Audi R8 Mag-Ride dampers, NXP S32K312 safety gateway, &amp; NVIDIA Jetson Orin.
+            </div>
+          </div>
+        </div>
+
+        <div class="col-6" style="display:flex; flex-direction:column; gap:0.8rem; justify-content:space-between;">
+          <div class="grid-2">
+            <div class="card accent-emerald">
+              <div class="metric-big" style="color:var(--emerald);">$37.40</div>
+              <div class="metric-label">Verified All-In Unit Cost</div>
+            </div>
+            <div class="card accent-cyan">
+              <div class="metric-big" style="color:var(--cyan);">&lt;2.0s</div>
+              <div class="metric-label">macOS Sim Build Time</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:0.98rem;">Completed Technical Milestones</h3>
+            <ul class="bullet-list">
+              <li><strong>Dual-Target PlatformIO Build:</strong> <code>[env:dfr1221_s3]</code> + <code>[env:macos_sim]</code> compiling cleanly with zero warnings.</li>
+              <li><strong>8 Production 360×360 Tiles:</strong> Vector chassis graphics, 16-point fading G-circle, concentric boost/EGT arcs, &amp; pull-down NVS Setup Drawer.</li>
+              <li><strong>Silicon-Filtered 1 Mbps TWAI:</strong> Validated 50 Hz 8-frame broadcast (400 fps) + automatic CAN Bus-Off recovery.</li>
+              <li><strong>Universal ECU Header Architecture:</strong> Clean 8-byte C structs ready for drop-in Haltech, Link, MoTeC, MaxxECU, Hondata, &amp; OBD-II adapters.</li>
+            </ul>
+          </div>
+
+          <div class="card accent-amber">
+            <h3 style="font-size:0.95rem; color:var(--amber);">Zero Display Tooling Risk</h3>
+            <p style="font-size:0.82rem; color:var(--text-secondary); margin:0.3rem 0 0;">
+              Built on high-volume $18 <code>ESP32-S3R8 + ST77916</code> QSPI modules available immediately in thousands—letting us ship Batch 1 right away with minimal upfront NRE.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>ZERO R&amp;D RISK ON CORE HMI: SHIPPING CODEBASE ALREADY VALIDATED AT 60 FPS</span>
+        <span>SLIDE 10 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 11: GO-TO-MARKET & CHANNEL STRATEGY INFOGRAPHIC
+         ===================================================================== -->
+    <section class="slide" data-title="Go-To-Market Flywheel">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">11 // Viral $99 Go-To-Market</div>
+          <h2 class="slide-title">"$99 vs. $200" Viral Creator Launch → Tuner Shop Checkout Counter</h2>
+          <p class="slide-subtitle">A sub-$100 60-FPS touchscreen CAN gauge practically markets itself across automotive YouTube, TikTok, and tuning shops.</p>
+        </div>
+        <span class="header-kpi-pill">CAC PAYBACK &lt; 1ST ORDER</span>
+      </div>
+
+      <div class="grid-3" style="flex:1; align-items:stretch;">
+        <div class="card accent-cyan" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="tag tag-cyan">PHASE 1 // MONTHS 1–6</span>
+            <h3 style="font-size:1.08rem; margin-block-start:0.55rem;">Viral "$99 Killer" Creator Seeding</h3>
+            <ul class="bullet-list">
+              <li><strong>Side-by-Side Comparison Reels:</strong> Seed 50 track/build creators comparing our $99 360×360 60-FPS pod side-by-side against $200–$250 gauges.</li>
+              <li><strong>Free macOS Simulator Funnel:</strong> Enthusiasts download the 8-Pod Simulator for free and convert into $279 Trio &amp; $359 Quad buyers.</li>
+              <li><strong>Community Launches:</strong> VAG/TDI, Honda/K-Series, Miata, WRX, &amp; Cummins forums.</li>
+            </ul>
+          </div>
+          <div style="border-block-start:1px solid var(--border-subtle); padding-block-start:0.65rem; font-family:var(--font-mono); font-size:0.76rem; color:var(--cyan);">
+            TARGET: 12,000 PODS YR 1 • $325 AVG BASKET
+          </div>
+        </div>
+
+        <div class="card accent-emerald" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="tag tag-emerald">PHASE 2 // MONTHS 6–18</span>
+            <h3 style="font-size:1.08rem; margin-block-start:0.55rem;">Tuner &amp; Dyno Counter Impulse Display</h3>
+            <ul class="bullet-list">
+              <li><strong>No-Brainer $279–$359 Upsell:</strong> At $72 wholesale/pod (scale COGS $23.80), shops earn healthy margin while offering clients a 3-gauge CAN kit for $279.</li>
+              <li><strong>Powered 4-Pod Countertop Stand:</strong> Runs synchronized 60 FPS <code>Auto-Tour</code> &amp; 6 Hz strobe demos right at the shop checkout desk.</li>
+              <li><strong>15-Minute Shop Install:</strong> Pre-pinned Deutsch DTM → Haltech/Link/OBD-II cables.</li>
+            </ul>
+          </div>
+          <div style="border-block-start:1px solid var(--border-subtle); padding-block-start:0.65rem; font-family:var(--font-mono); font-size:0.76rem; color:var(--emerald);">
+            TARGET: 210 TUNER SHOPS BY YR 3
+          </div>
+        </div>
+
+        <div class="card accent-amber" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="tag tag-amber">PHASE 3 // MONTHS 18–36</span>
+            <h3 style="font-size:1.08rem; margin-block-start:0.55rem;">ASCEND Studio SaaS &amp; Distributors</h3>
+            <ul class="bullet-list">
+              <li><strong>ASCEND Studio Cloud ($6/mo or $49/yr):</strong> Massive installed base of $99 pods monetizes into 88%-margin custom faces, startup logos, &amp; cloud logs.</li>
+              <li><strong>White-Label Performance Brands:</strong> Custom-branded boot screens &amp; bezels for turbo kit &amp; supercharger manufacturers.</li>
+              <li><strong>Global Distribution:</strong> Turn14, FCP Euro, ECS, &amp; EU/AU distributors.</li>
+            </ul>
+          </div>
+          <div style="border-block-start:1px solid var(--border-subtle); padding-block-start:0.65rem; font-family:var(--font-mono); font-size:0.76rem; color:var(--amber);">
+            TARGET: 450+ DOORS • $4.1M SAAS ARR
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>VOLUME FLYWHEEL: $99 ENTRY BUILDS MASSIVE INSTALLED BASE FOR REPEAT PODS, CABLES &amp; STUDIO SAAS</span>
+        <span>SLIDE 11 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 12: 5-YEAR FINANCIAL PROJECTIONS INFOGRAPHIC
+         ===================================================================== -->
+    <section class="slide" data-title="5-Year Financial Projections">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">12 // Financial Model ($99 Pricing Architecture)</div>
+          <h2 class="slide-title">High-Velocity Scale to $36.8M Revenue &amp; $9.8M EBITDA</h2>
+          <p class="slide-subtitle">Sub-$100 pricing drives 3.6× multi-pod bundle volume while our $23.80 scale BOM + $29–$49 harness attach + Studio SaaS expand blended gross margin to 76.4%.</p>
+        </div>
+        <span class="header-kpi-pill">CASH-FLOW POSITIVE YR 2 Q4</span>
+      </div>
+
+      <div class="grid-12" style="flex:1; align-items:stretch;">
+        <div class="col-7 card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-secondary);">5-YEAR REVENUE (HW + CABLES + STUDIO SAAS) &amp; EBITDA ($M)</span>
+            <div style="display:flex; gap:0.75rem; font-size:0.72rem; font-family:var(--font-mono);">
+              <span style="color:var(--cyan);">■ Hardware &amp; Cables</span>
+              <span style="color:#a855f7;">■ Studio SaaS</span>
+              <span style="color:var(--emerald);">● EBITDA</span>
+            </div>
+          </div>
+
+          <svg viewBox="0 0 620 295" width="100%" height="100%" role="img" aria-label="5-year revenue bar chart growing from $1.22M in Y1 to $36.8M in Y5 with $9.8M EBITDA">
+            <line x1="52" y1="245" x2="595" y2="245" stroke="rgba(148,163,184,0.28)"/>
+            <line x1="52" y1="190" x2="595" y2="190" stroke="rgba(148,163,184,0.12)" stroke-dasharray="4 4"/>
+            <line x1="52" y1="135" x2="595" y2="135" stroke="rgba(148,163,184,0.12)" stroke-dasharray="4 4"/>
+            <line x1="52" y1="80" x2="595" y2="80" stroke="rgba(148,163,184,0.12)" stroke-dasharray="4 4"/>
+            <line x1="52" y1="25" x2="595" y2="25" stroke="rgba(148,163,184,0.12)" stroke-dasharray="4 4"/>
+
+            <text x="44" y="249" fill="#8494a9" font-size="10" text-anchor="end">$0M</text>
+            <text x="44" y="194" fill="#8494a9" font-size="10" text-anchor="end">$10M</text>
+            <text x="44" y="139" fill="#8494a9" font-size="10" text-anchor="end">$20M</text>
+            <text x="44" y="84" fill="#8494a9" font-size="10" text-anchor="end">$30M</text>
+            <text x="44" y="29" fill="#8494a9" font-size="10" text-anchor="end">$40M</text>
+
+            <!-- Y1: $1.2M -->
+            <rect x="88" y="238" width="52" height="7" rx="2" fill="#00d8ff"/>
+            <text x="114" y="230" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">$1.2M</text>
+            <text x="114" y="266" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">Year 1</text>
+
+            <!-- Y2: $4.5M -->
+            <rect x="192" y="222" width="52" height="23" rx="2" fill="#00d8ff"/>
+            <rect x="192" y="219" width="52" height="3" rx="1" fill="#a855f7"/>
+            <text x="218" y="211" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">$4.5M</text>
+            <text x="218" y="266" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">Year 2</text>
+
+            <!-- Y3: $11.2M -->
+            <rect x="296" y="188" width="52" height="57" rx="3" fill="#00d8ff"/>
+            <rect x="296" y="183" width="52" height="5" rx="2" fill="#a855f7"/>
+            <text x="322" y="174" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">$11.2M</text>
+            <text x="322" y="266" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">Year 3</text>
+
+            <!-- Y4: $22.1M -->
+            <rect x="400" y="136" width="52" height="109" rx="3" fill="#00d8ff"/>
+            <rect x="400" y="124" width="52" height="12" rx="2" fill="#a855f7"/>
+            <text x="426" y="115" fill="#f8fafc" font-size="11.5" font-weight="800" text-anchor="middle">$22.1M</text>
+            <text x="426" y="266" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">Year 4</text>
+
+            <!-- Y5: $36.8M -->
+            <rect x="504" y="65" width="52" height="180" rx="3" fill="#00d8ff"/>
+            <rect x="504" y="42" width="52" height="23" rx="2" fill="#a855f7"/>
+            <text x="530" y="34" fill="#00d8ff" font-size="12.5" font-weight="900" text-anchor="middle">$36.8M</text>
+            <text x="530" y="266" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">Year 5</text>
+
+            <!-- EBITDA Trend Polyline (-0.5M, +0.1M, +2.1M, +5.4M, +9.8M) -->
+            <polyline points="114,248 218,244 322,233 426,215 530,191" fill="none" stroke="#00e676" stroke-width="3"/>
+            <circle cx="114" cy="248" r="4.5" fill="#00e676"/>
+            <circle cx="218" cy="244" r="4.5" fill="#00e676"/>
+            <circle cx="322" cy="233" r="5" fill="#00e676"/>
+            <circle cx="426" cy="215" r="5" fill="#00e676"/>
+            <circle cx="530" cy="191" r="6" fill="#00e676"/>
+            <text x="530" y="181" fill="#00e676" font-size="10.5" font-weight="800" text-anchor="middle">+$9.8M EBITDA</text>
+          </svg>
+        </div>
+
+        <div class="col-5" style="display:flex; flex-direction:column; justify-content:space-between; gap:0.8rem;">
+          <div tabindex="0" role="region" aria-labelledby="fin-drivers-caption" class="table-wrapper">
+            <table style="--label-2:'Y1'; --label-3:'Y2'; --label-4:'Y3'; --label-5:'Y4'; --label-6:'Y5';">
+              <caption id="fin-drivers-caption">5-year financial operating drivers at $99 MSRP</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Driver</th>
+                  <th scope="col">Y1</th>
+                  <th scope="col">Y2</th>
+                  <th scope="col">Y3</th>
+                  <th scope="col">Y4</th>
+                  <th scope="col" style="color:var(--cyan);">Y5</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Pods Shipped</th>
+                  <td>12K</td>
+                  <td>44K</td>
+                  <td>110K</td>
+                  <td>215K</td>
+                  <td style="color:var(--cyan); font-weight:700;">360K</td>
+                </tr>
+                <tr>
+                  <th scope="row">Unit COGS</th>
+                  <td>$35.80</td>
+                  <td>$26.40</td>
+                  <td>$23.80</td>
+                  <td>$22.60</td>
+                  <td style="color:var(--emerald); font-weight:700;">$21.50</td>
+                </tr>
+                <tr>
+                  <th scope="row">Total Revenue</th>
+                  <td>$1.2M</td>
+                  <td>$4.5M</td>
+                  <td>$11.2M</td>
+                  <td>$22.1M</td>
+                  <td style="color:var(--emerald); font-weight:800;">$36.8M</td>
+                </tr>
+                <tr>
+                  <th scope="row">Blended GM %</th>
+                  <td>63.8%</td>
+                  <td>70.4%</td>
+                  <td>73.6%</td>
+                  <td>75.2%</td>
+                  <td style="color:var(--emerald); font-weight:700;">76.4%</td>
+                </tr>
+                <tr class="highlight-row">
+                  <th scope="row">EBITDA ($M)</th>
+                  <td>-$0.5M</td>
+                  <td>+$0.1M</td>
+                  <td>+$2.1M</td>
+                  <td>+$5.4M</td>
+                  <td style="color:var(--emerald); font-weight:800;">+$9.8M</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card accent-emerald">
+            <h3 style="font-size:0.95rem; color:var(--emerald);">Strategic Exit Multiples</h3>
+            <p style="font-size:0.81rem; color:var(--text-secondary); margin:0.3rem 0 0; line-height:1.45;">
+              Category-dominant automotive electronics leaders (Holley Performance roll-ups: Racepak, Haltech, Edge/Superchips, Garmin Motorsport) command <strong>3.5×–6.0× Revenue / 14×–18× EBITDA</strong> strategic M&amp;A exits.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CAPITAL EFFICIENCY: &lt;$38 UNIT COST ALLOWS 5,000-POD INVENTORY BATCHES FOR UNDER $190K</span>
+        <span>SLIDE 12 / 13</span>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SLIDE 13: THE ASK, USE OF FUNDS & 18-MONTH ROADMAP
+         ===================================================================== -->
+    <section class="slide" data-title="The Ask & Use of Funds">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">13 // Seed Investment Opportunity</div>
+          <h2 class="slide-title">Raising $1.5M Seed to Flood the Market at $99 &amp; Scale DFM to $23.80</h2>
+          <p class="slide-subtitle">Ultra-low $18 screen BOM means our seed capital goes into high-velocity inventory, custom automotive PCBA cost-down, and dealer distribution—not expensive display R&amp;D.</p>
+        </div>
+        <span class="header-kpi-pill">$1.5M SEED ROUND</span>
+      </div>
+
+      <div class="grid-12" style="flex:1; align-items:center;">
+        <div class="col-5 card" style="height:100%; display:flex; flex-direction:column; justify-content:center;">
+          <h3 style="font-size:0.96rem; margin-block-end:0.4rem;">Allocation of $1.5M Seed Proceeds</h3>
+          <svg viewBox="0 0 420 275" width="100%" role="img" aria-label="Donut chart of $1.5M seed funds: 40% DFM/Inventory, 30% Engineering/Studio, 20% GTM/Dealers, 10% Ops">
+            <g transform="translate(120,138) rotate(-90)">
+              <circle r="80" cx="0" cy="0" fill="none" stroke="#00d8ff" stroke-width="28" stroke-dasharray="201.06 502.65" stroke-dashoffset="0"/>
+              <circle r="80" cx="0" cy="0" fill="none" stroke="#00e676" stroke-width="28" stroke-dasharray="150.80 502.65" stroke-dashoffset="-201.06"/>
+              <circle r="80" cx="0" cy="0" fill="none" stroke="#ffb020" stroke-width="28" stroke-dasharray="100.53 502.65" stroke-dashoffset="-351.86"/>
+              <circle r="80" cx="0" cy="0" fill="none" stroke="#2e5bff" stroke-width="28" stroke-dasharray="50.26 502.65" stroke-dashoffset="-452.39"/>
+            </g>
+            <text x="120" y="134" fill="#ffffff" font-size="18" font-weight="900" text-anchor="middle">$1.50M</text>
+            <text x="120" y="152" fill="#94a3b8" font-size="10.5" font-family="monospace" text-anchor="middle">18-MO RUNWAY</text>
+
+            <rect x="235" y="52" width="12" height="12" rx="3" fill="#00d8ff"/>
+            <text x="254" y="62" fill="#f8fafc" font-size="11.5" font-weight="700">40% ($600K) Tooling &amp; 8,000 Pods</text>
+            <text x="254" y="76" fill="#8494a9" font-size="9.5">52mm housing die + $23.80 PCBA run</text>
+
+            <rect x="235" y="102" width="12" height="12" rx="3" fill="#00e676"/>
+            <text x="254" y="112" fill="#f8fafc" font-size="11.5" font-weight="700">30% ($450K) OBD-II &amp; Studio Cloud</text>
+            <text x="254" y="126" fill="#8494a9" font-size="9.5">WASM Dial Builder + 20+ ECU PnPs</text>
+
+            <rect x="235" y="152" width="12" height="12" rx="3" fill="#ffb020"/>
+            <text x="254" y="162" fill="#f8fafc" font-size="11.5" font-weight="700">20% ($300K) Creator &amp; Shop Kiosks</text>
+            <text x="254" y="176" fill="#8494a9" font-size="9.5">100 tuner desk displays + SEMA/Pikes Peak</text>
+
+            <rect x="235" y="202" width="12" height="12" rx="3" fill="#2e5bff"/>
+            <text x="254" y="212" fill="#f8fafc" font-size="11.5" font-weight="700">10% ($150K) Certs &amp; Operations</text>
+            <text x="254" y="226" fill="#8494a9" font-size="9.5">FCC/CE, ISO-7637 transient testing</text>
+          </svg>
+        </div>
+
+        <div class="col-7" style="display:flex; flex-direction:column; gap:0.8rem; justify-content:space-between;">
+          <div class="grid-2">
+            <div class="card accent-cyan">
+              <span class="tag tag-cyan">Q1–Q2 POST-SEED</span>
+              <h4 style="margin-block-start:0.4rem; font-size:0.95rem;">$99 Founders Drop + OBD-II Bridge</h4>
+              <p style="font-size:0.8rem; color:var(--text-secondary); margin:0.3rem 0 0;">Ship first 2,500 pods (&lt;$38 BOM); launch Haltech, Link, Hondata &amp; $49 OBD-II harnesses; Pikes Peak race showcase.</p>
+            </div>
+            <div class="card accent-emerald">
+              <span class="tag tag-emerald">Q3–Q4 POST-SEED</span>
+              <h4 style="margin-block-start:0.4rem; font-size:0.95rem;">$23.80 DFM Scale + 100 Tuner Shops</h4>
+              <p style="font-size:0.8rem; color:var(--text-secondary); margin:0.3rem 0 0;">Cut landed COGS to $23.80 (76% DTC margin at $99); launch WebAssembly Dial Studio; hit $4.5M ARR run rate.</p>
+            </div>
+          </div>
+
+          <div class="card" style="background:linear-gradient(135deg, rgba(0,230,118,0.12), rgba(8,13,41,0.75)); border-color:var(--emerald); padding:1.25rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+              <div>
+                <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--emerald);">OWN THE COCKPIT AT $99</div>
+                <h3 style="font-size:1.3rem; margin-block-start:0.25rem;">ASCEND Motorsport — $1.5M Seed Open</h3>
+                <p style="font-size:0.85rem; color:var(--text-secondary); margin:0.3rem 0 0;">
+                  Working 60 FPS hardware, &lt;$38 verified BOM, native macOS Simulator, and Pikes Peak race vehicle ready for live demo.
+                </p>
+              </div>
+              <a href="retail-sales-page.html" class="ctrl-btn primary" style="padding:0.65rem 1.1rem; font-size:0.85rem;">View $99 Retail Storefront →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>CONTACT: INVESTORS@LETS-ASCEND.COM // GITHUB.COM/LETS-ASCEND</span>
+        <span>SLIDE 13 / 13</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modern Web Guidance Compliant Light-Dismiss Slide Overview Dialog -->
+  <dialog id="slideOverviewDialog" closedby="any" aria-labelledby="overviewDialogTitle">
+    <form method="dialog" style="display:flex; justify-content:space-between; align-items:center; border-block-end:1px solid var(--border-subtle); padding-block-end:0.75rem;">
+      <div>
+        <h2 id="overviewDialogTitle" style="font-size:1.05rem;">Slide Navigator (13 Investor Slides)</h2>
+        <p style="margin:0.2rem 0 0; font-size:0.78rem; color:var(--text-muted);">Click any slide to jump, or click outside / press Esc to dismiss.</p>
+      </div>
+      <button type="submit" class="ctrl-btn">Close ✕</button>
+    </form>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </dialog>
+
+  <!-- Single-Gauge 60 FPS Focus Modal (Triggered by clicking any gauge in 8-Pod renders or Slide 06 cards) -->
+  <dialog id="singlePodFocusDialog" closedby="any" aria-labelledby="focusGaugeTitle" style="background:#0b0f18; color:var(--text-main); border:1px solid var(--border-bright); border-radius:18px; width:min(480px, 92vw); padding:1.35rem; box-shadow:0 32px 90px rgba(0,0,0,0.9);">
+    <form method="dialog" style="display:flex; justify-content:space-between; align-items:center; border-block-end:1px solid var(--border-subtle); padding-block-end:0.7rem;">
+      <div>
+        <div id="focusGaugeMeta" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--cyan);">SINGLE-POD FOCUS • 60 FPS</div>
+        <h2 id="focusGaugeTitle" style="font-size:1.05rem; margin-top:0.15rem;">Pod 0 • Compound Boost</h2>
+      </div>
+      <button type="submit" class="ctrl-btn">← All 8 Pods</button>
+    </form>
+    <div style="display:flex; flex-direction:column; align-items:center; gap:0.9rem; padding-block:1rem 0.25rem;">
+      <div style="padding:13px; border-radius:50%; background:conic-gradient(from 120deg, #252c3d, #0b0e15, #2f384d, #0a0c12, #252c3d); box-shadow:0 20px 55px rgba(0,0,0,0.8);">
+        <canvas id="deckFocusCanvas" width="360" height="360" style="width:296px; height:296px; border-radius:50%; display:block; cursor:pointer;" title="Click dial to cycle next gauge"></canvas>
+      </div>
+      <div style="display:flex; justify-content:space-between; width:100%; gap:0.5rem;">
+        <button type="button" class="ctrl-btn" id="deckFocusPrevBtn">← Prev Pod</button>
+        <button type="button" class="ctrl-btn primary" id="deckFocusThemeBtn">☾ Toggle Indigo Night</button>
+        <button type="button" class="ctrl-btn" id="deckFocusNextBtn">Next Pod →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('slideCounter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevSlideBtn');
+      const nextBtn = document.getElementById('nextSlideBtn');
+      const overviewDialog = document.getElementById('slideOverviewDialog');
+      const openOverviewBtn = document.getElementById('openOverviewBtn');
+      const overviewGrid = document.getElementById('overviewGrid');
+
+      let currentIndex = 0;
+
+      function showSlide(index) {
+        currentIndex = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, idx) => {
+          slide.classList.toggle('active', idx === currentIndex);
+        });
+        const humanIdx = String(currentIndex + 1).padStart(2, '0');
+        const total = String(slides.length).padStart(2, '0');
+        counter.textContent = `${humanIdx} / ${total}`;
+        progressBar.style.width = `${((currentIndex + 1) / slides.length) * 100}%`;
+      }
+
+      prevBtn.addEventListener('click', () => showSlide(currentIndex - 1));
+      nextBtn.addEventListener('click', () => showSlide(currentIndex + 1));
+
+      slides.forEach((slide, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'overview-tile';
+        btn.innerHTML = `<span class="num">SLIDE ${String(idx + 1).padStart(2, '0')}</span><span class="ttl">${slide.dataset.title || ''}</span>`;
+        btn.addEventListener('click', () => {
+          showSlide(idx);
+          overviewDialog.close();
+        });
+        overviewGrid.appendChild(btn);
+      });
+
+      openOverviewBtn.addEventListener('click', () => {
+        overviewDialog.showModal();
+      });
+
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        overviewDialog.addEventListener('click', (event) => {
+          if (event.target !== overviewDialog) return;
+          const rect = overviewDialog.getBoundingClientRect();
+          const isDialogContent = (
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width
+          );
+          if (isDialogContent) return;
+          overviewDialog.close();
+        });
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (overviewDialog.open || focusDialog.open) return;
+        if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+          if (document.activeElement && ['BUTTON', 'A', 'INPUT'].includes(document.activeElement.tagName) && event.key === ' ') return;
+          event.preventDefault();
+          showSlide(currentIndex + 1);
+        } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+          event.preventDefault();
+          showSlide(currentIndex - 1);
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          showSlide(0);
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          showSlide(slides.length - 1);
+        } else if (event.key === 'g' || event.key === 'G') {
+          event.preventDefault();
+          overviewDialog.showModal();
+        }
+      });
+
+      const dayBtn = document.getElementById('deckDayBtn');
+      const nightBtn = document.getElementById('deckNightBtn');
+      const clusterImg = document.getElementById('deckClusterImg');
+      const themeCaption = document.getElementById('deckThemeCaption');
+
+      if (dayBtn && nightBtn && clusterImg) {
+        dayBtn.addEventListener('click', () => {
+          dayBtn.setAttribute('aria-pressed', 'true');
+          nightBtn.setAttribute('aria-pressed', 'false');
+          clusterImg.src = 'assets/cockpit-daylight-8pod.png';
+          themeCaption.textContent = 'ACTIVE PALETTE: MATTE CARBON #07080B + CYAN #00D8FF (DAYLIGHT HIGH-CONTRAST)';
+        });
+        nightBtn.addEventListener('click', () => {
+          dayBtn.setAttribute('aria-pressed', 'false');
+          nightBtn.setAttribute('aria-pressed', 'true');
+          clusterImg.src = 'assets/cockpit-indigo-8pod.png';
+          themeCaption.textContent = 'ACTIVE PALETTE: AUTHENTIC 2004 VW B5.5 WOLFSBURG INDIGO #080D29 + CRIMSON #FF1E1E';
+        });
+      }
+
+      // Click-Any-Pod-to-Focus-Single-Gauge on 8-Pod Cluster Images & Slide 06 Cards
+      const focusDialog = document.getElementById('singlePodFocusDialog');
+      const focusCanvas = document.getElementById('deckFocusCanvas');
+      const focusCtx = focusCanvas.getContext('2d');
+      const focusTitle = document.getElementById('focusGaugeTitle');
+      const focusMeta = document.getElementById('focusGaugeMeta');
+      const DECK_FACES = [
+        { name: 'Compound Boost', title: 'BOOST PSI', sub: 'LP 30.6 PSI', bottom: '65.5kPa  100F', peak: 'PK 54.7', fmt: (v) => (v * 68.5).toFixed(1) },
+        { name: 'Dual Pre-Turbo EGT', title: 'EGT DEG F', sub: 'LP 1279  +168F', bottom: '3726 RPM  214F', peak: 'PK 1447', fmt: (v) => String(Math.round(350 + v * 1260)) },
+        { name: 'Engine Vitals', title: 'OIL PSI', sub: 'OIL 221F  CLT 199F', bottom: '14.0 V', peak: 'PK 68.8', fmt: (v) => (18 + v * 62).toFixed(1) },
+        { name: 'Fuel & Wideband λ', title: 'LAMBDA', sub: 'TDM 101P  LFT 8.6', bottom: 'FUEL 84F', peak: 'WOT 0.78', fmt: (v) => (1.28 - v * 0.52).toFixed(2) },
+        { name: 'Tri-Injectables', title: 'INJECTABLES', sub: 'WMI 75%  1091cc', bottom: 'PROP 178P  N2O 956P', peak: 'N2O ARMED', fmt: (v) => Math.round(v * 95) + '%' },
+        { name: '01E Drivetrain', title: '01E DRIVETRAIN', sub: '01E 191F  DIF 173F', bottom: 'SLIP 13%  79 MPH', peak: 'PK 79 MPH', fmt: (v) => String(Math.max(1, Math.min(6, Math.ceil(v * 6)))) },
+        { name: 'Active Mag-Ride', title: 'R8 MAG-RIDE', sub: 'FL 0.9A   FR 1.3A', bottom: 'MODE: ATTACK', peak: 'ORIN-RL', fmt: () => 'ATK' },
+        { name: 'Orin Race Master', title: 'RACE MASTER', sub: 'LAT +0.5G  LON +0.8G', bottom: 'MARK LOG', peak: 'Δ -0.84s', fmt: (v) => (0.35 + v * 1.02).toFixed(2) + 'G' }
+      ];
+      let focusPodIdx = 0;
+      let focusNight = false;
+
+      function openSingleGaugeFocus(podIdx, nightMode = false) {
+        focusPodIdx = (podIdx + 8) % 8;
+        focusNight = nightMode;
+        const d = DECK_FACES[focusPodIdx];
+        focusTitle.textContent = `Pod ${focusPodIdx} • ${d.name}`;
+        focusMeta.textContent = `SINGLE-POD FOCUS • 0x61${focusPodIdx} @ 60 FPS`;
+        if (!focusDialog.open) focusDialog.showModal();
+      }
+
+      document.querySelectorAll('img[src*="8pod"]').forEach((img) => {
+        img.style.cursor = 'pointer';
+        img.title = 'Click any gauge in the 8-pod cluster to focus single pod';
+        img.addEventListener('click', (e) => {
+          const rect = img.getBoundingClientRect();
+          const col = Math.min(3, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * 4)));
+          const row = Math.min(1, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * 2)));
+          openSingleGaugeFocus(row * 4 + col, (img.getAttribute('src') || '').includes('indigo'));
+        });
+      });
+
+      const slide6Cards = slides[5] ? slides[5].querySelectorAll('.grid-4 .card') : [];
+      slide6Cards.forEach((c, idx) => {
+        c.style.cursor = 'pointer';
+        c.title = 'Click to focus live 360x360 gauge';
+        c.addEventListener('click', () => openSingleGaugeFocus(idx, false));
+      });
+
+      document.getElementById('deckFocusPrevBtn').addEventListener('click', () => openSingleGaugeFocus(focusPodIdx - 1, focusNight));
+      document.getElementById('deckFocusNextBtn').addEventListener('click', () => openSingleGaugeFocus(focusPodIdx + 1, focusNight));
+      focusCanvas.addEventListener('click', () => openSingleGaugeFocus(focusPodIdx + 1, focusNight));
+      document.getElementById('deckFocusThemeBtn').addEventListener('click', () => { focusNight = !focusNight; });
+
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        focusDialog.addEventListener('click', (event) => {
+          if (event.target !== focusDialog) return;
+          const rect = focusDialog.getBoundingClientRect();
+          const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height && rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+          if (!inside) focusDialog.close();
+        });
+      }
+
+      function drawDeckFocusPod(ts) {
+        if (focusDialog.open) {
+          const val = 0.78 + Math.sin(ts * 0.004) * 0.03;
+          const d = DECK_FACES[focusPodIdx];
+          const bg = focusNight ? '#080d29' : '#07080b';
+          const track = focusNight ? '#152052' : '#181e29';
+          let pri = focusNight ? '#ff1e1e' : (focusPodIdx === 1 ? '#ffb020' : '#00d8ff');
+          const sec = focusNight ? '#2e5bff' : '#38bdf8';
+
+          focusCtx.clearRect(0, 0, 360, 360);
+          focusCtx.fillStyle = bg;
+          focusCtx.beginPath(); focusCtx.arc(180, 180, 178, 0, Math.PI * 2); focusCtx.fill();
+          focusCtx.lineCap = 'round';
+          focusCtx.strokeStyle = track; focusCtx.lineWidth = 16;
+          focusCtx.beginPath(); focusCtx.arc(180, 180, 146, 0.75 * Math.PI, 2.25 * Math.PI); focusCtx.stroke();
+          focusCtx.strokeStyle = pri; focusCtx.lineWidth = 16;
+          focusCtx.beginPath(); focusCtx.arc(180, 180, 146, 0.75 * Math.PI, (0.75 + 1.5 * val) * Math.PI); focusCtx.stroke();
+          focusCtx.strokeStyle = sec; focusCtx.lineWidth = 7;
+          focusCtx.beginPath(); focusCtx.arc(180, 180, 124, 0.75 * Math.PI, (0.75 + 1.5 * val * 0.82) * Math.PI); focusCtx.stroke();
+
+          focusCtx.textAlign = 'center';
+          focusCtx.fillStyle = '#94a3b8'; focusCtx.font = '700 13px sans-serif'; focusCtx.fillText(d.title, 180, 108);
+          focusCtx.fillStyle = '#ffb020'; focusCtx.font = '700 12px monospace'; focusCtx.fillText(d.peak, 180, 132);
+          focusCtx.fillStyle = '#ffffff'; focusCtx.font = '800 62px sans-serif'; focusCtx.fillText(d.fmt(val), 180, 202);
+          focusCtx.fillStyle = sec; focusCtx.font = '700 14px monospace'; focusCtx.fillText(d.sub, 180, 238);
+          focusCtx.fillStyle = '#e2e8f0'; focusCtx.font = '600 12.5px monospace'; focusCtx.fillText(d.bottom, 180, 274);
+        }
+        requestAnimationFrame(drawDeckFocusPod);
+      }
+      requestAnimationFrame(drawDeckFocusPod);
+
+      showSlide(0);
+    })();
+  </script>
+</body>
+</html>

@@ -20,7 +20,6 @@ static constexpr int kInnerArcDia   = 282;               // R = 141 concentric i
 static constexpr int kArcStartDeg   = 135;
 static constexpr int kArcSweepDeg   = 270;
 static constexpr int kDialPodCount  = 8;                 // Tiles 0..7 are 270-deg radial dials
-static constexpr int kGTrailLen     = 16;
 
 // ============================================================================
 // CUSTOM DIAL SCALE & PEAK OVERLAY CONFIG
@@ -166,20 +165,18 @@ struct MayoUiObjects {
     uint8_t   t9_coil_20ma[4]   = {};
     int8_t    t9_ride_mm[4]     = {};
 
-    // Tile 10: Orin Race Master
-    lv_obj_t *t10_delta_pill    = nullptr;
-    lv_obj_t *t10_delta_lbl     = nullptr;
-    lv_obj_t *t10_g_canvas      = nullptr;
-    lv_obj_t *t10_lat_lbl       = nullptr;
-    lv_obj_t *t10_lon_lbl       = nullptr;
-    lv_obj_t *t10_peak_g_lbl    = nullptr;
-    lv_obj_t *t10_mark_btn      = nullptr;
-    lv_obj_t *t10_mark_lbl      = nullptr;
-    int16_t   t10_trail_lat[kGTrailLen] = {};
-    int16_t   t10_trail_lon[kGTrailLen] = {};
-    uint8_t   t10_trail_head    = 0;
-    uint32_t  t10_last_trail_ms = 0;
-    uint32_t  t10_mark_flash_until_ms = 0;
+    // Tile 10: Real-Time Grip Limit & Orin RL Intervention
+    lv_obj_t     *t10_dial_overlay = nullptr;
+    DialScaleSpec t10_dial_spec    = {};
+    lv_obj_t     *t10_arc_grip     = nullptr;
+    lv_obj_t     *t10_arc_slip     = nullptr;
+    lv_obj_t     *t10_title        = nullptr;
+    lv_obj_t     *t10_peak_badge   = nullptr;
+    lv_obj_t     *t10_peak_lbl     = nullptr;
+    lv_obj_t     *t10_val_grip     = nullptr;
+    lv_obj_t     *t10_sub_lbl      = nullptr;
+    lv_obj_t     *t10_orin_btn     = nullptr;
+    lv_obj_t     *t10_orin_lbl     = nullptr;
 
     // Tile 11: Dedicated Momentary Anomaly Logger Pad
     lv_obj_t *t11_ring_canvas   = nullptr;
@@ -231,7 +228,6 @@ struct MayoUiDirtyCache {
     uint8_t           brightness  = 0xFF;
     MayoAlarmCode     alarm       = MAYO_ALARM_NONE;
     bool              strobe_on   = false;
-    bool              mark_flash  = false;
     bool              peak_flash  = false;
 
     mayo_can_boost_air_t   boost_air{};
@@ -252,7 +248,9 @@ struct MayoUiDirtyCache {
     uint16_t peak_nitrous_psi     = 0xFFFF;
     uint16_t peak_emp_psi_x10     = 0xFFFF;
     uint16_t peak_speed_mph_x10   = 0xFFFF;
-    uint16_t peak_total_g_x100    = 0xFFFF;
+    uint8_t  peak_grip_pct        = 0xFF;
+    uint8_t  t10_slip_pct         = 0xFF;
+    uint8_t  t10_max_coil         = 0xFF;
 
     bool     anom_held            = false;
     bool     anom_flash           = false;
@@ -607,96 +605,6 @@ static void magride_chassis_draw_cb(lv_event_t *e) {
 }
 
 // ============================================================================
-// TILE 10 CUSTOM VECTOR RENDERER: 2D G-FORCE FRICTION CIRCLE (1.5G RINGS + TRAIL)
-// ============================================================================
-static void g_circle_draw_cb(lv_event_t *e) {
-    lv_obj_t *obj = lv_event_get_target(e);
-    lv_draw_ctx_t *draw_ctx = lv_event_get_draw_ctx(e);
-    if (!draw_ctx) return;
-
-    bezel_ring_draw_cb(e);
-
-    const MayoPalette &pal = ui_theme_get_palette(s_night_active);
-    const int cx = obj->coords.x1 + kCenter;
-    const int cy = obj->coords.y1 + kCenter - 6;
-    const int max_r = 70; // 1.50G outer ring radius
-
-    lv_draw_rect_dsc_t ring_dsc;
-    lv_draw_rect_dsc_init(&ring_dsc);
-    ring_dsc.bg_color = pal.card_bg;
-    ring_dsc.radius   = LV_RADIUS_CIRCLE;
-
-    const int radii[3] = {70, 46, 23};
-    for (int i = 0; i < 3; ++i) {
-        ring_dsc.bg_opa       = (i == 0) ? LV_OPA_60 : LV_OPA_TRANSP;
-        ring_dsc.border_color = (i == 0) ? pal.arc_secondary : pal.tick_minor;
-        ring_dsc.border_width = (i == 0) ? 2 : 1;
-        ring_dsc.border_opa   = LV_OPA_90;
-        lv_area_t ra = {
-            static_cast<lv_coord_t>(cx - radii[i]),
-            static_cast<lv_coord_t>(cy - radii[i]),
-            static_cast<lv_coord_t>(cx + radii[i]),
-            static_cast<lv_coord_t>(cy + radii[i])
-        };
-        lv_draw_rect(draw_ctx, &ring_dsc, &ra);
-    }
-
-    lv_draw_line_dsc_t ch_dsc;
-    lv_draw_line_dsc_init(&ch_dsc);
-    ch_dsc.color = pal.tick_minor;
-    ch_dsc.width = 1;
-    ch_dsc.opa   = LV_OPA_70;
-    lv_point_t h1 = {static_cast<lv_coord_t>(cx - max_r), static_cast<lv_coord_t>(cy)};
-    lv_point_t h2 = {static_cast<lv_coord_t>(cx + max_r), static_cast<lv_coord_t>(cy)};
-    lv_point_t v1 = {static_cast<lv_coord_t>(cx), static_cast<lv_coord_t>(cy - max_r)};
-    lv_point_t v2 = {static_cast<lv_coord_t>(cx), static_cast<lv_coord_t>(cy + max_r)};
-    lv_draw_line(draw_ctx, &ch_dsc, &h1, &h2);
-    lv_draw_line(draw_ctx, &ch_dsc, &v1, &v2);
-
-    lv_draw_rect_dsc_t dot_dsc;
-    lv_draw_rect_dsc_init(&dot_dsc);
-    dot_dsc.radius = LV_RADIUS_CIRCLE;
-    dot_dsc.border_width = 0;
-
-    for (int k = 1; k <= kGTrailLen; ++k) {
-        const uint8_t idx = static_cast<uint8_t>((s_ui.t10_trail_head + k) % kGTrailLen);
-        int32_t lat = clamp_i32(s_ui.t10_trail_lat[idx], -165, 165);
-        int32_t lon = clamp_i32(s_ui.t10_trail_lon[idx], -165, 165);
-        const int px = cx + (lat * max_r) / 150;
-        const int py = cy - (lon * max_r) / 150;
-
-        const bool is_head = (k == kGTrailLen);
-        const int r = is_head ? 7 : (2 + (k * 3) / kGTrailLen);
-        dot_dsc.bg_color = is_head ? pal.arc_primary : pal.arc_secondary;
-        dot_dsc.bg_opa   = is_head ? static_cast<lv_opa_t>(LV_OPA_COVER)
-                                   : static_cast<lv_opa_t>(25 + (k * 160) / kGTrailLen);
-
-        if (is_head) {
-            lv_draw_rect_dsc_t halo_dsc = dot_dsc;
-            halo_dsc.bg_opa       = LV_OPA_30;
-            halo_dsc.border_color = pal.text_primary;
-            halo_dsc.border_width = 2;
-            halo_dsc.border_opa   = LV_OPA_COVER;
-            lv_area_t ha = {
-                static_cast<lv_coord_t>(px - 11),
-                static_cast<lv_coord_t>(py - 11),
-                static_cast<lv_coord_t>(px + 11),
-                static_cast<lv_coord_t>(py + 11)
-            };
-            lv_draw_rect(draw_ctx, &halo_dsc, &ha);
-        }
-
-        lv_area_t da = {
-            static_cast<lv_coord_t>(px - r),
-            static_cast<lv_coord_t>(py - r),
-            static_cast<lv_coord_t>(px + r),
-            static_cast<lv_coord_t>(py + r)
-        };
-        lv_draw_rect(draw_ctx, &dot_dsc, &da);
-    }
-}
-
-// ============================================================================
 // SHARED WIDGET HELPERS & MOMENTARY ANOMALY CALLBACK
 // ============================================================================
 static lv_obj_t *make_fullscreen_draw_layer(lv_obj_t *parent, lv_event_cb_t draw_cb, void *user_data) {
@@ -853,13 +761,6 @@ static void magride_mode_btn_cb(lv_event_t *e) {
         MayoTelemetrySnapshot snap = mayoState().snapshot(ui_millis_fallback());
         uint8_t next_mode = static_cast<uint8_t>((snap.racemaster.susp_ai_mode + 1U) % MAYO_SUSP_MODE_COUNT);
         mayoState().sendCommand(MAYO_CMD_STEP_MAGRIDE, next_mode);
-    }
-}
-
-static void mark_log_btn_cb(lv_event_t *e) {
-    if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
-        mayoState().sendCommand(MAYO_CMD_DROP_LOG_MARKER, 1);
-        s_ui.t10_mark_flash_until_ms = ui_millis_fallback() + 650U;
     }
 }
 
@@ -1162,29 +1063,29 @@ static void build_tile_9_magride(lv_obj_t *tile) {
     add_tile_momentary_anom_btn(tile, 9);
 }
 
-static void build_tile_10_racemaster(lv_obj_t *tile) {
-    s_ui.t10_g_canvas = make_fullscreen_draw_layer(tile, g_circle_draw_cb, nullptr);
+static void build_tile_10_grip_orin(lv_obj_t *tile) {
+    // Real-Time Traction / Grip Limit (0..100%) + Wheel Slip (0..30%) + Orin RL Intervention
+    s_ui.t10_dial_spec = {0, 100, 75, 90, INT32_MIN, 5, 4, 0, true};
+    s_ui.t10_dial_overlay = make_fullscreen_draw_layer(tile, dial_scale_draw_cb, &s_ui.t10_dial_spec);
 
-    s_ui.t10_delta_pill = make_pill_card(tile, 196, 40, 0, -116, 20);
-    lv_obj_set_style_border_width(s_ui.t10_delta_pill, 2, 0);
-    s_ui.t10_delta_lbl  = make_label(s_ui.t10_delta_pill, &ui_font_din_32, "-0.00s", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t10_arc_grip   = make_concentric_arc(tile, kOuterArcDia, 16, 0, 100);
+    s_ui.t10_arc_slip   = make_concentric_arc(tile, kInnerArcDia, 9,  0, 30);
+    s_ui.t10_title      = make_label(tile, &ui_font_din_18, "GRIP LIMIT %", LV_ALIGN_CENTER, 0, -98);
 
-    s_ui.t10_lat_lbl = make_label(tile, &ui_font_din_22, "LAT\n+0.0G", LV_ALIGN_CENTER, -118, -10);
-    lv_obj_set_style_text_align(s_ui.t10_lat_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    s_ui.t10_peak_badge = make_pill_card(tile, 142, 28, 0, -68, 14);
+    s_ui.t10_peak_lbl   = make_label(s_ui.t10_peak_badge, &ui_font_din_22, "PK 0%", LV_ALIGN_CENTER, 0, 0);
 
-    s_ui.t10_lon_lbl = make_label(tile, &ui_font_din_22, "LON\n+0.0G", LV_ALIGN_CENTER, +118, -22);
-    lv_obj_set_style_text_align(s_ui.t10_lon_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    s_ui.t10_val_grip   = make_label(tile, &ui_font_din_92, "0", LV_ALIGN_CENTER, 0, -8);
+    s_ui.t10_sub_lbl    = make_label(tile, &ui_font_din_22, "SLIP 0%  0.0G", LV_ALIGN_CENTER, 0, +50);
 
-    s_ui.t10_peak_g_lbl = make_label(tile, &ui_font_din_18, "PK 0.0G", LV_ALIGN_CENTER, +116, +34);
+    s_ui.t10_orin_btn = lv_btn_create(tile);
+    lv_obj_set_size(s_ui.t10_orin_btn, 186, 34);
+    lv_obj_align(s_ui.t10_orin_btn, LV_ALIGN_CENTER, 0, +92);
+    lv_obj_set_style_radius(s_ui.t10_orin_btn, 17, 0);
+    lv_obj_set_style_border_width(s_ui.t10_orin_btn, 2, 0);
+    lv_obj_add_event_cb(s_ui.t10_orin_btn, magride_mode_btn_cb, LV_EVENT_CLICKED, nullptr);
 
-    s_ui.t10_mark_btn = lv_btn_create(tile);
-    lv_obj_set_size(s_ui.t10_mark_btn, 182, 36);
-    lv_obj_align(s_ui.t10_mark_btn, LV_ALIGN_CENTER, 0, +102);
-    lv_obj_set_style_radius(s_ui.t10_mark_btn, 18, 0);
-    lv_obj_set_style_border_width(s_ui.t10_mark_btn, 2, 0);
-    lv_obj_add_event_cb(s_ui.t10_mark_btn, mark_log_btn_cb, LV_EVENT_CLICKED, nullptr);
-
-    s_ui.t10_mark_lbl = make_label(s_ui.t10_mark_btn, &ui_font_din_22, "MARK LOG", LV_ALIGN_CENTER, 0, 0);
+    s_ui.t10_orin_lbl = make_label(s_ui.t10_orin_btn, &ui_font_din_22, "ORIN-RL ON", LV_ALIGN_CENTER, 0, 0);
 
     add_tile_momentary_anom_btn(tile, 10);
 }
@@ -1565,13 +1466,19 @@ static void apply_active_palette(bool night_mode) {
     lv_obj_set_style_border_color(s_ui.t9_mode_btn, pal.arc_primary, 0);
     lv_obj_set_style_text_color(s_ui.t9_mode_lbl, pal.text_primary, 0);
 
-    // Tile 10: Orin Race Master
-    lv_obj_set_style_text_color(s_ui.t10_lat_lbl, pal.text_secondary, 0);
-    lv_obj_set_style_text_color(s_ui.t10_lon_lbl, pal.text_secondary, 0);
-    lv_obj_set_style_text_color(s_ui.t10_peak_g_lbl, pal.peak_marker, 0);
-    lv_obj_set_style_bg_color(s_ui.t10_mark_btn, pal.card_bg, 0);
-    lv_obj_set_style_border_color(s_ui.t10_mark_btn, pal.arc_primary, 0);
-    lv_obj_set_style_text_color(s_ui.t10_mark_lbl, pal.text_primary, 0);
+    // Tile 10: Real-Time Grip Limit & Orin RL Intervention
+    lv_obj_set_style_arc_color(s_ui.t10_arc_grip, pal.arc_track, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(s_ui.t10_arc_grip, pal.ok_green, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(s_ui.t10_arc_slip, pal.arc_track, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(s_ui.t10_arc_slip, pal.arc_secondary, LV_PART_INDICATOR);
+    lv_obj_set_style_text_color(s_ui.t10_title, pal.text_muted, 0);
+    style_pill(s_ui.t10_peak_badge, pal);
+    lv_obj_set_style_text_color(s_ui.t10_peak_lbl, pal.peak_marker, 0);
+    lv_obj_set_style_text_color(s_ui.t10_val_grip, pal.text_primary, 0);
+    lv_obj_set_style_text_color(s_ui.t10_sub_lbl, pal.arc_secondary, 0);
+    lv_obj_set_style_bg_color(s_ui.t10_orin_btn, pal.card_bg, 0);
+    lv_obj_set_style_border_color(s_ui.t10_orin_btn, pal.ok_green, 0);
+    lv_obj_set_style_text_color(s_ui.t10_orin_lbl, pal.ok_green, 0);
 
     // Tile 11: Momentary Anomaly Pad
     lv_obj_set_style_text_color(s_ui.t11_title, pal.text_muted, 0);
@@ -1597,7 +1504,7 @@ static void apply_active_palette(bool night_mode) {
     }
     if (s_ui.t8_ring_canvas)    lv_obj_invalidate(s_ui.t8_ring_canvas);
     if (s_ui.t9_chassis_canvas) lv_obj_invalidate(s_ui.t9_chassis_canvas);
-    if (s_ui.t10_g_canvas)      lv_obj_invalidate(s_ui.t10_g_canvas);
+    if (s_ui.t10_dial_overlay)  lv_obj_invalidate(s_ui.t10_dial_overlay);
     if (s_ui.t11_ring_canvas)   lv_obj_invalidate(s_ui.t11_ring_canvas);
 }
 
@@ -1647,7 +1554,7 @@ void ui_gauges_init(lv_indev_t *pointer_indev) {
     build_tile_7_emp(s_ui.tiles[7]);
     build_tile_8_drivetrain(s_ui.tiles[8]);
     build_tile_9_magride(s_ui.tiles[9]);
-    build_tile_10_racemaster(s_ui.tiles[10]);
+    build_tile_10_grip_orin(s_ui.tiles[10]);
     build_tile_11_anomaly_pad(s_ui.tiles[11]);
 
     build_top_overlays();
@@ -1718,7 +1625,8 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
     const MayoPalette &pal = ui_theme_get_palette(snap.night_mode_active);
 
     // 1. Theme switch check
-    if (first || snap.night_mode_active != s_cache.night_mode) {
+    const bool theme_switched = (snap.night_mode_active != s_cache.night_mode);
+    if (first || theme_switched) {
         apply_active_palette(snap.night_mode_active);
         s_cache.night_mode = snap.night_mode_active;
     }
@@ -2068,61 +1976,105 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         s_cache.magride = snap.magride;
     }
 
-    // 10. Tile 10 — Orin Race Master (0x617)
-    const bool mark_flash_now = (now_ms < s_ui.t10_mark_flash_until_ms);
-    if ((now_ms - s_ui.t10_last_trail_ms) >= 45U) {
-        s_ui.t10_last_trail_ms = now_ms;
-        s_ui.t10_trail_head = static_cast<uint8_t>((s_ui.t10_trail_head + 1U) % kGTrailLen);
-        s_ui.t10_trail_lat[s_ui.t10_trail_head] = snap.racemaster.lat_g_x100;
-        s_ui.t10_trail_lon[s_ui.t10_trail_head] = snap.racemaster.lon_g_x100;
-        lv_obj_invalidate(s_ui.t10_g_canvas);
+    // 10. Tile 10 — Real-Time Traction / Grip Limit & Orin RL Intervention (0x615 + 0x616 + 0x617)
+    uint8_t max_coil = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (snap.magride.coil_20ma[i] > max_coil) {
+            max_coil = snap.magride.coil_20ma[i];
+        }
     }
 
-    if (first || memcmp(&snap.racemaster, &s_cache.racemaster, sizeof(snap.racemaster)) != 0 ||
-        snap.peak_total_g_x100 != s_cache.peak_total_g_x100 || mark_flash_now != s_cache.mark_flash) {
+    if (first || theme_switched ||
+        memcmp(&snap.racemaster, &s_cache.racemaster, sizeof(snap.racemaster)) != 0 ||
+        snap.drivetrain.wheel_slip_pct != s_cache.t10_slip_pct ||
+        max_coil != s_cache.t10_max_coil ||
+        snap.peak_grip_pct != s_cache.peak_grip_pct) {
 
-        int32_t d_cs = snap.racemaster.sector_delta_cs;
-        char sign_ch = (d_cs <= 0) ? '-' : '+';
-        uint32_t abs_cs = static_cast<uint32_t>(abs(d_cs));
-        lv_label_set_text_fmt(s_ui.t10_delta_lbl, "%c%u.%02us",
-                              sign_ch,
-                              static_cast<unsigned>(abs_cs / 100U),
-                              static_cast<unsigned>(abs_cs % 100U));
+        const uint8_t slip_pct = snap.drivetrain.wheel_slip_pct;
+        const uint8_t grip_pct = MayoStateStore::computeGripPct(
+            snap.racemaster.lat_g_x100, snap.racemaster.lon_g_x100, slip_pct);
 
-        const bool ahead = (d_cs <= 0);
-        lv_obj_set_style_bg_color(s_ui.t10_delta_pill, ahead ? lv_color_hex(0x062A1B) : lv_color_hex(0x360B11), 0);
-        lv_obj_set_style_border_color(s_ui.t10_delta_pill, ahead ? pal.ok_green : pal.crit_red, 0);
-        lv_obj_set_style_text_color(s_ui.t10_delta_lbl, ahead ? pal.ok_green : pal.crit_red, 0);
+        float g_comb = hypotf(static_cast<float>(snap.racemaster.lat_g_x100),
+                              static_cast<float>(snap.racemaster.lon_g_x100));
+        uint32_t g_tenths = static_cast<uint32_t>(lroundf(g_comb / 10.0f));
 
-        int32_t lat_tenths = (abs(snap.racemaster.lat_g_x100) + 5) / 10;
-        int32_t lon_tenths = (abs(snap.racemaster.lon_g_x100) + 5) / 10;
-        uint32_t pk_tenths = (snap.peak_total_g_x100 + 5U) / 10U;
-        lv_label_set_text_fmt(s_ui.t10_lat_lbl, "LAT\n%c%d.%dG",
-                              (snap.racemaster.lat_g_x100 < 0) ? '-' : '+',
-                              static_cast<int>(lat_tenths / 10), static_cast<int>(lat_tenths % 10));
-        lv_label_set_text_fmt(s_ui.t10_lon_lbl, "LON\n%c%d.%dG",
-                              (snap.racemaster.lon_g_x100 < 0) ? '-' : '+',
-                              static_cast<int>(lon_tenths / 10), static_cast<int>(lon_tenths % 10));
-        lv_label_set_text_fmt(s_ui.t10_peak_g_lbl, "PK %u.%uG",
-                              static_cast<unsigned>(pk_tenths / 10U),
-                              static_cast<unsigned>(pk_tenths % 10U));
+        lv_arc_set_value(s_ui.t10_arc_grip, grip_pct);
+        lv_color_t grip_col = (grip_pct >= 90U) ? pal.crit_red :
+                              (grip_pct >= 75U) ? pal.warn_amber : pal.ok_green;
+        lv_obj_set_style_arc_color(s_ui.t10_arc_grip, grip_col, LV_PART_INDICATOR);
 
-        if (mark_flash_now) {
-            lv_label_set_text(s_ui.t10_mark_lbl, "MARKED!");
-            lv_obj_set_style_bg_color(s_ui.t10_mark_btn, pal.ok_green, 0);
-            lv_obj_set_style_border_color(s_ui.t10_mark_btn, lv_color_hex(0xFFFFFF), 0);
-            lv_obj_set_style_text_color(s_ui.t10_mark_lbl, lv_color_hex(0x04120B), 0);
-        } else {
-            lv_label_set_text(s_ui.t10_mark_lbl, "MARK LOG");
-            lv_obj_set_style_bg_color(s_ui.t10_mark_btn, pal.card_bg, 0);
-            lv_obj_set_style_border_color(s_ui.t10_mark_btn, pal.arc_primary, 0);
-            lv_obj_set_style_text_color(s_ui.t10_mark_lbl, pal.text_primary, 0);
+        lv_arc_set_value(s_ui.t10_arc_slip, clamp_i32(slip_pct, 0, 30));
+        lv_color_t slip_col = (slip_pct >= 12U) ? pal.crit_red :
+                              (slip_pct >= 6U)  ? pal.warn_amber : pal.arc_secondary;
+        lv_obj_set_style_arc_color(s_ui.t10_arc_slip, slip_col, LV_PART_INDICATOR);
+
+        if (s_ui.t10_dial_spec.peak_val != snap.peak_grip_pct) {
+            s_ui.t10_dial_spec.peak_val = snap.peak_grip_pct;
+            lv_obj_invalidate(s_ui.t10_dial_overlay);
         }
 
-        lv_obj_invalidate(s_ui.t10_g_canvas);
-        s_cache.racemaster        = snap.racemaster;
-        s_cache.peak_total_g_x100 = snap.peak_total_g_x100;
-        s_cache.mark_flash        = mark_flash_now;
+        lv_label_set_text_fmt(s_ui.t10_val_grip, "%u", static_cast<unsigned>(grip_pct));
+        lv_obj_set_style_text_color(s_ui.t10_val_grip,
+                                    (grip_pct >= 90U) ? pal.crit_red : pal.text_primary, 0);
+
+        lv_label_set_text_fmt(s_ui.t10_peak_lbl, "PK %u%%",
+                              static_cast<unsigned>(snap.peak_grip_pct));
+        lv_label_set_text_fmt(s_ui.t10_sub_lbl, "SLIP %u%%  %u.%uG",
+                              static_cast<unsigned>(slip_pct),
+                              static_cast<unsigned>(g_tenths / 10U),
+                              static_cast<unsigned>(g_tenths % 10U));
+        lv_obj_set_style_text_color(s_ui.t10_sub_lbl, slip_col, 0);
+
+        // Bottom Orin RL Intervention / Fallback Status Pill
+        const char *orin_txt = "PASSIVE STR";
+        lv_color_t  orin_bg  = pal.card_bg;
+        lv_color_t  orin_brd = pal.warn_amber;
+        lv_color_t  orin_fg  = pal.warn_amber;
+
+        if (snap.racemaster.susp_ai_mode >= MAYO_SUSP_MODE_ORIN_RL) {
+            if (grip_pct >= 90U || slip_pct >= 12U) {
+                orin_txt = "RL LIMIT!";
+                orin_bg  = pal.crit_red;
+                orin_brd = lv_color_hex(0xFFFFFF);
+                orin_fg  = lv_color_hex(0xFFFFFF);
+            } else if (grip_pct >= 75U || slip_pct >= 5U || max_coil >= 80U) {
+                orin_txt = "ORIN-RL ACT";
+                orin_bg  = lv_color_hex(0x2E1D00);
+                orin_brd = pal.warn_amber;
+                orin_fg  = pal.warn_amber;
+            } else {
+                orin_txt = "ORIN-RL ON";
+                orin_bg  = lv_color_hex(0x062A1B);
+                orin_brd = pal.ok_green;
+                orin_fg  = pal.ok_green;
+            }
+        } else if (snap.racemaster.susp_ai_mode == MAYO_SUSP_MODE_ATTACK) {
+            orin_txt = "PASSIVE ATK";
+            orin_bg  = lv_color_hex(0x2A1A04);
+            orin_brd = pal.warn_amber;
+            orin_fg  = pal.warn_amber;
+        } else {
+            orin_txt = "PASSIVE STR";
+            if (grip_pct >= 75U) {
+                orin_bg  = lv_color_hex(0x2E0B12);
+                orin_brd = pal.crit_red;
+                orin_fg  = pal.crit_red;
+            } else {
+                orin_bg  = pal.card_bg;
+                orin_brd = pal.warn_amber;
+                orin_fg  = pal.warn_amber;
+            }
+        }
+
+        lv_label_set_text(s_ui.t10_orin_lbl, orin_txt);
+        lv_obj_set_style_bg_color(s_ui.t10_orin_btn, orin_bg, 0);
+        lv_obj_set_style_border_color(s_ui.t10_orin_btn, orin_brd, 0);
+        lv_obj_set_style_text_color(s_ui.t10_orin_lbl, orin_fg, 0);
+
+        s_cache.racemaster    = snap.racemaster;
+        s_cache.peak_grip_pct = snap.peak_grip_pct;
+        s_cache.t10_slip_pct  = slip_pct;
+        s_cache.t10_max_coil  = max_coil;
     }
 
     // 11. Tile 11 + Per-Pod Momentary Anomaly State & Top Feedback Banner

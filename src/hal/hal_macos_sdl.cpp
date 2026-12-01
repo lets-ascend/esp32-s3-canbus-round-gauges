@@ -183,7 +183,7 @@ static bool     s_fault_low_oil     = false;  // [O] 10.8 PSI @ >2400 RPM strobe
 static bool     s_fault_wmi         = false;  // [W] WMI flow fault bit strobe
 static bool     s_fault_can_drop    = false;  // [C] Halts 50Hz CAN -> >1000ms NO CAN BUS strobe
 
-static uint8_t  s_sim_susp_mode     = MAYO_SUSP_MODE_ATTACK;
+static uint8_t  s_sim_susp_mode     = MAYO_SUSP_MODE_ORIN_RL;
 static uint32_t s_last_sdl_tick     = 0;
 static uint32_t s_last_can_50hz_ms  = 0;
 static uint32_t s_autoclose_ms      = 0;
@@ -415,7 +415,7 @@ static void blit_pod_with_bezel(uint8_t pod_idx, int dst_x, int dst_y, int dst_d
 static const char *kPodShortNames[MAYO_POD_COUNT] = {
     "1 BOOST", "2 EGT",   "3 OIL",   "4 FUEL",
     "5 WMI",   "6 PROP",  "7 N2O",   "8 EMP",
-    "9 01E",   "0 MAG",   "- ORIN",  "= ANOM"
+    "9 01E",   "0 MAG",   "- GRIP",  "= ANOM"
 };
 
 static void init_cockpit_pod_rects() {

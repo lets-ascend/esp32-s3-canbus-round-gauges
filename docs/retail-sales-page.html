@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCEND 52mm Round CAN Bus Gauge Pod | 500-Nit 60 FPS Motorsport HMI</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2307080b' stroke='%2300d8ff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23ff1e1e'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-page: #05070b;
+      --bg-section: #090c13;
+      --bg-card: #0f141f;
+      --bg-card-hover: #151c2b;
+      --border: rgba(148, 163, 184, 0.15);
+      --border-cyan: rgba(0, 216, 255, 0.42);
+      --cyan: #00d8ff;
+      --cyan-glow: rgba(0, 216, 255, 0.16);
+      --indigo: #080d29;
+      --crimson: #ff1e1e;
+      --amber: #ffb020;
+      --emerald: #00e676;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8494a9;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", "Menlo", monospace;
+      --max-w: 1280px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      accent-color: var(--cyan);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @supports not (accent-color: auto) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 999px;
+        background: linear-gradient(to right, var(--cyan) var(--progress, 78%), #1f2937 var(--progress, 78%));
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: var(--cyan);
+        margin-top: -4.5px;
+      }
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .container {
+      width: min(var(--max-w), 100% - 2.5rem);
+      margin-inline: auto;
+    }
+
+    /* Top Announcement Strip */
+    .promo-bar {
+      background: linear-gradient(90deg, #071924, #0d1633, #071924);
+      border-block-end: 1px solid rgba(0, 216, 255, 0.25);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-align: center;
+      padding: 0.5rem 1rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    .promo-bar strong {
+      color: var(--cyan);
+    }
+
+    /* Sticky Navbar */
+    .site-nav {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 50;
+      background: rgba(5, 7, 11, 0.88);
+      backdrop-filter: blur(14px);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.92rem;
+    }
+
+    .logo-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2.5px solid var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 216, 255, 0.45);
+      display: grid;
+      place-items: center;
+    }
+
+    .logo-mark::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--crimson);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.35rem;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .nav-links a:hover {
+      color: var(--cyan);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      border-color: var(--cyan);
+      background: var(--bg-card-hover);
+      outline: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d8ff, #00a3ff);
+      color: #030712;
+      border-color: transparent;
+      font-weight: 800;
+      box-shadow: 0 8px 26px rgba(0, 216, 255, 0.28);
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: linear-gradient(135deg, #33e0ff, #00b8ff);
+      color: #030712;
+      border-color: transparent;
+      transform: translateY(-1px);
+    }
+
+    .cart-pill {
+      background: rgba(0, 216, 255, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 216, 255, 0.4);
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+
+    /* Section Scaffolding */
+    section.block {
+      padding-block: clamp(3rem, 6vw, 5.25rem);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 720px;
+      margin-block-end: 2.25rem;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-block-end: 0.45rem;
+      display: inline-block;
+    }
+
+    .section-title {
+      font-size: clamp(1.75rem, 3vw, 2.55rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      margin: 0 0 0.65rem 0;
+    }
+
+    .section-lead {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    /* =========================================================================
+       HERO BUY-BOX & INTERACTIVE LIVE 360x360 POD SIMULATOR
+       ========================================================================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 2.25rem;
+      align-items: start;
+    }
+
+    .gallery-sticky {
+      position: sticky;
+      inset-block-start: 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .stage-box {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(0, 216, 255, 0.09), transparent 62%),
+        #07090f;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      min-height: 490px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .stage-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 0.24rem 0.6rem;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .badge-cyan { background: var(--cyan-glow); color: var(--cyan); border: 1px solid rgba(0, 216, 255, 0.35); }
+    .badge-emerald { background: rgba(0, 230, 118, 0.13); color: var(--emerald); border: 1px solid rgba(0, 230, 118, 0.35); }
+    .badge-amber { background: rgba(255, 176, 32, 0.14); color: var(--amber); border: 1px solid rgba(255, 176, 32, 0.35); }
+    .badge-crimson { background: rgba(255, 30, 30, 0.16); color: #ff6b6b; border: 1px solid rgba(255, 30, 30, 0.45); }
+
+    /* Interactive 360x360 Pod Canvas Container */
+    .live-pod-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .cnc-bezel {
+      width: 344px;
+      height: 344px;
+      border-radius: 50%;
+      padding: 14px;
+      background: conic-gradient(from 120deg, #1f2430, #0d1017, #283040, #0b0d13, #1f2430);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(255, 255, 255, 0.18),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.85);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    #livePodCanvas {
+      width: 316px;
+      height: 316px;
+      border-radius: 50%;
+      display: block;
+      cursor: pointer;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+    }
+
+    .sim-controls-panel {
+      width: 100%;
+      background: #0c101a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .face-pills {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.38rem;
+    }
+
+    .face-pill {
+      appearance: none;
+      background: #131928;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 0.35rem 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .face-pill[aria-pressed="true"] {
+      background: rgba(0, 216, 255, 0.16);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .photo-stage-img {
+      display: none;
+      width: 100%;
+      border-radius: 12px;
+      object-fit: cover;
+      max-height: 410px;
+      border: 1px solid var(--border);
+    }
+
+    .thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .thumb-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.4rem;
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      text-align: center;
+    }
+
+    .thumb-btn img {
+      width: 100%;
+      height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .thumb-btn[aria-pressed="true"] {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 216, 255, 0.08);
+    }
+
+    /* Right Buy Box */
+    .buy-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding-block-end: 0.85rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    .price-current {
+      font-family: var(--font-mono);
+      font-size: 2.25rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .price-compare {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .config-fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .config-legend {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      margin-block-end: 0.45rem;
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      background: #0a0e17;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .radio-card:hover {
+      border-color: rgba(0, 216, 255, 0.45);
+    }
+
+    .radio-card:has(input:checked) {
+      border-color: var(--cyan);
+      background: rgba(0, 216, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(0, 216, 255, 0.25);
+    }
+
+    .radio-card input[type="radio"] {
+      accent-color: var(--cyan);
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .select-input {
+      width: 100%;
+      background: #0a0e17;
+      color: var(--text-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0.72rem 0.85rem;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .select-input:focus-visible {
+      border-color: var(--cyan);
+      outline: none;
+    }
+
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      padding-block-start: 0.5rem;
+      border-block-start: 1px solid var(--border);
+    }
+
+    /* Cards & Feature Grids */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .cards-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .feature-card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .feature-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Day vs Night Side-by-Side Showcase */
+    .day-night-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.35rem;
+    }
+
+    .theme-showcase-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .theme-showcase-card img {
+      width: 100%;
+      display: block;
+    }
+
+    .theme-showcase-body {
+      padding: 1.15rem 1.3rem;
+    }
+
+    /* Modern Web Guidance Compliant Responsive Table */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(540px, 75vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg-card);
+    }
+
+    .table-wrapper table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+    }
+
+    .table-wrapper caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .table-wrapper thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    .table-wrapper th,
+    .table-wrapper td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-block-end: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .table-wrapper thead th {
+      background: #131a29;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .table-wrapper tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: #101624;
+      color: var(--text-primary);
+      font-weight: 700;
+      border-inline-end: 1px solid var(--border);
+    }
+
+    .table-wrapper tbody td.ascend-col {
+      background: rgba(0, 216, 255, 0.06);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    @container (width < 600px) {
+      .table-wrapper table,
+      .table-wrapper thead,
+      .table-wrapper tbody,
+      .table-wrapper tr,
+      .table-wrapper th,
+      .table-wrapper td {
+        display: block;
+        white-space: normal;
+      }
+      .table-wrapper thead {
+        display: none;
+      }
+      .table-wrapper tr {
+        margin-block-end: 1rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+      }
+      .table-wrapper tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: #161f33;
+      }
+      .table-wrapper td:nth-child(2)::before { content: var(--label-2) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(3)::before { content: var(--label-3) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(4)::before { content: var(--label-4) ": "; color: var(--text-muted); font-weight: 600; }
+      .table-wrapper td:nth-child(5)::before { content: var(--label-5) ": "; color: var(--text-muted); font-weight: 600; }
+    }
+
+    /* Modern Web Guidance Compliant Accordion (<details> + ::details-content) */
+    .accordion-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-block-end: 1.25rem;
+    }
+
+    [command="--toggle-all"][aria-expanded="true"] .expand,
+    [command="--toggle-all"][aria-expanded="false"] .collapse {
+      display: none;
+    }
+
+    .accordion > details {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-block-end: 0.65rem;
+      transition: border-color 0.15s;
+    }
+
+    .accordion > details[open] {
+      border-color: rgba(0, 216, 255, 0.42);
+    }
+
+    .accordion > details > summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.65ch;
+      padding: 1rem 1.2rem;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      color: var(--text-primary);
+    }
+
+    .accordion > details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .accordion > details > summary::before {
+      content: "";
+      inline-size: 1em;
+      block-size: 1em;
+      flex-shrink: 0;
+      background-color: var(--cyan);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+
+    .accordion > details > summary:dir(rtl)::before {
+      rotate: 90deg;
+    }
+
+    .accordion > details[open] > summary::before {
+      rotate: 0deg;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion > details > summary::before {
+        transition: rotate 0.2s;
+      }
+    }
+
+    .accordion > details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+
+    .accordion > details:not([open])::details-content {
+      block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion > details::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.28s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
+    }
+
+    .faq-body {
+      padding: 0 1.2rem 1.15rem 2.45rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    /* Terminal Code Block */
+    .code-shell {
+      background: #06080d;
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      overflow-x: auto;
+      line-height: 1.65;
+    }
+
+    /* Cart Modal Dialog (light-dismiss-a-dialog compliant) */
+    dialog#cartDialog {
+      background: #0c111c;
+      color: var(--text-primary);
+      border: 1px solid var(--border-cyan);
+      border-radius: 16px;
+      width: min(540px, 92vw);
+      padding: 1.5rem;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85);
+    }
+
+    dialog#cartDialog::backdrop {
+      background-color: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    footer.site-footer {
+      padding-block: 3rem;
+      background: #040509;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid, .cards-3, .cards-4, .day-night-grid {
+        grid-template-columns: 1fr;
+      }
+      .gallery-sticky {
+        position: static;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Announcement Strip -->
+  <div class="promo-bar">
+    <strong>$99 DISRUPTOR LAUNCH:</strong> 500-NIT ANTI-GLARE 52MM CAN POD • OBD-II, STANDALONE ECU &amp; SENSOR HUB READY • 2-YEAR TRACK-ABUSE WARRANTY
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="logo">
+        <span class="logo-mark" aria-hidden="true"></span>
+        <span>ASCEND <span style="color:var(--cyan);">52MM CAN</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Product sections">
+        <a href="#configurator">Configure</a>
+        <a href="#enthusiast-integration" style="color:var(--emerald); font-weight:700;">Car Fitment</a>
+        <a href="#ios-ai-studio" style="color:var(--cyan); font-weight:700;">✦ iOS AI App</a>
+        <a href="#all-faces">8 Gauge Faces</a>
+        <a href="#day-night">Day / Indigo Night</a>
+        <a href="#compare">vs. $200 Gauges</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="ENTHUSIAST_INTEGRATION_GUIDE.md" class="btn">Install Guide ↗</a>
+        <a href="ios-app-preview.html" class="btn" style="border-color:rgba(0,216,255,0.45); color:var(--cyan);">Try iOS AI Creator ↗</a>
+        <a href="investor-deck.html" class="btn">Investor Deck ↗</a>
+        <button type="button" class="btn" id="openCartBtn" aria-label="Open build cart">
+          Build Cart <span class="cart-pill" id="cartCountBadge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- =====================================================================
+         SECTION 1: HERO SHOWCASE + INTERACTIVE POD + BUNDLE CONFIGURATOR
+         ===================================================================== -->
+    <section class="block" id="configurator" style="padding-block-start:2.25rem;">
+      <div class="container hero-grid">
+
+        <!-- Left Column: Interactive Live 360x360 Pod + Studio Media -->
+        <div class="gallery-sticky">
+          <div class="stage-box">
+            <div class="stage-topbar">
+              <span class="badge badge-cyan" id="stageModeLabel">● INTERACTIVE 60 FPS LIVE POD PREVIEW</span>
+              <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                <button type="button" class="btn" id="simAutoSweepToggle" aria-pressed="true" style="padding:0.3rem 0.65rem; font-size:0.73rem; font-family:var(--font-mono); border-color:rgba(0,230,118,0.45); color:var(--emerald);">
+                  ● Auto Sweep
+                </button>
+                <button type="button" class="btn" id="simClusterToggle" style="padding:0.3rem 0.65rem; font-size:0.73rem; font-family:var(--font-mono); border-color:rgba(0,216,255,0.45); color:var(--cyan);">
+                  ⊞ 8-Pod Cluster View
+                </button>
+                <button type="button" class="btn" id="simThemeToggle" style="padding:0.3rem 0.65rem; font-size:0.73rem; font-family:var(--font-mono);">
+                  ☾ Switch to VW Indigo Night
+                </button>
+                <button type="button" class="btn" id="simStrobeToggle" style="padding:0.3rem 0.65rem; font-size:0.73rem; font-family:var(--font-mono); border-color:rgba(255,30,30,0.45); color:#ff7b7b;">
+                  ⚠ Test 6 Hz Alarm
+                </button>
+              </div>
+            </div>
+
+            <!-- Mode A: Live Interactive Canvas Pod (Single Focus + 8-Pod Click-to-Focus Grid) -->
+            <div class="live-pod-wrap" id="liveSimContainer">
+              <div class="cnc-bezel" id="singlePodBezelWrap">
+                <canvas id="livePodCanvas" width="720" height="720" aria-label="Interactive 720x720 Retina circular motorsport CAN gauge preview"></canvas>
+              </div>
+
+              <div id="retailEightPodGrid" style="display:none; width:100%; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0.65rem; padding-block:0.5rem;" aria-label="8-Pod live cluster — click any gauge to focus"></div>
+
+              <div class="sim-controls-panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; font-family:var(--font-mono); color:var(--text-muted);">
+                  <span>TAP ANY OF THE 8 BUILT-IN TILES (INCLUDED ON EVERY POD):</span>
+                  <span id="simLoadReadout" style="color:var(--cyan);">WOT LOAD: 78%</span>
+                </div>
+                <div class="face-pills" role="group" aria-label="Select gauge face preview">
+                  <button type="button" class="face-pill" data-face="0" aria-pressed="true">01 BOOST</button>
+                  <button type="button" class="face-pill" data-face="1" aria-pressed="false">02 EGT/RPM</button>
+                  <button type="button" class="face-pill" data-face="2" aria-pressed="false">03 VITALS</button>
+                  <button type="button" class="face-pill" data-face="3" aria-pressed="false">04 LAMBDA</button>
+                  <button type="button" class="face-pill" data-face="4" aria-pressed="false">05 WMI/N2O</button>
+                  <button type="button" class="face-pill" data-face="5" aria-pressed="false">06 GEAR/01E</button>
+                  <button type="button" class="face-pill" data-face="6" aria-pressed="false">07 MAG-RIDE</button>
+                  <button type="button" class="face-pill" data-face="7" aria-pressed="false">08 G-METER</button>
+                </div>
+                <label style="display:flex; align-items:center; gap:0.75rem; font-size:0.75rem; color:var(--text-secondary);">
+                  <span style="font-family:var(--font-mono); white-space:nowrap;">THROTTLE SWEEP:</span>
+                  <input type="range" id="simThrottleSlider" min="10" max="100" value="78" style="width:100%; accent-color:var(--cyan);" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Mode B: Studio Photos -->
+            <img id="heroGalleryPhoto" class="photo-stage-img" src="assets/hero-pod-hardware.png" alt="ASCEND 360 CNC Billet Aluminum Pod Hardware" />
+          </div>
+
+          <!-- Gallery Switcher Strip -->
+          <div class="thumb-strip" role="group" aria-label="Product media views">
+            <button type="button" class="thumb-btn" data-media="sim" aria-pressed="true">
+              <div style="height:48px; width:100%; border-radius:6px; background:#091c26; border:1px solid rgba(0,216,255,0.4); display:grid; place-items:center; color:var(--cyan); font-weight:800;">LIVE 60FPS</div>
+              <span>Interactive</span>
+            </button>
+            <button type="button" class="thumb-btn" data-media="assets/hero-pod-hardware.png" data-caption="6061-T6 CNC Sun-Hood Bezel + Molex Micro-Fit 3.0 4-Wire CAN Harness" aria-pressed="false">
+              <img src="assets/hero-pod-hardware.png" alt="CNC hardware closeup" />
+              <span>CNC Pod</span>
+            </button>
+            <button type="button" class="thumb-btn" data-media="assets/cockpit-daylight-8pod.png" data-caption="8-Pod Cluster — Daylight Race Mode (#07080B / #00D8FF)" aria-pressed="false">
+              <img src="assets/cockpit-daylight-8pod.png" alt="8-pod daylight cluster" />
+              <span>Daylight 8×</span>
+            </button>
+            <button type="button" class="thumb-btn" data-media="assets/cockpit-indigo-8pod.png" data-caption="8-Pod Cluster — Authentic VW B5.5 Indigo Night Mode (#080D29 / #FF1E1E)" aria-pressed="false">
+              <img src="assets/cockpit-indigo-8pod.png" alt="8-pod indigo night cluster" />
+              <span>Indigo Night</span>
+            </button>
+            <button type="button" class="thumb-btn" data-media="assets/cockpit-installed-hero.png" data-caption="Pikes Peak Hill-Climb Carbon Console Fitment" aria-pressed="false">
+              <img src="assets/cockpit-installed-hero.png" alt="Installed in race cockpit" />
+              <span>In Cockpit</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Retail Product Details & Configurator -->
+        <div class="buy-box">
+          <div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-block-end:0.6rem;">
+              <span class="badge badge-emerald">★ $99 ENTRY (50% UNDER FLOCKGAUGE)</span>
+              <span class="badge badge-cyan">500-NIT ANTI-GLARE • 60 FPS</span>
+              <span class="badge badge-amber">52MM (2-1/16") FIT</span>
+            </div>
+            <h1 style="font-size:clamp(1.65rem, 2.5vw, 2.15rem); font-weight:900; line-height:1.12; margin:0;">
+              ASCEND 52mm Round CAN Bus Motorsport Gauge Pod
+            </h1>
+            <p style="color:var(--text-secondary); font-size:0.93rem; margin:0.55rem 0 0;">
+              Why pay $200+ for a dim 300-nit glossy gauge? Get a daylight-readable <strong>500-nit anti-glare</strong> <code>1.3" 240×240</code> IPS dial (<code>AFI240240A0R-1.3INTM</code>) inside a CNC <code>6061-T6</code> 52mm sun-hood bezel, powered by dual-core <code>ESP32-S3-MINI-1-N8</code> + <code>65V</code> load-dump buck + <code>±70V</code> fault-protected CAN—starting at <strong>just $99</strong>.
+            </p>
+          </div>
+
+          <div class="price-row">
+            <span class="price-current" id="displayPrice">$279</span>
+            <span class="price-compare" id="displayComparePrice">$600</span>
+            <span class="badge badge-emerald" id="displaySavingsBadge">SAVE $321 VS. $200 GAUGES</span>
+            <span style="font-size:0.78rem; color:var(--text-muted); width:100%;" id="affirmSubtext">
+              Or 4 interest-free payments of <strong>$69.75</strong> • FREE Insured US Shipping
+            </span>
+          </div>
+
+          <!-- Step 1: Bundle Pack -->
+          <fieldset class="config-fieldset">
+            <legend class="config-legend">
+              <span>1. Choose Pod Bundle</span>
+              <span style="color:var(--cyan); font-family:var(--font-mono);">100% Identical Firmware</span>
+            </legend>
+
+            <label class="radio-card">
+              <div style="display:flex; align-items:center; gap:0.7rem;">
+                <input type="radio" name="podBundle" value="1" data-base="99" data-compare="200" data-name="Single 52mm Pod (1x)" />
+                <div>
+                  <div style="font-weight:700; font-size:0.92rem;">Single 52mm Pod (1× Gauge) <span class="badge badge-emerald" style="margin-inline-start:0.3rem;">HALF PRICE</span></div>
+                  <div style="font-size:0.77rem; color:var(--text-muted);">Cycle all 12 channels via tactile button + Molex Micro-Fit 3.0 pigtail (vs. $200 FlockGauge)</div>
+                </div>
+              </div>
+              <span style="font-family:var(--font-mono); font-weight:800;">$99</span>
+            </label>
+
+            <label class="radio-card">
+              <div style="display:flex; align-items:center; gap:0.7rem;">
+                <input type="radio" name="podBundle" value="3" data-base="279" data-compare="600" data-name="Pillar / Console Trio (3x Pods)" checked />
+                <div>
+                  <div style="font-weight:700; font-size:0.92rem;">Pillar / Vent Trio (3× Gauges) <span class="badge badge-cyan" style="margin-inline-start:0.3rem;">MOST POPULAR</span></div>
+                  <div style="font-size:0.77rem; color:var(--text-muted);">$93/pod • 4-Wire Molex Micro-Fit 3.0 Daisy-Chain + 0FHA0200Z 5A Fuse-Tap</div>
+                </div>
+              </div>
+              <span style="font-family:var(--font-mono); font-weight:800;">$279</span>
+            </label>
+
+            <label class="radio-card">
+              <div style="display:flex; align-items:center; gap:0.7rem;">
+                <input type="radio" name="podBundle" value="4" data-base="359" data-compare="800" data-name="Quad Track Pack (4x Pods)" />
+                <div>
+                  <div style="font-weight:700; font-size:0.92rem;">Quad Track Pack (4× Gauges)</div>
+                  <div style="font-size:0.77rem; color:var(--text-muted);">$89.75/pod • 4 Gauges for less than 2 competitor gauges! + 4-Way Trunk</div>
+                </div>
+              </div>
+              <span style="font-family:var(--font-mono); font-weight:800;">$359</span>
+            </label>
+
+            <label class="radio-card">
+              <div style="display:flex; align-items:center; gap:0.7rem;">
+                <input type="radio" name="podBundle" value="8" data-base="679" data-compare="1600" data-name="Pro 8-Pod Cockpit System (8x Pods)" />
+                <div>
+                  <div style="font-weight:700; font-size:0.92rem;">Pro 8-Pod Cockpit System <span class="badge badge-emerald" style="margin-inline-start:0.3rem;">PIKES PEAK SPEC</span></div>
+                  <div style="font-size:0.77rem; color:var(--text-muted);">$84.88/pod • 8-Pod Daisy-Chain + Cockpit Switch Pod Support</div>
+                </div>
+              </div>
+              <span style="font-family:var(--font-mono); font-weight:800;">$679</span>
+            </label>
+          </fieldset>
+
+          <!-- Step 2: Vehicle Integration Kit -->
+          <div>
+            <label for="ecuHarnessSelect" class="config-legend">
+              <span>2. Vehicle Integration Kit (Pick Your Car Setup)</span>
+            </label>
+            <select id="ecuHarnessSelect" class="select-input">
+              <option value="0" data-label="Universal Molex Micro-Fit 3.0 Flying Lead">Universal Molex Micro-Fit 3.0 4-Pin Lead + 5A Fuse-Tap (Included — $0)</option>
+              <option value="29" data-label="Stock OBD-II PnP (500 kbps SAE-J1962M + 0FHA0200Z)">Path A: Stock 2008+ OBD-II Cable (SAE-J1962M + 5A Fuse-Tap) (+$29)</option>
+              <option value="49" data-label="OBD-II Dual-CAN Active 500k->1M Bridge">Path A Pro: Dual-CAN OBD-II Active 500k→1M Bridge + OBD-II Plug (+$49)</option>
+              <option value="29" data-label="Aftermarket ECU CAN Adapter (Deutsch DTM06-4S / Link CANJST4)">Path B: Haltech / Link / MoTeC / MaxxECU Deutsch DTM06-4S Adapter (+$29)</option>
+              <option value="149" data-label="ASCEND CAN Sensor Hub (Analog + Dual EGT + IMU + DT04-12P)">Path C: Classic / Analog Cars — ASCEND CAN Sensor Hub Kit (+$149)</option>
+            </select>
+          </div>
+
+          <!-- Step 3: CNC Bezel -->
+          <div>
+            <label for="bezelFinishSelect" class="config-legend">
+              <span>3. 6061-T6 Sun-Hood Bezel Finish (32.4mm Aperture)</span>
+            </label>
+            <select id="bezelFinishSelect" class="select-input">
+              <option value="0" data-label="Stealth Matte Black Hard Anodized">Stealth Matte Black Type-III Anodized 52mm Sun-Hood (Included — $0)</option>
+              <option value="12" data-label="Raw Clear Machined Titanium Look">Clear Anodized Raw CNC Billet Sun-Hood (+$12 / pod)</option>
+              <option value="8" data-label="Carbon Panel Flush Retaining Ring">Flush Carbon-Dash Locking Collar Kit (+$8 / pod)</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="addToCartBtn" style="width:100%; padding:0.95rem 1.25rem; font-size:1rem;">
+            Add Configured Kit to Build Cart — <span id="ctaPriceSpan">$279</span>
+          </button>
+
+          <div class="trust-grid">
+            <div>✓ <strong>4-Wire Molex Trunk:</strong> Direct 12V (65V buck) + CAN</div>
+            <div>✓ <strong>OBD-II, ECU &amp; Analog:</strong> Fits every enthusiast build</div>
+            <div>✓ <strong>Built-In 120Ω DIP:</strong> Toggle SW_TERM on final pod</div>
+            <div>✓ <strong>Free macOS Simulator:</strong> Test-drive right now</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2: WHY BUILDERS UPGRADE + WIRING DAISY-CHAIN INFOGRAPHIC
+         ===================================================================== -->
+    <section class="block" id="wiring-ecu">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Goodbye Firewall Rat's Nests</span>
+          <h2 class="section-title">Up to 12 Gauges. 4 Wires Total. Zero Dropped Frames.</h2>
+          <p class="section-lead">Stop threading fragile brass oil tees and 24 separate wires through your firewall grommet. Every 52mm pod daisy-chains via dual Molex Micro-Fit 3.0 4-pin headers (`43650-0400`) on a single twisted-pair CAN + switched 12V trunk.</p>
+        </div>
+
+        <!-- Custom Wiring Infographic -->
+        <div class="feature-card" style="padding:1.5rem; margin-block-end:1.5rem;">
+          <svg viewBox="0 0 1140 245" width="100%" role="img" aria-label="4-wire Molex Micro-Fit 3.0 daisy-chain wiring diagram from ECU or CAN Sensor Hub through Pod 0, Pod 1, Pod 2 to Pod N with switchable 120-ohm SW_TERM termination">
+            <!-- ECU / Hub Box -->
+            <rect x="16" y="48" width="215" height="148" rx="12" fill="#0d1626" stroke="#00d8ff" stroke-width="2"/>
+            <text x="123" y="84" fill="#00d8ff" font-size="11.5" font-weight="800" text-anchor="middle">OBD-II / ECU / SENSOR HUB</text>
+            <text x="123" y="106" fill="#f8fafc" font-size="11" text-anchor="middle">Stock OBD-II • Haltech • Link</text>
+            <text x="123" y="124" fill="#f8fafc" font-size="11" text-anchor="middle">MoTeC • Analog Sensor Hub</text>
+            <rect x="34" y="144" width="178" height="32" rx="6" fill="#082433"/>
+            <text x="123" y="164" fill="#00e676" font-size="10.5" font-family="monospace" font-weight="700" text-anchor="middle">1 Mbps / 500k CAN @ 50 Hz</text>
+
+            <!-- 4-Wire Trunk Lines -->
+            <line x1="231" y1="88" x2="1080" y2="88" stroke="#ff4d4d" stroke-width="2.5"/>
+            <line x1="231" y1="106" x2="1080" y2="106" stroke="#94a3b8" stroke-width="2.5"/>
+            <line x1="231" y1="128" x2="1080" y2="128" stroke="#00d8ff" stroke-width="3"/>
+            <line x1="231" y1="146" x2="1080" y2="146" stroke="#00e676" stroke-width="3"/>
+
+            <text x="242" y="81" fill="#ff6b6b" font-size="9.5" font-family="monospace">PIN 1: +12V_IGN (5A Tap • 65V Buck)</text>
+            <text x="480" y="81" fill="#cbd5e1" font-size="9.5" font-family="monospace">PIN 2: CHASSIS GND (M6 Lug)</text>
+            <text x="665" y="81" fill="#00d8ff" font-size="9.5" font-family="monospace">PIN 3: CAN_H (22 AWG TP)</text>
+            <text x="830" y="81" fill="#00e676" font-size="9.5" font-family="monospace">PIN 4: CAN_L (22 AWG TP)</text>
+
+            <!-- Daisy-Chained Pods -->
+            <g transform="translate(335, 165)">
+              <circle cx="55" cy="35" r="34" fill="#0a0f1a" stroke="#00d8ff" stroke-width="2.5"/>
+              <line x1="55" y1="-19" x2="55" y2="1" stroke="#00d8ff" stroke-width="2.5"/>
+              <text x="55" y="32" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle">POD 0</text>
+              <text x="55" y="47" fill="#00d8ff" font-size="9.5" font-family="monospace" text-anchor="middle">+0 ms BL</text>
+            </g>
+
+            <g transform="translate(525, 165)">
+              <circle cx="55" cy="35" r="34" fill="#0a0f1a" stroke="#00d8ff" stroke-width="2.5"/>
+              <line x1="55" y1="-19" x2="55" y2="1" stroke="#00d8ff" stroke-width="2.5"/>
+              <text x="55" y="32" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle">POD 1</text>
+              <text x="55" y="47" fill="#00d8ff" font-size="9.5" font-family="monospace" text-anchor="middle">+45 ms BL</text>
+            </g>
+
+            <g transform="translate(715, 165)">
+              <circle cx="55" cy="35" r="34" fill="#0a0f1a" stroke="#00d8ff" stroke-width="2.5"/>
+              <line x1="55" y1="-19" x2="55" y2="1" stroke="#00d8ff" stroke-width="2.5"/>
+              <text x="55" y="32" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle">POD 2</text>
+              <text x="55" y="47" fill="#00d8ff" font-size="9.5" font-family="monospace" text-anchor="middle">+90 ms BL</text>
+            </g>
+
+            <g transform="translate(915, 165)">
+              <circle cx="55" cy="35" r="34" fill="#0a0f1a" stroke="#00e676" stroke-width="2.5"/>
+              <line x1="55" y1="-19" x2="55" y2="1" stroke="#00e676" stroke-width="2.5"/>
+              <text x="55" y="32" fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle">POD N</text>
+              <text x="55" y="47" fill="#00e676" font-size="9.5" font-family="monospace" text-anchor="middle">SW_TERM ON</text>
+            </g>
+
+            <!-- End Terminator -->
+            <rect x="1062" y="114" width="66" height="44" rx="6" fill="#132920" stroke="#00e676"/>
+            <text x="1095" y="134" fill="#00e676" font-size="10" font-weight="800" text-anchor="middle">120Ω DIP</text>
+            <text x="1095" y="148" fill="#cbd5e1" font-size="8.5" text-anchor="middle">60Ω Loop</text>
+          </svg>
+        </div>
+
+        <div class="cards-3">
+          <article class="feature-card">
+            <span class="badge badge-cyan" style="align-self:flex-start;">ISO 7637-2 + SILICON CAN</span>
+            <h3>Zero Frame Drops Under WOT</h3>
+            <p>Core 0 pins ESP-IDF's hardware SJA1000 acceptance mask to <code>0x610..0x61F</code> (or OBD-II <code>0x7E8..0x7EF</code>) via a <code>±70V</code>-protected <code>TCAN1042HVDRQ1</code>, while Core 1 drives double-buffered <code>80 MHz</code> SPI DMA graphics inside internal 512 KB SRAM.</p>
+          </article>
+          <article class="feature-card">
+            <span class="badge badge-crimson" style="align-self:flex-start;">6.02 HZ GLOBAL SAFETY STROBE</span>
+            <h3>Peripheral-Vision Engine Saver</h3>
+            <p>If pre-turbo EGT hits <code>1550°F</code>, oil pressure drops below <code>15 PSI</code> at speed, WMI flow stalls, or CAN drops out (&gt;1000 ms), all pods flash a synchronized 16 px crimson perimeter ring.</p>
+          </article>
+          <article class="feature-card">
+            <span class="badge badge-emerald" style="align-self:flex-start;">TACTILE + iOS BLE SETUP</span>
+            <h3>Zero-Laptop Setup in 5 Seconds</h3>
+            <p>Long-hold the rear/bezel tactile switch (<code>GPIO4</code>) or tap in ASCEND Studio iOS to assign <code>P0</code>–<code>P11</code> in non-volatile flash, adjust <code>20%–100%</code> <code>20 kHz</code> PWM brightness, clear peak-hold needles, or lock your night theme.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 2.5: ENTHUSIAST VEHICLE INTEGRATION GUIDE (3 PATHS)
+         ===================================================================== -->
+    <section class="block" id="enthusiast-integration" style="background:var(--bg-section);">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Built for Any Car — Stock, Tuned, or Classic</span>
+          <h2 class="section-title">What Do You Need to Integrate Into Your System?</h2>
+          <p class="section-lead">Every car falls into one of three integration paths. Choose your path below for exact connectors, power/ground tap rules, CAN termination, and required hardware.</p>
+        </div>
+
+        <div class="cards-3" style="margin-block-end:1.5rem;">
+          <article class="feature-card" style="border-color:rgba(0,216,255,0.35);">
+            <span class="badge badge-cyan" style="align-self:flex-start;">PATH A • STOCK 2008+ CARS</span>
+            <h3>Stock OBD-II CAN (20 Min Install)</h3>
+            <p>Plug our right-angle <strong><code>SAE-J1962M-RA-PIGTAIL</code></strong> into your under-dash OBD-II port (<code>Pin 6 CAN_H</code>, <code>Pin 14 CAN_L</code>, <code>Pin 4/5 GND</code>) and tap switched <code>+12V_IGN</code> with the <strong><code>Littelfuse 0FHA0200Z</code> 5A Add-A-Circuit</strong> (never use unswitched OBD-II Pin 16). Leave <code>SW_TERM = OFF</code> on direct <code>500 kbps</code> OBD-II, or enable <code>SW_TERM = ON</code> on Pod N with the <code>+$49</code> Active Bridge.</p>
+          </article>
+          <article class="feature-card" style="border-color:rgba(0,230,118,0.35);">
+            <span class="badge badge-emerald" style="align-self:flex-start;">PATH B • STANDALONE ECU</span>
+            <h3>Haltech / Link / MoTeC / MaxxECU</h3>
+            <p>Snap our <strong><code>Deutsch DTM06-4S</code></strong> (or Link <code>CANJST4</code>) adapter onto your ECU's CAN port and connect the 4-wire <strong>Molex Micro-Fit 3.0</strong> daisy-chain trunk (<code>20 AWG</code> TXL power + <code>22 AWG</code> twisted CAN) plus <code>0FHA0200Z</code> switched <code>12V</code> &amp; <code>M6</code> chassis ground (<code>19193-0047</code>). Select <code>HALTECH_V2</code>, <code>LINK_GENERIC</code>, or <code>NATIVE_1M</code> profile and flip <code>SW_TERM = ON</code> on the last pod.</p>
+          </article>
+          <article class="feature-card" style="border-color:rgba(255,176,32,0.35);">
+            <span class="badge badge-amber" style="align-self:flex-start;">PATH C • ANALOG / LEGACY BUILDS</span>
+            <h3>ASCEND CAN Sensor Hub</h3>
+            <p>Mechanical diesel, carbureted V8, or adding EGT/EMP/WMI/Nitrous? Wire raw engine-bay sensors into our central <strong>CAN Sensor Hub</strong> (<code>Deutsch DT04-12PA/PB</code> sealed plugs, protected <code>5.0V_SENS</code>, <code>3× ADS1115</code> 16-bit ADCs, <code>2× MAX31856</code> K-type EGT, <code>ICM-42688-P</code> IMU, <code>TLP291-4</code> headlight dimmer opto) which broadcasts <code>0x610..0x618</code> @ <code>50 Hz</code> over 4 wires into the cabin.</p>
+          </article>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="enthusiast-matrix-caption" class="table-wrapper" style="margin-block-end:1.35rem;">
+          <table style="--label-2:'Path A: Stock OBD-II'; --label-3:'Path B: Aftermarket ECU'; --label-4:'Path C: CAN Sensor Hub';">
+            <caption id="enthusiast-matrix-caption">Vehicle integration requirements across Stock OBD-II, Aftermarket ECU, and Standalone Analog Sensor Hub setups</caption>
+            <thead>
+              <tr>
+                <th scope="col">Integration Item</th>
+                <th scope="col" style="color:var(--cyan);">Path A: Stock OBD-II (2008+)</th>
+                <th scope="col" style="color:var(--emerald);">Path B: Standalone ECU</th>
+                <th scope="col" style="color:var(--amber);">Path C: Classic / Analog Hub</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">CAN Data Source</th>
+                <td>Factory OBD-II Port (<code>500 kbps</code> Mode 01)</td>
+                <td>Haltech V2 / Link / MoTeC / Native <code>1 Mbps</code></td>
+                <td>ASCEND Sensor Hub (<code>0x610..0x618</code> @ <code>50 Hz</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row">Vehicle Harness Adapter</th>
+                <td><code>SAE-J1962M-RA-PIGTAIL</code> (or <code>+$49</code> Bridge)</td>
+                <td><code>Deutsch DTM06-4S</code> / Link <code>CANJST4</code> (<code>+$29</code>)</td>
+                <td><code>2× Deutsch DT04-12PA/PB</code> Engine-Bay Plugs</td>
+              </tr>
+              <tr>
+                <th scope="row">Power &amp; Ground</th>
+                <td><code>0FHA0200Z</code> <code>5A</code> Switched ACC + <code>19193-0047</code> M6</td>
+                <td><code>0FHA0200Z</code> <code>5A</code> Switched ACC + <code>19193-0047</code> M6</td>
+                <td><code>0FHA0200Z</code> <code>5A</code> Switched ACC + Hub Chassis M6</td>
+              </tr>
+              <tr>
+                <th scope="row">Pod Daisy-Chain</th>
+                <td>Molex Micro-Fit 3.0 4-Pin (<code>43650/43645-0400</code>)</td>
+                <td>Molex Micro-Fit 3.0 4-Pin (<code>43650/43645-0400</code>)</td>
+                <td>Molex Micro-Fit 3.0 4-Pin (<code>43650/43645-0400</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>120Ω</code> Bus Termination</th>
+                <td>All pods <strong>OFF</strong> direct (<strong>ON</strong> on Pod N w/ Bridge)</td>
+                <td><strong>ON</strong> on final pod <code>SW_TERM</code> (<code>60Ω</code> loop)</td>
+                <td>Hub End-A + <strong>ON</strong> on final pod <code>SW_TERM</code> (<code>60Ω</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row">Supported Telemetry</th>
+                <td>RPM, Boost/MAP, CLT, IAT, Oil T, MPH, λ, Batt</td>
+                <td>Full ECU Channels + Wideband + Gear + EGT</td>
+                <td>Boost/LP/EMP, Dual EGT, Oil/Fuel, WMI/C3H8/N2O, G</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between; background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:1rem 1.25rem;">
+          <div>
+            <strong style="font-size:0.98rem;">Ready to wire yours?</strong>
+            <span style="color:var(--text-secondary); font-size:0.86rem; display:block;">Read the step-by-step multimeter, fuse-tap, termination, and 52mm mounting instructions.</span>
+          </div>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <a href="ENTHUSIAST_INTEGRATION_GUIDE.md" class="btn btn-primary">Read Full Integration Guide →</a>
+            <a href="../hardware/README.md" class="btn">View Hardware Specs &amp; BOMs ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: DAYLIGHT RACE VS. AUTHENTIC VW B5.5 INDIGO NIGHT
+         ===================================================================== -->
+    <section class="block" id="day-night">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Dual Chameleon Palettes</span>
+          <h2 class="section-title">Blinding-Sun Track Clarity by Day. Factory Wolfsburg Soul at Night.</h2>
+          <p class="section-lead">Set your pod to <code>AUTO CAN</code> and watch your entire cockpit automatically shift from high-contrast Daylight Cyan into deep OEM Indigo &amp; Crimson the instant your headlights turn on.</p>
+        </div>
+
+        <div class="day-night-grid">
+          <div class="theme-showcase-card">
+            <img src="assets/cockpit-daylight-8pod.png" alt="Daylight Motorsport Theme 8-pod cluster render" />
+            <div class="theme-showcase-body">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-block-end:0.4rem;">
+                <h3 style="margin:0; font-size:1.1rem;">Daylight Motorsport Race</h3>
+                <span class="badge badge-cyan">#07080B + #00D8FF</span>
+              </div>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                Matte carbon background eliminates glass reflection in open-top roadsters and hill-climb glare, paired with razor-sharp white numerals and electric cyan/amber telemetry arcs.
+              </p>
+            </div>
+          </div>
+
+          <div class="theme-showcase-card" style="border-color:rgba(46,91,255,0.4);">
+            <img src="assets/cockpit-indigo-8pod.png" alt="Authentic 2004 VW B5.5 Wolfsburg Indigo Night Mode 8-pod cluster render" />
+            <div class="theme-showcase-body">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-block-end:0.4rem;">
+                <h3 style="margin:0; font-size:1.1rem;">VW B5.5 Indigo Night Mode</h3>
+                <span class="badge badge-crimson">#080D29 + #FF1E1E</span>
+              </div>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                Color-matched to iconic early-2000s Wolfsburg Indigo blue dials and crimson backlit needles—preserving dark-adapted night vision on canyon runs without looking like an aftermarket spaceship.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: ALL 8 BUILT-IN INSTRUMENT FACES
+         ===================================================================== -->
+    <section class="block" id="all-faces">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Every Face Included on Every Pod</span>
+          <h2 class="section-title">8 Purpose-Built Motorsport Instruments</h2>
+          <p class="section-lead">Click the tactile button (or use the ASCEND iOS app) to cycle any of the 12 subsystems at 60 FPS, or hold for 700 ms to reset peak-hold watermarks.</p>
+        </div>
+
+        <div class="cards-4">
+          <div class="feature-card">
+            <span class="badge badge-cyan" style="align-self:flex-start;">TILE 01 • 0x610</span>
+            <h3>Compound Boost</h3>
+            <p>Concentric 270° Total Boost (<code>0–70 PSI</code>) + Inner Low-Pressure Stage (<code>0–45 PSI</code>), peak-hold needle, ambient Baro <code>kPa</code>, and Intake Air <code>°F</code>.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-amber" style="align-self:flex-start;">TILE 02 • 0x611</span>
+            <h3>Dual Pre-Turbo EGT</h3>
+            <p><code>200–1800°F</code> HP &amp; LP exhaust gas temp arcs with live Green/Amber/Crimson color staging, interstage <code>ΔT</code>, and 50 Hz digital <code>RPM</code>.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-cyan" style="align-self:flex-start;">TILE 03 • 0x612</span>
+            <h3>Engine Vitals</h3>
+            <p><code>0–100 PSI</code> Oil Pressure arc with <code>&lt;15 PSI</code> danger zone &amp; peak marker, plus recessed cards for Oil <code>°F</code>, Coolant <code>°F</code>, and Battery <code>V</code>.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-cyan" style="align-self:flex-start;">TILE 04 • 0x613</span>
+            <h3>Fuel &amp; Wideband λ</h3>
+            <p><code>0.65–1.60 λ</code> Wideband arc with dynamic combustion state badge (<code>LEAN CRUISE / POWER / WOT RICH</code>), High-PSI Fuel, Lift PSI, &amp; Fuel <code>°F</code>.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-crimson" style="align-self:flex-start;">TILE 05 • 0x614</span>
+            <h3>Tri-Injectables</h3>
+            <p>Dedicated bars for Water-Methanol duty <code>%</code>, live <code>cc/min</code> flow &amp; tank level, Propane rail <code>PSI</code>, and Nitrous bottle <code>PSI</code> + <code>ARMED</code> status.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-cyan" style="align-self:flex-start;">TILE 06 • 0x615</span>
+            <h3>Drivetrain &amp; Slip</h3>
+            <p>Oversized center Motorsport Gear readout (<code>R, N, 1–6</code>) framed by Gearbox <code>°F</code> and Rear Diff <code>°F</code> arcs, GPS/Wheel <code>MPH</code>, and Slip <code>%</code>.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-emerald" style="align-self:flex-start;">TILE 07 • BI-DIR TX</span>
+            <h3>Active Mag-Ride</h3>
+            <p>Top-down chassis graphic with 4-corner damper current (<code>mA</code>) &amp; ride height (<code>mm</code>) bars + <strong>interactive touch button</strong> to cycle <code>STREET / ATTACK / ORIN-RL</code>.</p>
+          </div>
+          <div class="feature-card">
+            <span class="badge badge-emerald" style="align-self:flex-start;">TILE 08 • BI-DIR TX</span>
+            <h3>Race Master G-Circle</h3>
+            <p><code>1.5G</code> 2D Friction Circle with 16-point fading G-trail, live Pikes Peak Sector <code>Δ (-0.84s)</code> pill, and tactile <strong><code>MARK LOG</code></strong> button to flag ECU/Orin logs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4.5: CUSTOM iOS COMPANION APP & AI-POWERED GAUGE CREATOR
+         ===================================================================== -->
+    <section class="block" id="ios-ai-studio" style="background:radial-gradient(circle at 80% 30%, rgba(0,216,255,0.08), transparent 55%), var(--bg-section);">
+      <div class="container">
+        <div class="hero-grid" style="align-items:center;">
+          <div style="border-radius:16px; overflow:hidden; border:1px solid var(--border-cyan); box-shadow:0 24px 65px rgba(0,0,0,0.65);">
+            <img src="assets/ios-ai-gauge-app.png" alt="ASCEND Studio iOS App with AI Gauge Creator beaming custom dial via BLE to 52mm pod" style="width:100%; display:block;" />
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:1rem;">
+            <span class="badge badge-cyan" style="align-self:flex-start;">✦ INCLUDED iOS APP + AI GAUGE STUDIO</span>
+            <h2 class="section-title" style="margin:0;">Describe Any Gauge Face on iPhone. Beam It to Your Pod in 0.6s.</h2>
+            <p class="section-lead">
+              Forget manually cropping static bitmaps like $200 gauges. Open <strong>ASCEND Studio on iOS</strong>, type any prompt—like <em>"Porsche 993 VDO warm amber boost &amp; oil dial"</em> or <em>"90s JDM Tomei green AFR"</em>—and our AI generates a crisp 60 FPS vector dial and beams it straight to your pod over Bluetooth LE.
+            </p>
+
+            <div class="cards-3" style="grid-template-columns:1fr 1fr; gap:0.75rem;">
+              <div class="feature-card" style="padding:0.95rem;">
+                <h3 style="font-size:0.94rem; color:var(--cyan);">Pocket 8-Pod Live Dash</h3>
+                <p style="font-size:0.81rem;">Stream all 8 CAN channels at 50 Hz right onto your iPhone—use it on a MagSafe mount as a 9th cockpit display or pit-wall monitor.</p>
+              </div>
+              <div class="feature-card" style="padding:0.95rem;">
+                <h3 style="font-size:0.94rem; color:var(--emerald);">1-Tap Wireless ECU Sync</h3>
+                <p style="font-size:0.81rem;">Switch between Haltech, Link G4X, MoTeC, MaxxECU, Hondata, &amp; OBD-II presets or assign Pod 0–7 roles wirelessly from the driver's seat.</p>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-block-start:0.25rem;">
+              <a href="ios-app-preview.html" class="btn btn-primary" style="padding:0.85rem 1.3rem;">
+                ✦ Try Interactive iOS AI Gauge Creator Live →
+              </a>
+              <a href="#configurator" class="btn" style="padding:0.85rem 1.15rem;">
+                Configure $99 Pod Kit ↑
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 5: RETAIL COMPARISON TABLE (RESPONSIVE-TABLE COMPLIANT)
+         ===================================================================== -->
+    <section class="block" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Head-to-Head Value Knockout</span>
+          <h2 class="section-title">ASCEND 52mm ($99) vs. $200+ Competitors</h2>
+          <p class="section-lead">500-nit anti-glare optics (AFI240240A0R-1.3INTM), ISO 7637-2 65V load-dump buck, and bi-directional CAN control—at half the price of $200 gauges.</p>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="retail-compare-caption" class="table-wrapper">
+          <table style="--label-2:'ASCEND 52mm ($99)'; --label-3:'FlockGauge ($200)'; --label-4:'AEM X-Series ($235)'; --label-5:'Full Motorsport Dash';">
+            <caption id="retail-compare-caption">Retail feature and price comparison against FlockGauge, AEM X-Series, and Full Race Dashes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col" style="color:var(--cyan);">ASCEND 52mm Pod</th>
+                <th scope="col" style="color:#ff8080;">FlockGauge (52mm)</th>
+                <th scope="col">AEM X-Series 52mm</th>
+                <th scope="col">Full Race Dash</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Single Pod / 4-Pod Price</th>
+                <td class="ascend-col" style="color:var(--emerald);">$99 / $359 (4× Pack!)</td>
+                <td>~$200 / ~$800 (4×)</td>
+                <td>$235 / $940 (4×)</td>
+                <td>$2,495–$4,200</td>
+              </tr>
+              <tr>
+                <th scope="row">Display Optics &amp; Brightness</th>
+                <td class="ascend-col">1.3" 240×240 IPS • 500 nits Anti-Glare</td>
+                <td>240×240 Glossy LCD (~300 nits)</td>
+                <td>7-Segment LED Ring</td>
+                <td>5"–7" Rectangular LCD</td>
+              </tr>
+              <tr>
+                <th scope="row">Bus &amp; Refresh Rate</th>
+                <td class="ascend-col">60 FPS (40–80 MHz SPI DMA)</td>
+                <td>Standard SPI</td>
+                <td>LED Multiplex</td>
+                <td>50 FPS</td>
+              </tr>
+              <tr>
+                <th scope="row">Driver Controls</th>
+                <td class="ascend-col">Tactile Button + 0x62B Switch Pod + BLE</td>
+                <td>App / Setup Tool</td>
+                <td>2 Tiny Face Buttons</td>
+                <td>External CAN Keypad</td>
+              </tr>
+              <tr>
+                <th scope="row">Bi-Directional CAN TX</th>
+                <td class="ascend-col">Included (Susp Mode / Log Mark)</td>
+                <td>Read-Only CAN / OBD</td>
+                <td>Read-Only</td>
+                <td>Extra $450 Keypad</td>
+              </tr>
+              <tr>
+                <th scope="row">Multi-Pod Sync Strobe</th>
+                <td class="ascend-col">6 Hz Global Across All 8 Pods</td>
+                <td>Single-Pod LED / Buzzer</td>
+                <td>Single-Pod LED</td>
+                <td>Single Dash Bar</td>
+              </tr>
+              <tr>
+                <th scope="row">Preserves Classic OEM Dash</th>
+                <td class="ascend-col">Yes (52mm + Wolfsburg Indigo)</td>
+                <td>Yes (52mm)</td>
+                <td>Cluttered LED Look</td>
+                <td>No (Blocks OEM Cluster)</td>
+              </tr>
+              <tr>
+                <th scope="row">iOS App &amp; AI Gauge Creator</th>
+                <td class="ascend-col">SwiftUI 8-Pod Dash + AI Prompt → BLE</td>
+                <td>Manual 240×240 Image Upload</td>
+                <td>None</td>
+                <td>Windows PC Laptop Only</td>
+              </tr>
+              <tr>
+                <th scope="row">Desktop Physics Simulator</th>
+                <td class="ascend-col">Free Native macOS 60 FPS App</td>
+                <td>None</td>
+                <td>None</td>
+                <td>Windows Config Only</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 6: TECHNICAL SPECIFICATIONS & FREE MACOS SIMULATOR
+         ===================================================================== -->
+    <section class="block" id="specs">
+      <div class="container">
+        <div class="hero-grid" style="align-items:stretch;">
+          <div class="feature-card" style="justify-content:space-between;">
+            <div>
+              <span class="eyebrow">Hardware &amp; Protocol Specs</span>
+              <h2 style="font-size:1.6rem; margin:0 0 1rem 0;">Built for Heat, Vibration &amp; 14,115 ft Altitude</h2>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.75rem; font-size:0.85rem;">
+                <div style="padding:0.65rem; background:#090d16; border-radius:8px; border:1px solid var(--border);">
+                  <div style="color:var(--text-muted); font-size:0.72rem; font-family:var(--font-mono);">PROCESSOR</div>
+                  <strong>ESP32-S3-MINI-1-N8 (240 MHz)</strong><br/>8 MB Flash • 512 KB Internal DMA SRAM
+                </div>
+                <div style="padding:0.65rem; background:#090d16; border-radius:8px; border:1px solid var(--border);">
+                  <div style="color:var(--text-muted); font-size:0.72rem; font-family:var(--font-mono);">OPTICS (AFI240240A0R-1.3INTM)</div>
+                  <strong>1.3" 240×240 IPS • 500 nits</strong><br/>Anti-Glare GC9A01 (40–80 MHz SPI)
+                </div>
+                <div style="padding:0.65rem; background:#090d16; border-radius:8px; border:1px solid var(--border);">
+                  <div style="color:var(--text-muted); font-size:0.72rem; font-family:var(--font-mono);">CAN INTERFACE</div>
+                  <strong>TCAN1042HVDRQ1 (±70V Fault)</strong><br/>1 Mbps / 500k OBD-II + SW_TERM 120Ω DIP
+                </div>
+                <div style="padding:0.65rem; background:#090d16; border-radius:8px; border:1px solid var(--border);">
+                  <div style="color:var(--text-muted); font-size:0.72rem; font-family:var(--font-mono);">FITMENT &amp; 12V POWER</div>
+                  <strong>51.6mm OD Barrel (52mm Bore)</strong><br/>LMR36506 65V Buck (70V Surge) • ~32mm Depth
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-block-start:1.1rem; padding-block-start:1rem; border-block-start:1px solid var(--border);">
+              <h3 style="font-size:0.95rem; margin:0 0 0.45rem 0;">What's Included in Every Box:</h3>
+              <p style="font-size:0.85rem; color:var(--text-secondary); margin:0;">
+                • ASCEND 52mm Pod(s): CNC 6061-T6 Anodized Sun-Hood Bezel (32.4mm Aperture) + ASA/PA12-CF Cup<br/>
+                • 4-Wire Molex Micro-Fit 3.0 Daisy-Chain Pigtail (<code>43645-0400</code> • 20 AWG TXL + 22 AWG CAN)<br/>
+                • Littelfuse <code>0FHA0200Z</code> 5A Switched <code>+12V_IGN</code> Fuse-Tap + <code>19193-0047</code> M6 Ground Lug<br/>
+                • Rear M4 U-Bracket + Recessed USB-C Port (<code>USB4105-GF-A</code>) for Instant Firmware Updates
+              </p>
+            </div>
+          </div>
+
+          <div class="feature-card" style="justify-content:space-between; border-color:rgba(0,216,255,0.35);">
+            <div>
+              <span class="eyebrow">Try Before Your Box Arrives</span>
+              <h2 style="font-size:1.6rem; margin:0 0 0.55rem 0;">Test-Drive on macOS in 30 Seconds</h2>
+              <p style="margin:0 0 1rem 0;">
+                Want to verify custom warning thresholds, explore all 8 pods at 60 FPS on your MacBook, or map your own ECU's CAN structs? Run our open-source native Apple Silicon SDL2 Simulator right now:
+              </p>
+              <pre class="code-shell"><code># 1. Install SDL2 &amp; PlatformIO
+brew install sdl2 platformio
+
+# 2. Build &amp; launch the 60 FPS 8-Pod Showroom Simulator
+git clone https://github.com/lets-ascend/esp32-s3-canbus-round-gauges.git
+cd esp32-s3-canbus-round-gauges &amp;&amp; pio run -e macos_sim
+./.pio/build/macos_sim/program</code></pre>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-block-start:1rem;">
+              <span style="font-size:0.8rem; color:var(--text-muted);">Press <code>V</code> for 8-Pod Cockpit • <code>N</code> for VW Indigo • <code>A</code> for EGT Fault</span>
+              <a href="#configurator" class="btn btn-primary">Configure Hardware Kit ↑</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 7: TRACK BUILDER REVIEWS
+         ===================================================================== -->
+    <section class="block">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Validated on Mountain &amp; Track</span>
+          <h2 class="section-title">What Early Track &amp; Restomod Builders Say</h2>
+        </div>
+
+        <div class="cards-3">
+          <article class="feature-card">
+            <div style="color:var(--amber); font-size:0.9rem;">★★★★★</div>
+            <h3>"Matches my B5.5 cluster to the exact nanometer at night."</h3>
+            <p>"Every modern CAN gauge looked like cheap arcade neon inside a 2004 Passat interior. Flipping headlights on and watching all pods snap into Wolfsburg Indigo with crimson arcs is pure OEM+ perfection."</p>
+            <span style="font-family:var(--font-mono); font-size:0.74rem; color:var(--cyan); margin-block-start:auto;">— PROJECT MAYO // COMPOUND-TURBO TDI HILL CLIMB</span>
+          </article>
+
+          <article class="feature-card">
+            <div style="color:var(--amber); font-size:0.9rem;">★★★★★</div>
+            <h3>"Saved an engine on Lap 4 at Buttonwillow."</h3>
+            <p>"Oil pickup uncovered in a high-G sweeper and all four pods strobed crimson at 6 Hz instantly in my peripheral vision before I even looked down. Worth 10× the price of the Quad Pack."</p>
+            <span style="font-family:var(--font-mono); font-size:0.74rem; color:var(--cyan); margin-block-start:auto;">— MARCUS K. // LINK G4X TIME-ATTACK S2000</span>
+          </article>
+
+          <article class="feature-card">
+            <div style="color:var(--amber); font-size:0.9rem;">★★★★★</div>
+            <h3>"Installed 3 pods in 20 minutes on Haltech Nexus."</h3>
+            <p>"Plugged our DTM06-4S adapter into the Haltech CAN hub, set Pod 0, 1, and 2 via the rear button for Boost, EGT, and Oil Vitals, and we were on the dyno. Zero laptop config drama."</p>
+            <span style="font-family:var(--font-mono); font-size:0.74rem; color:var(--cyan); margin-block-start:auto;">— APEX MOTORWERKS // AUTHORIZED TUNER BETA</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 8: FAQ ACCORDION (ACCORDION GUIDE COMPLIANT)
+         ===================================================================== -->
+    <section class="block" id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="accordion-header-row">
+          <div>
+            <span class="eyebrow">Technical &amp; Fitment Answers</span>
+            <h2 class="section-title" id="faq-heading" style="margin-block-end:0;">Frequently Asked Questions</h2>
+          </div>
+          <button type="button" class="btn" commandfor="retail-faq-accordion" command="--toggle-all" aria-expanded="false">
+            <span class="expand">Expand all</span>
+            <span class="collapse">Collapse all</span>
+          </button>
+        </div>
+
+        <div class="accordion" id="retail-faq-accordion" aria-labelledby="faq-heading">
+          <details open>
+            <summary>How is ASCEND 52mm only $99 when FlockGauge and AEM gauges cost $200–$250?</summary>
+            <div class="faq-body">
+              Three reasons: (1) We pair high-brightness <strong>500-nit anti-glare</strong> <code>1.3" 240×240</code> IPS optics (<code>AFI240240A0R-1.3INTM</code>) with dual-core <code>ESP32-S3-MINI-1-N8</code> silicon and a CNC <code>6061-T6</code> sun-hood bezel, (2) every pod runs <strong>one universal firmware binary</strong> instead of 15 separate warehouse SKUs, and (3) we ship factory-direct to builders without 3 layers of legacy distributor markups.
+            </div>
+          </details>
+
+          <details>
+            <summary>Will ASCEND work with my Haltech, Link, MoTeC, MaxxECU, stock OBD-II, or older analog car?</summary>
+            <div class="faq-body">
+              Yes—every setup is covered cleanly: (1) For <strong>stock 2008+ OBD-II cars</strong>, use our <code>SAE-J1962M-RA-PIGTAIL</code> (or Dual-CAN Active Bridge <code>+$49</code>) + <code>0FHA0200Z</code> switched <code>5A</code> fuse-tap with the built-in <code>OBD2_500K</code> Mode 01 profile; (2) for <strong>standalone ECUs</strong> (Haltech CAN V2, Link G4X/G4+, MoTeC, MaxxECU, Holley, RusEFI), connect our <code>Deutsch DTM06-4S</code> adapter; (3) for <strong>older mechanical/analog builds</strong>, wire raw sensors into our <strong>ASCEND CAN Sensor Hub</strong> (<code>+$149</code>), which broadcasts <code>0x610..0x618</code> @ <code>50 Hz</code>.
+            </div>
+          </details>
+
+          <details>
+            <summary>If I order a 3-Pod or 8-Pod bundle, do I have to flash separate firmware to each gauge?</summary>
+            <div class="faq-body">
+              Never. Every ASCEND pod runs <strong>100% identical firmware</strong>. Once powered up in your car, long-hold the rear/bezel tactile switch (<code>GPIO4</code>) or select the role in ASCEND Studio iOS to assign <code>P0</code> through <code>P11</code>. Your selection saves permanently to ESP32 non-volatile memory (NVS), setting its boot instrument face, unique CAN TX address (<code>0x620 + role</code>), and <code>role × 45 ms</code> staggered power-on cascade timing.
+            </div>
+          </details>
+
+          <details>
+            <summary>Does it fit standard 52mm (2-1/16 inch) A-pillar, vent, and center-console gauge pods?</summary>
+            <div class="faq-body">
+              Yes. The high-temp <code>ASA</code> / <code>PA12-CF</code> barrel measures <code>51.6mm</code> OD (slip-fit for any <code>52.0mm</code> bore) with a <code>57.0mm</code> CNC <code>6061-T6</code> anodized sun-hood bezel stepping down to the <code>32.4mm</code> active dial and <code>~32mm</code> behind-dash depth—dropping straight into AutoMeter, Defi, ATI, Podi, and OEM 52mm cups.
+            </div>
+          </details>
+
+          <details>
+            <summary>How do I terminate the 1 Mbps CAN bus when daisy-chaining multiple pods?</summary>
+            <div class="faq-body">
+              High-speed <code>1 Mbps</code> CAN requires a <code>120Ω</code> resistor at each physical end of the trunk (<code>~60Ω</code> measured unpowered across <code>CAN_H</code>/<code>CAN_L</code>). Every pod has a rear 2-position <strong><code>SW_TERM</code></strong> DIP switch: leave <strong>OFF</strong> on Pods <code>0..N-1</code> and flip <strong>ON</strong> on the final pod (or leave <strong>OFF</strong> on all pods when tapping directly onto a pre-terminated factory OBD-II bus).
+            </div>
+          </details>
+
+          <details>
+            <summary>Can I customize warning strobe thresholds, units (BAR / °C / KPH), or add custom faces?</summary>
+            <div class="faq-body">
+              Absolutely. Unlike locked-down proprietary gauges, our firmware and C-struct wire protocol (<code>include/mayo_can_1mbps.h</code> &amp; <code>mayo_can_profiles.h</code>) are fully documented and open-hackable via PlatformIO over the recessed rear <code>USB-C</code> port (<code>USB4105-GF-A</code>).
+            </div>
+          </details>
+
+          <details>
+            <summary>What is covered under the 2-Year Track-Abuse Warranty?</summary>
+            <div class="faq-body">
+              Track cars vibrate, get hot, and pull high G-loads—we expect you to race with these. If any display panel, 65V power regulator, or CAN transceiver fails under normal street, dyno, rally, or track use within 24 months, we cross-ship a replacement pod free of charge.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <strong style="color:var(--text-primary);">ASCEND MOTORSPORT INC.</strong> — Software-Defined CAN Bus Instrumentation<br/>
+        <span>Engineered in California &amp; Tested on Pikes Peak • Open Protocol MIT Core</span>
+      </div>
+      <div style="display:flex; gap:1rem;">
+        <a href="investor-deck.html">Seed Investor Deck</a>
+        <a href="#configurator">Configure Kit</a>
+        <a href="#specs">Specs</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modern Web Guidance Compliant Light-Dismiss Cart Modal Dialog -->
+  <dialog id="cartDialog" closedby="any" aria-labelledby="cartDialogTitle">
+    <form method="dialog" style="display:flex; justify-content:space-between; align-items:center; border-block-end:1px solid var(--border); padding-block-end:0.85rem;">
+      <div>
+        <h2 id="cartDialogTitle" style="margin:0; font-size:1.15rem;">Your ASCEND 52mm Build Cart</h2>
+        <p style="margin:0.15rem 0 0; font-size:0.78rem; color:var(--text-muted);">Batch 01 Founders Allocation • Free Insured Shipping</p>
+      </div>
+      <button type="submit" class="btn" style="padding:0.35rem 0.7rem;">Close ✕</button>
+    </form>
+
+    <div id="cartItemsContainer" style="padding-block:1rem; display:flex; flex-direction:column; gap:0.75rem;">
+      <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">Your build cart is empty. Select a pod bundle on the page to get started.</p>
+    </div>
+
+    <div id="cartSummaryFooter" style="border-block-start:1px solid var(--border); padding-block-start:1rem; display:none; flex-direction:column; gap:0.75rem;">
+      <div style="display:flex; justify-content:space-between; font-size:0.9rem; color:var(--text-secondary);">
+        <span>Insured Track-Priority Shipping</span>
+        <span style="color:var(--emerald); font-family:var(--font-mono);">FREE</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:1.15rem; font-weight:800;">
+        <span>Total Due Today</span>
+        <span id="cartTotalReadout" style="font-family:var(--font-mono); color:var(--cyan);">$0</span>
+      </div>
+      <button type="button" class="btn btn-primary" id="checkoutProceedBtn" style="width:100%; padding:0.85rem;">
+        Proceed to Express Checkout →
+      </button>
+      <div id="checkoutConfirmBanner" style="display:none; background:rgba(0,230,118,0.12); border:1px solid rgba(0,230,118,0.45); color:var(--emerald); padding:0.75rem; border-radius:8px; font-size:0.83rem; text-align:center;">
+        ✓ Founders Batch Reservation Locked! Ready to connect Stripe / Shopify Checkout endpoint.
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      // =======================================================================
+      // 1. LIVE 60 FPS POD HTML5 CANVAS SIMULATOR (ALL 8 PURPOSE-BUILT FACES)
+      // =======================================================================
+      const canvas = document.getElementById('livePodCanvas');
+      const ctx = canvas.getContext('2d');
+      const facePills = Array.from(document.querySelectorAll('.face-pill'));
+      const throttleSlider = document.getElementById('simThrottleSlider');
+      const loadReadout = document.getElementById('simLoadReadout');
+      const autoSweepBtn = document.getElementById('simAutoSweepToggle');
+      const themeToggleBtn = document.getElementById('simThemeToggle');
+      const strobeToggleBtn = document.getElementById('simStrobeToggle');
+
+      const clusterToggleBtn = document.getElementById('simClusterToggle');
+      const singlePodBezelWrap = document.getElementById('singlePodBezelWrap');
+      const retailEightPodGrid = document.getElementById('retailEightPodGrid');
+
+      let activeFace = 0;
+      let indigoNight = false;
+      let strobeActive = false;
+      let showEightPodGrid = false;
+      let autoSweep = true;
+      let loadPct = 0.78;
+      let textLoadPct = 0.78;
+      let lastTextUpdateTs = 0;
+      let peakLoadPct = 0.78;
+      let magRideModeIdx = 0;
+      const MAGRIDE_MODES = ['ATTACK', 'ORIN-RL', 'STREET'];
+      let markLogCount = 0;
+      let markLogFlashUntil = 0;
+      const gTrail = [];
+
+      const FACES = [
+        { title: 'COMPOUND BOOST', short: 'Boost PSI' },
+        { title: 'PRE-TURBO EGT', short: 'Dual EGT' },
+        { title: 'OIL PRESSURE', short: 'Engine Vitals' },
+        { title: 'WIDEBAND λ / AFR', short: 'Fuel & Lambda' },
+        { title: 'TRI-INJECTABLES', short: 'WMI / Prop / N2O' },
+        { title: '01E DRIVETRAIN', short: 'Gear / Temps / Slip' },
+        { title: 'R8 ACTIVE MAG-RIDE', short: '4-Corner Dampers' },
+        { title: 'RACE MASTER G', short: 'Friction Circle & Δ' }
+      ];
+
+      function computeHillClimbLoad(ts) {
+        // Calm 18-second 2.0L VW street/canyon pull curve (smooth spool, shift pause, top-end pull, engine braking)
+        const phase = ((ts + 2600) % 18000) / 18000;
+        if (phase < 0.36) {
+          const u = phase / 0.36;
+          return 0.14 + 0.60 * (0.5 - 0.5 * Math.cos(u * Math.PI));
+        } else if (phase < 0.50) {
+          const u = (phase - 0.36) / 0.14;
+          return 0.74 - 0.32 * (0.5 - 0.5 * Math.cos(u * Math.PI));
+        } else if (phase < 0.78) {
+          const u = (phase - 0.50) / 0.28;
+          return 0.42 + 0.50 * (0.5 - 0.5 * Math.cos(u * Math.PI));
+        }
+        const u = (phase - 0.78) / 0.22;
+        return 0.92 - 0.78 * (0.5 - 0.5 * Math.cos(u * Math.PI));
+      }
+
+      function setAutoSweepState(enabled) {
+        autoSweep = enabled;
+        autoSweepBtn.setAttribute('aria-pressed', String(enabled));
+        autoSweepBtn.textContent = enabled ? '● Auto Sweep' : '▶ Manual Hold';
+        autoSweepBtn.style.borderColor = enabled ? 'rgba(0,230,118,0.45)' : 'rgba(148,163,184,0.3)';
+        autoSweepBtn.style.color = enabled ? 'var(--emerald)' : 'var(--text-secondary)';
+      }
+
+      function focusSinglePod(faceIdx, forceNight = null) {
+        activeFace = (faceIdx + FACES.length) % FACES.length;
+        if (forceNight !== null) {
+          indigoNight = forceNight;
+          themeToggleBtn.textContent = indigoNight ? '☀ Switch to Daylight Race' : '☾ Switch to VW Indigo Night';
+        }
+        showEightPodGrid = false;
+        singlePodBezelWrap.style.display = 'grid';
+        retailEightPodGrid.style.display = 'none';
+        clusterToggleBtn.textContent = '⊞ 8-Pod Cluster View';
+        facePills.forEach((p, idx) => p.setAttribute('aria-pressed', String(idx === activeFace)));
+        ensureLiveSimVisible();
+      }
+
+      const retailMiniCtxs = [];
+      FACES.forEach((fItem, idx) => {
+        const btnWrap = document.createElement('button');
+        btnWrap.type = 'button';
+        btnWrap.title = `Click to focus Pod ${idx + 1}: ${fItem.title}`;
+        btnWrap.style.cssText = 'background:#0b101b; border:1px solid var(--border); border-radius:50%; padding:4px; cursor:pointer; aspect-ratio:1; display:grid; place-items:center; transition:border-color 0.15s, transform 0.15s;';
+        btnWrap.addEventListener('mouseenter', () => { btnWrap.style.borderColor = 'var(--cyan)'; btnWrap.style.transform = 'scale(1.04)'; });
+        btnWrap.addEventListener('mouseleave', () => { btnWrap.style.borderColor = 'var(--border)'; btnWrap.style.transform = 'scale(1)'; });
+        const mc = document.createElement('canvas');
+        mc.width = 300;
+        mc.height = 300;
+        mc.style.cssText = 'width:100%; height:100%; border-radius:50%; display:block;';
+        btnWrap.appendChild(mc);
+        btnWrap.addEventListener('click', () => focusSinglePod(idx));
+        retailEightPodGrid.appendChild(btnWrap);
+        retailMiniCtxs.push(mc.getContext('2d'));
+      });
+
+      clusterToggleBtn.addEventListener('click', () => {
+        ensureLiveSimVisible();
+        showEightPodGrid = !showEightPodGrid;
+        singlePodBezelWrap.style.display = showEightPodGrid ? 'none' : 'grid';
+        retailEightPodGrid.style.display = showEightPodGrid ? 'grid' : 'none';
+        clusterToggleBtn.textContent = showEightPodGrid ? '◎ Single-Pod Focus' : '⊞ 8-Pod Cluster View';
+        stageModeLabel.textContent = showEightPodGrid ? '● 8-POD CLUSTER — CLICK ANY GAUGE TO FOCUS' : '● INTERACTIVE 60 FPS LIVE POD PREVIEW';
+      });
+
+      autoSweepBtn.addEventListener('click', () => {
+        setAutoSweepState(!autoSweep);
+        ensureLiveSimVisible();
+      });
+
+      facePills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          focusSinglePod(Number(pill.dataset.face));
+        });
+      });
+
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const vy = ((e.clientY - rect.top) / rect.height) * 360;
+        // Interactive bottom-pill zones on Tile 07 (Mag-Ride Mode) & Tile 08 (Race Master Mark Log)
+        if (vy >= 230 && activeFace === 6) {
+          magRideModeIdx = (magRideModeIdx + 1) % MAGRIDE_MODES.length;
+          return;
+        }
+        if (vy >= 230 && activeFace === 7) {
+          markLogCount += 1;
+          markLogFlashUntil = performance.now() + 1400;
+          return;
+        }
+        activeFace = (activeFace + 1) % FACES.length;
+        facePills.forEach((p, idx) => p.setAttribute('aria-pressed', String(idx === activeFace)));
+      });
+
+      throttleSlider.addEventListener('input', () => {
+        setAutoSweepState(false);
+        loadPct = Number(throttleSlider.value) / 100;
+        textLoadPct = loadPct;
+        lastTextUpdateTs = performance.now();
+        peakLoadPct = Math.max(peakLoadPct, loadPct);
+        throttleSlider.style.setProperty('--progress', `${throttleSlider.value}%`);
+        loadReadout.textContent = `WOT LOAD: ${throttleSlider.value}%`;
+        ensureLiveSimVisible();
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        indigoNight = !indigoNight;
+        themeToggleBtn.textContent = indigoNight ? '☀ Switch to Daylight Race' : '☾ Switch to VW Indigo Night';
+        ensureLiveSimVisible();
+      });
+
+      strobeToggleBtn.addEventListener('click', () => {
+        strobeActive = !strobeActive;
+        strobeToggleBtn.textContent = strobeActive ? '✕ Clear Strobe' : '⚠ Test 6 Hz Alarm';
+        ensureLiveSimVisible();
+      });
+
+      const FONT_DISP = '"Avenir Next Condensed", "DIN Alternate", "Inter", sans-serif';
+      const FONT_MONO = '"SF Mono", "JetBrains Mono", Menlo, monospace';
+
+      function getPal(isNight) {
+        return isNight ? {
+          bg: '#080D29',
+          bgCenter: '#0E1A4D',
+          bezelRing: '#1D327A',
+          cardBg: '#0C153E',
+          cardBorder: '#25429E',
+          track: '#121F54',
+          pri: '#FF1E1E',
+          sec: '#3A66FF',
+          tickMaj: '#5980FF',
+          tickMin: '#233B8F',
+          peak: '#FFB020',
+          ok: '#00E676',
+          warn: '#FFAB00',
+          crit: '#FF1E1E',
+          text: '#F0F4FF',
+          sub: '#9BB4FF',
+          muted: '#FF5C5C'
+        } : {
+          bg: '#07080B',
+          bgCenter: '#121722',
+          bezelRing: '#1B2230',
+          cardBg: '#10141E',
+          cardBorder: '#252F42',
+          track: '#181F2C',
+          pri: '#00D8FF',
+          sec: '#3B82F6',
+          tickMaj: '#B8C4D9',
+          tickMin: '#364156',
+          peak: '#FFB800',
+          ok: '#00E676',
+          warn: '#FFB300',
+          crit: '#FF1E1E',
+          text: '#F8FAFC',
+          sub: '#CBD5E1',
+          muted: '#7A8BA6'
+        };
+      }
+
+      function drawCardBox(c, x, y, w, h, r, fill, stroke, lw = 1) {
+        c.fillStyle = fill;
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+        c.fill();
+        if (stroke) {
+          c.strokeStyle = stroke;
+          c.lineWidth = lw;
+          c.stroke();
+        }
+      }
+
+      function drawDialBackdrop(c, size, pal, activeIdx) {
+        const bgGrad = c.createRadialGradient(180, 145, 22, 180, 180, 178);
+        bgGrad.addColorStop(0, pal.bgCenter);
+        bgGrad.addColorStop(0.58, pal.bg);
+        bgGrad.addColorStop(1, '#040508');
+        c.fillStyle = bgGrad;
+        c.beginPath();
+        c.arc(180, 180, 178, 0, Math.PI * 2);
+        c.fill();
+
+        c.strokeStyle = pal.bezelRing;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(180, 180, 175, 0, Math.PI * 2);
+        c.stroke();
+
+        // 8-pod page indicator dots along 12-o'clock crest (mirrors ui_gauges.cpp)
+        if (size >= 300) {
+          for (let i = 0; i < 8; i++) {
+            const dx = 180 + (i - 3.5) * 9.5;
+            const dy = 24 + Math.abs(i - 3.5) * 0.65;
+            c.fillStyle = i === activeIdx ? pal.pri : 'rgba(148,163,184,0.28)';
+            c.beginPath();
+            c.arc(dx, dy, i === activeIdx ? 2.6 : 1.7, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+
+      function drawRadialScale(c, size, pal, minV, maxV, majorCount, minorPerMaj, warnStart, critStart, lowCritEnd, peakFrac, labelsOverride = null, liveFrac = 0) {
+        const startRad = (135 * Math.PI) / 180;
+        const sweepRad = (270 * Math.PI) / 180;
+        const total = majorCount * minorPerMaj;
+        const clampedLive = Math.max(0, Math.min(1, liveFrac || 0));
+        c.lineCap = 'round';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+
+        for (let i = 0; i <= total; i++) {
+          const frac = i / total;
+          const a = startRad + sweepRad * frac;
+          const major = i % minorPerMaj === 0;
+          const v = minV + frac * (maxV - minV);
+          const inCrit = (critStart !== null && v >= critStart) || (lowCritEnd !== null && v <= lowCritEnd);
+          const inWarn = warnStart !== null && v >= warnStart && !inCrit;
+          const isReached = frac <= clampedLive + 0.015;
+          const r1 = major ? 165 : 169;
+          const r2 = 173.5;
+          c.strokeStyle = inCrit ? pal.crit : (inWarn ? pal.warn : (major ? (isReached ? pal.text : pal.tickMaj) : (isReached ? pal.pri : pal.tickMin)));
+          c.lineWidth = major ? 2.4 : 1.2;
+          c.beginPath();
+          c.moveTo(180 + Math.cos(a) * r1, 180 + Math.sin(a) * r1);
+          c.lineTo(180 + Math.cos(a) * r2, 180 + Math.sin(a) * r2);
+          c.stroke();
+
+          if (major && size >= 240) {
+            const majorIdx = Math.round(i / minorPerMaj);
+            const txt = labelsOverride
+              ? labelsOverride[majorIdx]
+              : (Math.abs(maxV) >= 1000 ? String(Math.round(v)) : (Math.abs(maxV - minV) <= 5 ? v.toFixed(1) : String(Math.round(v))));
+            if (txt !== undefined && txt !== null) {
+              c.save();
+              c.globalAlpha = (isReached || inWarn || inCrit) ? 1.0 : 0.65;
+              c.fillStyle = inCrit ? pal.crit : (inWarn ? pal.warn : (isReached ? pal.text : pal.sub));
+              c.font = `800 10.5px ${FONT_MONO}`;
+              c.fillText(txt, 180 + Math.cos(a) * 154, 180 + Math.sin(a) * 154);
+              c.restore();
+            }
+          }
+        }
+
+        if (peakFrac !== null && peakFrac > 0.02) {
+          const pkAng = startRad + sweepRad * Math.min(0.985, peakFrac);
+          c.strokeStyle = pal.peak;
+          c.lineWidth = 3.5;
+          c.beginPath();
+          c.moveTo(180 + Math.cos(pkAng) * 129, 180 + Math.sin(pkAng) * 129);
+          c.lineTo(180 + Math.cos(pkAng) * 146, 180 + Math.sin(pkAng) * 146);
+          c.stroke();
+        }
+      }
+
+      function drawDualArcs(c, size, pal, outerFrac, outerColor, innerFrac, innerColor) {
+        const startRad = (135 * Math.PI) / 180;
+        const sweepRad = (270 * Math.PI) / 180;
+        c.lineCap = 'round';
+
+        c.strokeStyle = pal.track;
+        c.lineWidth = 12;
+        c.beginPath();
+        c.arc(180, 180, 138, startRad, startRad + sweepRad);
+        c.stroke();
+
+        c.save();
+        c.strokeStyle = outerColor;
+        if (size >= 300) { c.shadowColor = outerColor; c.shadowBlur = 11; }
+        c.lineWidth = 12;
+        c.beginPath();
+        c.arc(180, 180, 138, startRad, startRad + sweepRad * Math.max(0.02, Math.min(0.99, outerFrac)));
+        c.stroke();
+        c.restore();
+
+        if (innerFrac !== null) {
+          c.strokeStyle = pal.track;
+          c.lineWidth = 6;
+          c.beginPath();
+          c.arc(180, 180, 120, startRad, startRad + sweepRad);
+          c.stroke();
+
+          c.save();
+          c.strokeStyle = innerColor;
+          if (size >= 300) { c.shadowColor = innerColor; c.shadowBlur = 7; }
+          c.lineWidth = 6;
+          c.beginPath();
+          c.arc(180, 180, 120, startRad, startRad + sweepRad * Math.max(0.02, Math.min(0.99, innerFrac)));
+          c.stroke();
+          c.restore();
+        }
+      }
+
+      function drawPeakCapsule(c, pal, text) {
+        drawCardBox(c, 122, 93, 116, 20, 10, 'rgba(255,176,32,0.14)', 'rgba(255,176,32,0.48)', 1);
+        c.fillStyle = pal.peak;
+        c.font = `700 10px ${FONT_MONO}`;
+        c.textAlign = 'center';
+        c.textBaseline = 'alphabetic';
+        c.fillText(text, 180, 106.5);
+      }
+
+      function drawSplitCards(c, pal, leftTxt, leftCol, rightTxt, rightCol) {
+        drawCardBox(c, 80, 194, 96, 25, 7, pal.cardBg, pal.cardBorder, 1);
+        drawCardBox(c, 184, 194, 96, 25, 7, pal.cardBg, pal.cardBorder, 1);
+        c.textAlign = 'center';
+        c.textBaseline = 'alphabetic';
+        c.font = `700 10.5px ${FONT_MONO}`;
+        c.fillStyle = leftCol;
+        c.fillText(leftTxt, 128, 210);
+        c.fillStyle = rightCol;
+        c.fillText(rightTxt, 232, 210);
+      }
+
+      function drawBottomPill(c, pal, text, fill = pal.cardBg, border = pal.cardBorder, textCol = pal.sub, y = 230, w = 178) {
+        drawCardBox(c, 180 - w / 2, y, w, 26, 13, fill, border, 1);
+        c.textAlign = 'center';
+        c.textBaseline = 'alphabetic';
+        c.fillStyle = textCol;
+        c.font = `700 11px ${FONT_MONO}`;
+        c.fillText(text, 180, y + 17);
+      }
+
+      function renderGaugeToContext(targetCtx, size, faceIdx, valNorm, ts, nightOverride = null, textLoad = valNorm) {
+        const isNight = nightOverride !== null ? nightOverride : indigoNight;
+        const pal = getPal(isNight);
+        const s = size / 360;
+        const v = Math.max(0.05, Math.min(0.98, valNorm));
+        const vt = Math.max(0.05, Math.min(0.98, textLoad));
+        const pk = Math.max(v, peakLoadPct);
+
+        targetCtx.save();
+        targetCtx.clearRect(0, 0, size, size);
+        targetCtx.scale(s, s);
+
+        drawDialBackdrop(targetCtx, size, pal, faceIdx);
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'alphabetic';
+
+        if (faceIdx === 0) {
+          // TILE 01: COMPOUND BOOST (0..70 PSI + LP STAGE 0..45 PSI)
+          const totalPsi = v * 68.5;
+          const totalPsiTxt = vt * 68.5;
+          const peakPsi = pk * 68.5;
+          const lpPsi = v * 39.2;
+          const lpPsiTxt = vt * 39.2;
+          const baroKpa = 71.5 - vt * 2.2;
+          const iatF = Math.round(78 + vt * 36);
+          const col = totalPsi >= 58 ? pal.crit : pal.pri;
+
+          drawDualArcs(targetCtx, size, pal, totalPsi / 70, col, lpPsi / 45, pal.sec);
+          drawRadialScale(targetCtx, size, pal, 0, 70, 7, 4, 48, 58, null, peakPsi / 70, null, totalPsi / 70);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 12px ${FONT_DISP}`;
+          targetCtx.fillText('COMPOUND BOOST', 180, 86);
+          drawPeakCapsule(targetCtx, pal, `PK ${peakPsi.toFixed(1)} PSI`);
+
+          targetCtx.fillStyle = totalPsiTxt >= 58 ? pal.crit : pal.text;
+          targetCtx.font = `800 56px ${FONT_DISP}`;
+          targetCtx.fillText(totalPsiTxt.toFixed(1), 180, 167);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `700 11px ${FONT_MONO}`;
+          targetCtx.fillText('PSI MANIFOLD', 180, 183);
+
+          if (size >= 300) {
+            drawSplitCards(targetCtx, pal, `LP ${lpPsiTxt.toFixed(1)} P`, pal.sec, `MAP ${Math.round(101 + totalPsiTxt * 6.89)}k`, pal.pri);
+            drawBottomPill(targetCtx, pal, `${baroKpa.toFixed(1)}kPa • IAT ${iatF}°F`, pal.cardBg, pal.cardBorder, pal.sub, 228);
+          } else {
+            drawBottomPill(targetCtx, pal, `LP ${lpPsiTxt.toFixed(1)} • ${iatF}°F`, pal.cardBg, pal.cardBorder, pal.sub, 224, 174);
+          }
+        } else if (faceIdx === 1) {
+          // TILE 02: DUAL PRE-TURBO EGT (200..1800 F) + RPM
+          const hpEgt = Math.round(340 + v * 1260);
+          const hpEgtTxt = Math.round(340 + vt * 1260);
+          const peakEgt = Math.round(340 + pk * 1260);
+          const lpEgt = Math.round(285 + v * 1075);
+          const lpEgtTxt = Math.round(285 + vt * 1075);
+          const deltaFTxt = hpEgtTxt - lpEgtTxt;
+          const rpmTxt = Math.round(950 + vt * 3950);
+          const col = hpEgt >= 1500 ? pal.crit : (hpEgt >= 1250 ? pal.warn : (isNight ? pal.pri : pal.ok));
+
+          drawDualArcs(targetCtx, size, pal, (hpEgt - 200) / 1600, col, (lpEgt - 200) / 1600, pal.sec);
+          drawRadialScale(targetCtx, size, pal, 200, 1800, 8, 4, 1250, 1500, null, (peakEgt - 200) / 1600,
+            ['200', '400', '600', '800', '1.0k', '1.2k', '1.4k', '1.6k', '1.8k'], (hpEgt - 200) / 1600);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 12px ${FONT_DISP}`;
+          targetCtx.fillText('PRE-TURBO EGT (°F)', 180, 86);
+          drawPeakCapsule(targetCtx, pal, `PK ${peakEgt}°F`);
+
+          targetCtx.fillStyle = hpEgtTxt >= 1500 ? pal.crit : pal.text;
+          targetCtx.font = `800 56px ${FONT_DISP}`;
+          targetCtx.fillText(String(hpEgtTxt), 180, 167);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `700 11px ${FONT_MONO}`;
+          targetCtx.fillText('HIGH-PRESSURE °F', 180, 183);
+
+          if (size >= 300) {
+            drawSplitCards(targetCtx, pal, `LP ${lpEgtTxt}°F`, pal.sec, `Δ +${deltaFTxt}°F`, col);
+            drawBottomPill(targetCtx, pal, `${rpmTxt} RPM • WOT Pull`, pal.cardBg, pal.cardBorder, pal.sub, 228);
+          } else {
+            drawBottomPill(targetCtx, pal, `${rpmTxt} RPM • +${deltaFTxt}F`, pal.cardBg, pal.cardBorder, pal.sub, 224, 174);
+          }
+        } else if (faceIdx === 2) {
+          // TILE 03: ENGINE VITALS (OIL PSI 0..100 + OIL °F / CLT °F + BATT V)
+          const oilPsi = 18 + v * 68;
+          const oilPsiTxt = 18 + vt * 68;
+          const peakOil = 18 + pk * 68;
+          const oilF = Math.round(184 + vt * 48);
+          const cltF = Math.round(188 + vt * 16);
+          const volts = (13.8 + vt * 0.4).toFixed(1);
+          const col = oilPsi < 18 ? pal.crit : pal.pri;
+
+          drawDualArcs(targetCtx, size, pal, oilPsi / 100, col, null, null);
+          drawRadialScale(targetCtx, size, pal, 0, 100, 5, 4, null, null, 15, peakOil / 100, null, oilPsi / 100);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 12px ${FONT_DISP}`;
+          targetCtx.fillText('OIL PRESSURE (PSI)', 180, 86);
+          drawPeakCapsule(targetCtx, pal, `PK ${peakOil.toFixed(1)} PSI`);
+
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 56px ${FONT_DISP}`;
+          targetCtx.fillText(oilPsiTxt.toFixed(1), 180, 167);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `700 11px ${FONT_MONO}`;
+          targetCtx.fillText('PSI GALLERY', 180, 183);
+
+          if (size >= 300) {
+            drawSplitCards(targetCtx, pal, `OIL ${oilF}°F`, oilF >= 245 ? pal.warn : pal.sub, `CLT ${cltF}°F`, cltF >= 220 ? pal.crit : pal.pri);
+            drawBottomPill(targetCtx, pal, `ALT ${volts} V • HEALTH OK`, pal.cardBg, pal.cardBorder, pal.sub, 228);
+          } else {
+            drawBottomPill(targetCtx, pal, `OIL ${oilF} • CLT ${cltF}`, pal.cardBg, pal.cardBorder, pal.sub, 224, 174);
+          }
+        } else if (faceIdx === 3) {
+          // TILE 04: WIDEBAND LAMBDA / AFR + HIGH/LOW FUEL RAIL PSI
+          const lam = 1.28 - v * 0.54;
+          const lamTxt = 1.28 - vt * 0.54;
+          const afr = (lamTxt * 14.7).toFixed(1);
+          const stateStr = lamTxt <= 0.85 ? 'WOT RICH' : (lamTxt <= 1.02 ? 'POWER' : 'CRUISE');
+          const stateCol = lamTxt <= 0.85 ? (isNight ? pal.pri : pal.ok) : (lamTxt <= 1.02 ? pal.warn : pal.pri);
+          const railKsi = (4.2 + vt * 21.8).toFixed(1);
+          const liftPsi = (7.2 + vt * 2.1).toFixed(1);
+          const fuelF = Math.round(78 + vt * 18);
+
+          drawDualArcs(targetCtx, size, pal, Math.max(0.05, (lam - 0.65) / 0.95), stateCol, null, null);
+          drawRadialScale(targetCtx, size, pal, 0.65, 1.60, 5, 4, null, null, 0.80, null,
+            ['0.65', '0.84', '1.03', '1.22', '1.41', '1.60'], Math.max(0.05, (lam - 0.65) / 0.95));
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 12px ${FONT_DISP}`;
+          targetCtx.fillText('WIDEBAND λ / AFR', 180, 86);
+
+          drawCardBox(targetCtx, 114, 93, 132, 20, 10, 'rgba(0,216,255,0.12)', stateCol, 1);
+          targetCtx.fillStyle = stateCol;
+          targetCtx.font = `700 10px ${FONT_MONO}`;
+          targetCtx.fillText(`${stateStr} • ${afr}`, 180, 106.5);
+
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 56px ${FONT_DISP}`;
+          targetCtx.fillText(lamTxt.toFixed(2), 180, 167);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `700 11px ${FONT_MONO}`;
+          targetCtx.fillText('λ LAMBDA EQ RATIO', 180, 183);
+
+          if (size >= 300) {
+            drawSplitCards(targetCtx, pal, `RAIL ${railKsi}k`, pal.pri, `LFT ${liftPsi}P`, pal.ok);
+            drawBottomPill(targetCtx, pal, `FUEL ${fuelF}°F • AFR ${afr}`, pal.cardBg, pal.cardBorder, pal.sub, 228);
+          } else {
+            drawBottomPill(targetCtx, pal, `${afr} AFR • ${liftPsi}P`, pal.cardBg, pal.cardBorder, pal.sub, 224, 174);
+          }
+        } else if (faceIdx === 4) {
+          // TILE 05: DEDICATED TRI-INJECTABLES (WMI + PROPANE + NITROUS BARS — matches cockpit-daylight-8pod Pod 5)
+          const wmiPct = Math.round(v * 96);
+          const wmiPctTxt = Math.round(vt * 96);
+          const wmiCc = Math.round(v * 1475);
+          const wmiCcTxt = Math.round(vt * 1475);
+          const propPsi = Math.round(115 + v * 92);
+          const propPsiTxt = Math.round(115 + vt * 92);
+          const n2oPsi = Math.round(910 + v * 85);
+          const n2oPsiTxt = Math.round(910 + vt * 85);
+          const armed = v > 0.52;
+          const solPctTxt = vt > 0.52 ? Math.round((vt - 0.5) * 195) : 0;
+
+          // Full 360 perimeter cardinal ticks (matches bezel_ring_draw_cb)
+          for (let deg = 0; deg < 360; deg += 15) {
+            const rad = (deg * Math.PI) / 180;
+            const maj = deg % 45 === 0;
+            targetCtx.strokeStyle = maj ? pal.tickMaj : pal.tickMin;
+            targetCtx.lineWidth = maj ? 2 : 1;
+            targetCtx.beginPath();
+            targetCtx.moveTo(180 + Math.cos(rad) * (maj ? 164 : 169), 180 + Math.sin(rad) * (maj ? 164 : 169));
+            targetCtx.lineTo(180 + Math.cos(rad) * 173, 180 + Math.sin(rad) * 173);
+            targetCtx.stroke();
+          }
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 13px ${FONT_DISP}`;
+          targetCtx.fillText('TRI-INJECTABLES', 180, 62);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `600 9.5px ${FONT_MONO}`;
+          targetCtx.fillText('WMI FLOW • PROP RAIL • N2O BOTTLE', 180, 76);
+
+          const bars = [
+            { y: 85, tag: 'WMI METH', val: `${wmiPctTxt}% • ${wmiCcTxt} cc/m`, frac: wmiCc / 1500, col: wmiPct >= 80 ? pal.pri : pal.ok, minLbl: '0%', maxLbl: '100% (1.5L/m)' },
+            { y: 139, tag: 'PROPANE', val: `${propPsiTxt} PSI VAPOR`, frac: propPsi / 250, col: pal.warn, minLbl: '0 PSI', maxLbl: '250 PSI' },
+            { y: 193, tag: 'NITROUS N2O', val: `${n2oPsiTxt} PSI BOTTLE`, frac: n2oPsi / 1200, col: armed ? pal.crit : pal.sec, minLbl: '0 PSI', maxLbl: '1200 PSI' }
+          ];
+
+          bars.forEach((b) => {
+            drawCardBox(targetCtx, 54, b.y, 252, 48, 10, pal.cardBg, pal.cardBorder, 1);
+            targetCtx.textAlign = 'left';
+            targetCtx.fillStyle = pal.sub;
+            targetCtx.font = `700 10.5px ${FONT_MONO}`;
+            targetCtx.fillText(b.tag, 66, b.y + 15);
+
+            targetCtx.textAlign = 'right';
+            targetCtx.fillStyle = pal.text;
+            targetCtx.font = `800 11.5px ${FONT_MONO}`;
+            targetCtx.fillText(b.val, 294, b.y + 15);
+
+            // Progress bar track + glowing fill + explicit scale bounds
+            drawCardBox(targetCtx, 66, b.y + 22, 228, 10, 5, pal.track, null, 0);
+            const fillW = Math.max(10, Math.min(228, 228 * b.frac));
+            drawCardBox(targetCtx, 66, b.y + 22, fillW, 10, 5, b.col, null, 0);
+
+            targetCtx.font = `700 8px ${FONT_MONO}`;
+            targetCtx.fillStyle = pal.muted;
+            targetCtx.textAlign = 'left';
+            targetCtx.fillText(b.minLbl, 66, b.y + 43);
+            targetCtx.textAlign = 'right';
+            targetCtx.fillText(b.maxLbl, 294, b.y + 43);
+          });
+
+          targetCtx.textAlign = 'center';
+          drawBottomPill(
+            targetCtx,
+            pal,
+            armed ? `● N2O ARMED • SOL ${solPctTxt}%` : 'STANDBY • WMI TANK 92%',
+            armed ? 'rgba(255,30,30,0.22)' : pal.cardBg,
+            armed ? pal.crit : pal.cardBorder,
+            armed ? '#FFFFFF' : pal.ok,
+            258,
+            196
+          );
+        } else if (faceIdx === 5) {
+          // TILE 06: 01E DRIVETRAIN (CURVED GEARBOX + DIFF TEMP ARCS, CENTER GEAR BOX, WHEEL SLIP BAR — matches cockpit-daylight-8pod Pod 6)
+          const gear = Math.max(1, Math.min(6, Math.ceil(vt * 6)));
+          const mph = Math.round(22 + vt * 114);
+          const pkMph = Math.round(22 + pk * 114);
+          const transF = Math.round(158 + v * 46);
+          const transFTxt = Math.round(158 + vt * 46);
+          const diffF = Math.round(146 + v * 42);
+          const diffFTxt = Math.round(146 + vt * 42);
+          const slipPct = Math.round(2 + v * 14);
+          const slipPctTxt = Math.round(2 + vt * 14);
+          const transFrac = Math.max(0.08, Math.min(0.98, (transF - 100) / 160));
+          const diffFrac = Math.max(0.08, Math.min(0.98, (diffF - 100) / 160));
+
+          // Left curved Gearbox arc (142..218 deg -> 100F..260F)
+          targetCtx.lineCap = 'round';
+          const lStart = (142 * Math.PI) / 180;
+          const lEnd = (218 * Math.PI) / 180;
+          targetCtx.strokeStyle = pal.track;
+          targetCtx.lineWidth = 10;
+          targetCtx.beginPath();
+          targetCtx.arc(180, 180, 150, lStart, lEnd);
+          targetCtx.stroke();
+
+          targetCtx.strokeStyle = transF >= 220 ? pal.crit : pal.pri;
+          targetCtx.beginPath();
+          targetCtx.arc(180, 180, 150, lEnd - (lEnd - lStart) * transFrac, lEnd);
+          targetCtx.stroke();
+
+          // Right curved Rear Diff arc (-38..+38 deg -> 100F..260F)
+          const rStart = (-38 * Math.PI) / 180;
+          const rEnd = (38 * Math.PI) / 180;
+          targetCtx.strokeStyle = pal.track;
+          targetCtx.beginPath();
+          targetCtx.arc(180, 180, 150, rStart, rEnd);
+          targetCtx.stroke();
+
+          targetCtx.strokeStyle = diffF >= 210 ? pal.warn : pal.sec;
+          targetCtx.beginPath();
+          targetCtx.arc(180, 180, 150, rEnd - (rEnd - rStart) * diffFrac, rEnd);
+          targetCtx.stroke();
+
+          // Curved arc scale endpoints (100F..260F)
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 8.5px ${FONT_MONO}`;
+          targetCtx.fillText('260°', 78, 86);
+          targetCtx.fillText('100°', 78, 281);
+          targetCtx.fillText('260°', 282, 86);
+          targetCtx.fillText('100°', 282, 281);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 12px ${FONT_DISP}`;
+          targetCtx.fillText('01E DRIVETRAIN', 180, 62);
+
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 28px ${FONT_DISP}`;
+          targetCtx.fillText(`${mph} MPH`, 180, 96);
+
+          // Center Gear Box
+          drawCardBox(targetCtx, 138, 112, 84, 92, 16, pal.cardBg, pal.pri, 2);
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 62px ${FONT_DISP}`;
+          targetCtx.fillText(String(gear), 180, 178);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `700 9.5px ${FONT_MONO}`;
+          targetCtx.fillText('GEAR', 180, 195);
+
+          // Side temp callouts
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 10px ${FONT_MONO}`;
+          targetCtx.fillText('01E TX', 86, 152);
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 14px ${FONT_DISP}`;
+          targetCtx.fillText(`${transFTxt}°F`, 86, 170);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 10px ${FONT_MONO}`;
+          targetCtx.fillText('DIFF', 274, 152);
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 14px ${FONT_DISP}`;
+          targetCtx.fillText(`${diffFTxt}°F`, 274, 170);
+
+          // Wheel Slip Horizontal Bar (0-20%) + Summary
+          drawCardBox(targetCtx, 88, 222, 184, 11, 5.5, pal.track, pal.cardBorder, 1);
+          drawCardBox(targetCtx, 88, 222, Math.max(12, Math.min(184, (slipPct / 20) * 184)), 11, 5.5, slipPct >= 12 ? pal.warn : pal.ok, null, 0);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 8px ${FONT_MONO}`;
+          targetCtx.textAlign = 'left';
+          targetCtx.fillText('0%', 88, 243);
+          targetCtx.textAlign = 'right';
+          targetCtx.fillText('20% SLIP', 272, 243);
+          targetCtx.textAlign = 'center';
+
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `700 11px ${FONT_MONO}`;
+          targetCtx.fillText(`SLIP ${slipPctTxt}% • PK ${pkMph} MPH`, 180, 259);
+        } else if (faceIdx === 6) {
+          // TILE 07: R8 ACTIVE MAG-RIDE (4-CORNER DAMPER AMPS + RIDE HEIGHT mm + TOP-DOWN CHASSIS WIREFRAME — matches cockpit-daylight-8pod Pod 7)
+          const modeName = MAGRIDE_MODES[magRideModeIdx];
+          const modeBoost = magRideModeIdx === 1 ? 0.25 : (magRideModeIdx === 2 ? -0.15 : 0.05);
+          const sway = Math.sin(ts * 0.00075);
+
+          const corners = [
+            { tag: 'FL', bx: 102, by: 82, lx: 64, side: -1,
+              amps: Math.max(0.25, Math.min(1.95, 0.55 + v * 0.95 + sway * 0.22 + modeBoost)),
+              ampsTxt: Math.max(0.25, Math.min(1.95, 0.55 + vt * 0.95 + sway * 0.22 + modeBoost)),
+              mm: Math.round(-6 + v * 12 + sway * 9),
+              mmTxt: Math.round(-6 + vt * 12 + sway * 9) },
+            { tag: 'FR', bx: 230, by: 82, lx: 296, side: 1,
+              amps: Math.max(0.25, Math.min(1.95, 0.55 + v * 0.95 - sway * 0.22 + modeBoost)),
+              ampsTxt: Math.max(0.25, Math.min(1.95, 0.55 + vt * 0.95 - sway * 0.22 + modeBoost)),
+              mm: Math.round(-6 + v * 12 - sway * 9),
+              mmTxt: Math.round(-6 + vt * 12 - sway * 9) },
+            { tag: 'RL', bx: 102, by: 162, lx: 64, side: -1,
+              amps: Math.max(0.25, Math.min(1.95, 0.65 + v * 1.05 - sway * 0.18 + modeBoost)),
+              ampsTxt: Math.max(0.25, Math.min(1.95, 0.65 + vt * 1.05 - sway * 0.18 + modeBoost)),
+              mm: Math.round(-16 * v + sway * 7),
+              mmTxt: Math.round(-16 * vt + sway * 7) },
+            { tag: 'RR', bx: 230, by: 162, lx: 296, side: 1,
+              amps: Math.max(0.25, Math.min(1.95, 0.65 + v * 1.05 + sway * 0.18 + modeBoost)),
+              ampsTxt: Math.max(0.25, Math.min(1.95, 0.65 + vt * 1.05 + sway * 0.18 + modeBoost)),
+              mm: Math.round(-16 * v - sway * 7),
+              mmTxt: Math.round(-16 * vt - sway * 7) }
+          ];
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 12.5px ${FONT_DISP}`;
+          targetCtx.fillText('R8 ACTIVE MAG-RIDE', 180, 56);
+          targetCtx.fillStyle = pal.sub;
+          targetCtx.font = `600 9.5px ${FONT_MONO}`;
+          targetCtx.fillText('COIL (0–2A) • RIDE (±25mm)', 180, 71);
+
+          // Top-down wagon chassis wireframe (matches magride_chassis_draw_cb in ui_gauges.cpp)
+          const cy = 156;
+          drawCardBox(targetCtx, 150, cy - 64, 60, 128, 16, pal.cardBg, pal.sec, 1.8);
+          drawCardBox(targetCtx, 158, cy - 32, 44, 82, 8, pal.bg, pal.tickMaj, 1);
+
+          targetCtx.strokeStyle = pal.tickMaj;
+          targetCtx.lineWidth = 1.6;
+          targetCtx.beginPath();
+          targetCtx.moveTo(140, cy - 38); targetCtx.lineTo(220, cy - 38); // front axle
+          targetCtx.moveTo(140, cy + 38); targetCtx.lineTo(220, cy + 38); // rear axle
+          targetCtx.moveTo(180, cy - 38); targetCtx.lineTo(180, cy + 38); // driveshaft
+          targetCtx.stroke();
+
+          [[-42, -49], [34, -49], [-42, 27], [34, 27]].forEach(([dx, dy]) => {
+            drawCardBox(targetCtx, 180 + dx, cy + dy, 8, 22, 2.5, pal.track, pal.sub, 1);
+          });
+
+          // Four bi-directional ride-height + coil current bar pairs & live readouts
+          const barH = 56;
+          corners.forEach((cn) => {
+            const rhX = cn.side < 0 ? cn.bx : cn.bx + 15;
+            const maX = cn.side < 0 ? cn.bx + 15 : cn.bx;
+            const midY = cn.by + barH / 2;
+
+            // Tracks
+            drawCardBox(targetCtx, rhX, cn.by, 10, barH, 3, pal.track, pal.cardBorder, 1);
+            drawCardBox(targetCtx, maX, cn.by, 10, barH, 3, pal.track, pal.cardBorder, 1);
+
+            // Bi-directional ride-height mm fill from center datum line
+            const dyPx = Math.round((Math.max(-28, Math.min(28, cn.mm)) / 28) * (barH / 2 - 2));
+            const rhCol = Math.abs(cn.mm) > 18 ? pal.warn : pal.sec;
+            if (dyPx >= 0) {
+              drawCardBox(targetCtx, rhX + 1.5, midY - dyPx, 7, Math.max(2, dyPx), 2, rhCol, null, 0);
+            } else {
+              drawCardBox(targetCtx, rhX + 1.5, midY, 7, Math.max(2, -dyPx), 2, rhCol, null, 0);
+            }
+            targetCtx.strokeStyle = pal.text;
+            targetCtx.lineWidth = 1;
+            targetCtx.beginPath();
+            targetCtx.moveTo(rhX - 2, midY);
+            targetCtx.lineTo(rhX + 12, midY);
+            targetCtx.stroke();
+
+            // Damper current bar rising from bottom (0..2.0A)
+            const maPx = Math.round((cn.amps / 2.0) * (barH - 4));
+            const maCol = cn.amps >= 1.55 ? pal.crit : pal.pri;
+            drawCardBox(targetCtx, maX + 1.5, cn.by + barH - 2 - maPx, 7, Math.max(3, maPx), 2, maCol, null, 0);
+
+            // Corner Amps & Ride Height labels (calm 9 Hz numeric readout)
+            targetCtx.textAlign = cn.side < 0 ? 'left' : 'right';
+            targetCtx.fillStyle = pal.muted;
+            targetCtx.font = `700 9px ${FONT_MONO}`;
+            targetCtx.fillText(cn.tag, cn.lx, cn.by + 11);
+
+            targetCtx.fillStyle = pal.text;
+            targetCtx.font = `800 11.5px ${FONT_MONO}`;
+            targetCtx.fillText(`${cn.ampsTxt.toFixed(1)}A`, cn.lx, cn.by + 27);
+
+            targetCtx.fillStyle = cn.mmTxt >= 0 ? pal.ok : pal.warn;
+            targetCtx.font = `700 10px ${FONT_MONO}`;
+            targetCtx.fillText(`${cn.mmTxt >= 0 ? '+' : ''}${cn.mmTxt}mm`, cn.lx, cn.by + 42);
+          });
+
+          targetCtx.textAlign = 'center';
+          drawBottomPill(
+            targetCtx,
+            pal,
+            `MODE: ${modeName} (TAP)`,
+            pal.cardBg,
+            magRideModeIdx === 1 ? pal.ok : pal.warn,
+            magRideModeIdx === 1 ? pal.ok : pal.warn,
+            246,
+            174
+          );
+        } else {
+          // TILE 08: RACE MASTER G-CIRCLE & LAP SECTOR DELTA (matches cockpit-daylight-8pod Pod 8)
+          const ang = ts * 0.00055;
+          const gMag = 0.25 + v * 1.15;
+          const latG = Math.cos(ang) * gMag;
+          const lonG = Math.sin(ang * 1.35) * gMag * 0.85;
+          const gMagTxt = 0.25 + vt * 1.15;
+          const latGTxt = Math.cos(ang) * gMagTxt;
+          const lonGTxt = Math.sin(ang * 1.35) * gMagTxt * 0.85;
+          const pkG = (0.35 + pk * 1.15).toFixed(2);
+          const sectorDelta = (-0.12 - vt * 0.94).toFixed(2);
+
+          if (!showEightPodGrid || size >= 280) {
+            gTrail.push({ x: latG, y: -lonG });
+            if (gTrail.length > 14) gTrail.shift();
+          }
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 11.5px ${FONT_DISP}`;
+          targetCtx.fillText('RACE MASTER • GRIP & Δ', 180, 54);
+
+          // Top emerald Sector Delta capsule
+          drawCardBox(targetCtx, 118, 64, 124, 24, 12, 'rgba(0,230,118,0.16)', pal.ok, 1.5);
+          targetCtx.fillStyle = pal.ok;
+          targetCtx.font = `800 13px ${FONT_MONO}`;
+          targetCtx.fillText(`${sectorDelta}s`, 180, 80.5);
+
+          // 2D Friction Circle Radar (cx=180, cy=162, R=56 -> 1.5G) with ring value labels
+          const gx = 180, gy = 162, gr = 56;
+          [
+            { rf: 0.33, lbl: '0.5G' },
+            { rf: 0.66, lbl: '1.0G' },
+            { rf: 1.0, lbl: '1.5G' }
+          ].forEach(({ rf, lbl }) => {
+            targetCtx.strokeStyle = rf === 1.0 ? pal.bezelRing : 'rgba(148,163,184,0.18)';
+            targetCtx.lineWidth = rf === 1.0 ? 1.5 : 1;
+            targetCtx.beginPath();
+            targetCtx.arc(gx, gy, gr * rf, 0, Math.PI * 2);
+            targetCtx.stroke();
+
+            targetCtx.fillStyle = pal.muted;
+            targetCtx.font = `700 7.5px ${FONT_MONO}`;
+            targetCtx.textAlign = 'left';
+            targetCtx.fillText(lbl, gx + 3, gy - gr * rf + 8);
+          });
+          targetCtx.textAlign = 'center';
+
+          targetCtx.strokeStyle = 'rgba(148,163,184,0.22)';
+          targetCtx.lineWidth = 1;
+          targetCtx.beginPath();
+          targetCtx.moveTo(gx - gr, gy); targetCtx.lineTo(gx + gr, gy);
+          targetCtx.moveTo(gx, gy - gr); targetCtx.lineTo(gx, gy + gr);
+          targetCtx.stroke();
+
+          // Fading 14-point G trajectory trail
+          gTrail.forEach((pt, ti) => {
+            const alpha = (ti + 1) / gTrail.length;
+            const px = gx + (pt.x / 1.5) * gr;
+            const py = gy + (pt.y / 1.5) * gr;
+            targetCtx.fillStyle = isNight ? `rgba(255,30,30,${(alpha * 0.45).toFixed(2)})` : `rgba(0,216,255,${(alpha * 0.45).toFixed(2)})`;
+            targetCtx.beginPath();
+            targetCtx.arc(px, py, 2 + alpha * 3, 0, Math.PI * 2);
+            targetCtx.fill();
+          });
+
+          // Live G-puck
+          const puckX = gx + (latG / 1.5) * gr;
+          const puckY = gy - (lonG / 1.5) * gr;
+          targetCtx.save();
+          targetCtx.fillStyle = pal.pri;
+          if (size >= 300) { targetCtx.shadowColor = pal.pri; targetCtx.shadowBlur = 10; }
+          targetCtx.strokeStyle = '#FFFFFF';
+          targetCtx.lineWidth = 1.8;
+          targetCtx.beginPath();
+          targetCtx.arc(puckX, puckY, 6.2, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.stroke();
+          targetCtx.restore();
+
+          // Left Lateral G / Right Longitudinal G + Peak
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 9.5px ${FONT_MONO}`;
+          targetCtx.fillText('LAT G', 82, 148);
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 13.5px ${FONT_MONO}`;
+          targetCtx.fillText(`${latGTxt >= 0 ? '+' : ''}${latGTxt.toFixed(2)}`, 82, 166);
+
+          targetCtx.fillStyle = pal.muted;
+          targetCtx.font = `700 9.5px ${FONT_MONO}`;
+          targetCtx.fillText('LON G', 278, 144);
+          targetCtx.fillStyle = pal.text;
+          targetCtx.font = `800 13.5px ${FONT_MONO}`;
+          targetCtx.fillText(`${lonGTxt >= 0 ? '+' : ''}${lonGTxt.toFixed(2)}`, 278, 162);
+          targetCtx.fillStyle = pal.peak;
+          targetCtx.font = `700 9.5px ${FONT_MONO}`;
+          targetCtx.fillText(`PK ${pkG}G`, 278, 179);
+
+          const isLoggedFlash = ts < markLogFlashUntil;
+          drawBottomPill(
+            targetCtx,
+            pal,
+            isLoggedFlash ? `✓ LOG #${markLogCount} (0x627)` : 'MARK LOG (TAP)',
+            isLoggedFlash ? 'rgba(0,230,118,0.2)' : pal.cardBg,
+            isLoggedFlash ? pal.ok : pal.pri,
+            isLoggedFlash ? pal.ok : pal.text,
+            246,
+            168
+          );
+        }
+
+        // Top-left anti-glare sapphire specular crescent
+        if (size >= 300) {
+          const glass = targetCtx.createLinearGradient(55, 25, 220, 210);
+          glass.addColorStop(0, 'rgba(255,255,255,0.06)');
+          glass.addColorStop(0.55, 'rgba(255,255,255,0.015)');
+          glass.addColorStop(1, 'rgba(255,255,255,0)');
+          targetCtx.fillStyle = glass;
+          targetCtx.beginPath();
+          targetCtx.arc(180, 180, 173, Math.PI * 0.98, Math.PI * 1.88);
+          targetCtx.quadraticCurveTo(155, 135, 180 + Math.cos(Math.PI * 0.98) * 173, 180 + Math.sin(Math.PI * 0.98) * 173);
+          targetCtx.fill();
+        }
+
+        if (strobeActive && Math.floor(ts / 83) % 2 === 0) {
+          targetCtx.strokeStyle = '#ff1e1e';
+          targetCtx.lineWidth = 15;
+          targetCtx.beginPath();
+          targetCtx.arc(180, 180, 171, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          drawCardBox(targetCtx, 102, 42, 156, 28, 14, '#ff1e1e', null, 0);
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.font = `800 12.5px ${FONT_MONO}`;
+          targetCtx.textAlign = 'center';
+          targetCtx.fillText('! HIGH EGT 1580F !', 180, 60);
+        }
+        targetCtx.restore();
+      }
+
+      function drawPodFrame(ts) {
+        if (autoSweep) {
+          loadPct = computeHillClimbLoad(ts);
+          peakLoadPct = Math.max(peakLoadPct, loadPct);
+          if (ts - lastTextUpdateTs >= 110 || lastTextUpdateTs === 0) {
+            textLoadPct = loadPct;
+            lastTextUpdateTs = ts;
+          }
+          const pctInt = Math.max(10, Math.min(100, Math.round(textLoadPct * 100)));
+          throttleSlider.value = String(pctInt);
+          throttleSlider.style.setProperty('--progress', `${pctInt}%`);
+          loadReadout.textContent = `WOT LOAD: ${pctInt}%`;
+        } else {
+          textLoadPct = loadPct;
+        }
+        const valNorm = Math.max(0.08, Math.min(0.98, loadPct));
+        const textNorm = Math.max(0.08, Math.min(0.98, textLoadPct));
+        if (showEightPodGrid) {
+          retailMiniCtxs.forEach((mCtx, idx) => renderGaugeToContext(mCtx, 300, idx, valNorm, ts, null, textNorm));
+        } else {
+          renderGaugeToContext(ctx, 720, activeFace, valNorm, ts, null, textNorm);
+        }
+        requestAnimationFrame(drawPodFrame);
+      }
+      requestAnimationFrame(drawPodFrame);
+
+      // Click-to-focus on any 4x2 8-Pod Cluster Image (Hero Photo + Day/Indigo Section)
+      function attach8PodImageClickToFocus(imgEl, isIndigoOverride = null) {
+        imgEl.style.cursor = 'pointer';
+        imgEl.title = 'Click any of the 8 gauges to focus it in the 60 FPS simulator';
+        imgEl.addEventListener('click', (e) => {
+          const src = imgEl.getAttribute('src') || '';
+          if (!src.includes('8pod')) return;
+          const rect = imgEl.getBoundingClientRect();
+          const col = Math.min(3, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * 4)));
+          const row = Math.min(1, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * 2)));
+          const podIdx = row * 4 + col;
+          const night = isIndigoOverride !== null ? isIndigoOverride : src.includes('indigo');
+          focusSinglePod(podIdx, night);
+          document.getElementById('configurator').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      // Media Gallery Switcher
+      const thumbBtns = Array.from(document.querySelectorAll('.thumb-btn'));
+      const liveSimContainer = document.getElementById('liveSimContainer');
+      const heroGalleryPhoto = document.getElementById('heroGalleryPhoto');
+      const stageModeLabel = document.getElementById('stageModeLabel');
+
+      function ensureLiveSimVisible() {
+        liveSimContainer.style.display = 'flex';
+        heroGalleryPhoto.style.display = 'none';
+        stageModeLabel.textContent = '● INTERACTIVE 60 FPS LIVE POD PREVIEW';
+        thumbBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.media === 'sim')));
+      }
+
+      attach8PodImageClickToFocus(heroGalleryPhoto);
+      document.querySelectorAll('.theme-showcase-card img').forEach((imgEl) => {
+        attach8PodImageClickToFocus(imgEl);
+      });
+      document.querySelectorAll('#all-faces .feature-card').forEach((cardEl, idx) => {
+        cardEl.style.cursor = 'pointer';
+        cardEl.title = 'Click to focus this gauge live';
+        cardEl.addEventListener('click', () => {
+          focusSinglePod(idx);
+          document.getElementById('configurator').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      thumbBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          thumbBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          const media = btn.dataset.media;
+          if (media === 'sim') {
+            ensureLiveSimVisible();
+          } else {
+            liveSimContainer.style.display = 'none';
+            heroGalleryPhoto.src = media;
+            heroGalleryPhoto.style.display = 'block';
+            stageModeLabel.textContent = btn.dataset.caption || 'STUDIO GALLERY';
+          }
+        });
+      });
+
+      // =======================================================================
+      // 2. BUNDLE CONFIGURATOR & LIGHT-DISMISS CART MODAL
+      // =======================================================================
+      const bundleRadios = Array.from(document.querySelectorAll('input[name="podBundle"]'));
+      const ecuSelect = document.getElementById('ecuHarnessSelect');
+      const bezelSelect = document.getElementById('bezelFinishSelect');
+      const displayPrice = document.getElementById('displayPrice');
+      const displayComparePrice = document.getElementById('displayComparePrice');
+      const displaySavingsBadge = document.getElementById('displaySavingsBadge');
+      const affirmSubtext = document.getElementById('affirmSubtext');
+      const ctaPriceSpan = document.getElementById('ctaPriceSpan');
+      const addToCartBtn = document.getElementById('addToCartBtn');
+      const openCartBtn = document.getElementById('openCartBtn');
+      const cartCountBadge = document.getElementById('cartCountBadge');
+      const cartDialog = document.getElementById('cartDialog');
+      const cartItemsContainer = document.getElementById('cartItemsContainer');
+      const cartSummaryFooter = document.getElementById('cartSummaryFooter');
+      const cartTotalReadout = document.getElementById('cartTotalReadout');
+      const checkoutProceedBtn = document.getElementById('checkoutProceedBtn');
+      const checkoutConfirmBanner = document.getElementById('checkoutConfirmBanner');
+
+      const cart = [];
+
+      function getCurrentSelection() {
+        const checked = bundleRadios.find((r) => r.checked) || bundleRadios[1];
+        const podCount = Number(checked.value);
+        const basePrice = Number(checked.dataset.base);
+        const compareBase = Number(checked.dataset.compare);
+        const harnessCost = Number(ecuSelect.value);
+        const bezelPerPod = Number(bezelSelect.value);
+        const bezelTotal = bezelPerPod * podCount;
+        const total = basePrice + harnessCost + bezelTotal;
+        const compareTotal = compareBase + harnessCost + bezelTotal;
+
+        return {
+          name: checked.dataset.name,
+          podCount,
+          harnessLabel: ecuSelect.options[ecuSelect.selectedIndex].dataset.label,
+          bezelLabel: bezelSelect.options[bezelSelect.selectedIndex].dataset.label,
+          total,
+          compareTotal,
+          savings: compareTotal - total
+        };
+      }
+
+      function updatePricingUI() {
+        const sel = getCurrentSelection();
+        displayPrice.textContent = `$${sel.total.toLocaleString()}`;
+        displayComparePrice.textContent = `$${sel.compareTotal.toLocaleString()}`;
+        displaySavingsBadge.textContent = `SAVE $${sel.savings.toLocaleString()} VS. $200 GAUGES`;
+        ctaPriceSpan.textContent = `$${sel.total.toLocaleString()}`;
+        const split4 = (sel.total / 4).toFixed(2);
+        affirmSubtext.innerHTML = `Or 4 interest-free payments of <strong>$${split4}</strong> • ${sel.podCount >= 3 ? 'FREE Insured Shipping' : '$9.95 Flat US Shipping'}`;
+      }
+
+      bundleRadios.forEach((r) => r.addEventListener('change', updatePricingUI));
+      ecuSelect.addEventListener('change', updatePricingUI);
+      bezelSelect.addEventListener('change', updatePricingUI);
+      updatePricingUI();
+
+      function renderCart() {
+        const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+        cartCountBadge.textContent = String(totalQty);
+
+        if (cart.length === 0) {
+          cartItemsContainer.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem; margin:0;">Your build cart is empty. Configure a pod bundle to add it here.</p>';
+          cartSummaryFooter.style.display = 'none';
+          return;
+        }
+
+        cartSummaryFooter.style.display = 'flex';
+        let sum = 0;
+        cartItemsContainer.innerHTML = '';
+
+        cart.forEach((item, idx) => {
+          sum += item.total * item.qty;
+          const row = document.createElement('div');
+          row.style.cssText = 'background:#080c15; border:1px solid var(--border); border-radius:10px; padding:0.85rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;';
+          row.innerHTML = `
+            <div>
+              <div style="font-weight:700; font-size:0.92rem;">${item.name}</div>
+              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:0.2rem;">Harness: ${item.harnessLabel}<br/>Bezel: ${item.bezelLabel}</div>
+            </div>
+            <div style="text-align:right; flex-shrink:0;">
+              <div style="font-family:var(--font-mono); font-weight:800; color:var(--cyan);">$${(item.total * item.qty).toLocaleString()}</div>
+              <button type="button" data-remove="${idx}" style="margin-top:0.3rem; background:none; border:0; color:#ff7b7b; font-size:0.74rem; cursor:pointer; padding:0;">Remove</button>
+            </div>
+          `;
+          cartItemsContainer.appendChild(row);
+        });
+
+        cartItemsContainer.querySelectorAll('[data-remove]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            cart.splice(Number(btn.dataset.remove), 1);
+            checkoutConfirmBanner.style.display = 'none';
+            renderCart();
+          });
+        });
+
+        cartTotalReadout.textContent = `$${sum.toLocaleString()}`;
+      }
+
+      addToCartBtn.addEventListener('click', () => {
+        const sel = getCurrentSelection();
+        cart.push({ ...sel, qty: 1 });
+        checkoutConfirmBanner.style.display = 'none';
+        renderCart();
+        cartDialog.showModal();
+      });
+
+      openCartBtn.addEventListener('click', () => {
+        cartDialog.showModal();
+      });
+
+      checkoutProceedBtn.addEventListener('click', () => {
+        checkoutConfirmBanner.style.display = 'block';
+      });
+
+      // Mandatory Fallback for browsers without <dialog closedby> support
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        cartDialog.addEventListener('click', (event) => {
+          if (event.target !== cartDialog) return;
+          const rect = cartDialog.getBoundingClientRect();
+          const isDialogContent = (
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width
+          );
+          if (isDialogContent) return;
+          cartDialog.close();
+        });
+      }
+
+      // =======================================================================
+      // 3. ACCORDION EXPAND/COLLAPSE ALL (WITH INVOKER COMMAND FALLBACK)
+      // =======================================================================
+      const faqAccordion = document.getElementById('retail-faq-accordion');
+      const toggleAllBtn = document.querySelector('[command="--toggle-all"]');
+
+      function toggleAllDetails() {
+        const expand = toggleAllBtn.getAttribute('aria-expanded') !== 'true';
+        for (const details of faqAccordion.querySelectorAll(':scope > details')) {
+          details.open = expand;
+        }
+      }
+
+      if (Object.hasOwn(HTMLButtonElement.prototype, 'commandForElement')) {
+        document.addEventListener('command', (event) => {
+          if (event.command !== '--toggle-all') return;
+          toggleAllDetails();
+        }, { capture: true });
+      } else if (toggleAllBtn) {
+        toggleAllBtn.addEventListener('click', toggleAllDetails);
+      }
+
+      document.addEventListener('toggle', (event) => {
+        if (!event.target.matches('#retail-faq-accordion > details')) return;
+        const items = faqAccordion.querySelectorAll(':scope > details');
+        const allOpen = Array.prototype.every.call(items, (d) => d.open);
+        toggleAllBtn.setAttribute('aria-expanded', String(allOpen));
+      }, { capture: true });
+    })();
+  </script>
+</body>
+</html>

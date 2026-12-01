@@ -1,0 +1,27 @@
+RefDes,Subsystem,Qty_Per_Pod,Qty_12Pods,Manufacturer,MPN,Package,Description,Unit_Price_USD_Est,Ext_1Pod_USD,Ext_12Pod_USD,Supplier_Notes
+DISP1,Display,1,12,Orient Display,AFI240240A0R-1.3INTM,35.6x38.1x1.57mm Module,"1.3in Round 240x240 IPS TFT, 500 nits, Anti-Glare, GC9A01 SPI, Non-Touch",9.17,9.17,110.04,Orient Display direct (US stock); verify FPC pinout PDF before fab
+J_DISP,Display,1,12,Molex / Hirose,VERIFY_ORIENT_PDF_ZIF,SMD FPC ZIF,"FPC ZIF Connector for AFI240240A0R-1.3INTM (pin count/pitch/contact-side per Orient PDF)",0.65,0.65,7.80,Confirm exact pin count (typ 10-13 pin) & bottom/top contact in Orient datasheet
+U1,MCU Core,1,12,Espressif Systems,ESP32-S3-MINI-1-N8,Module 15.4x20.5mm,"Dual-Core 240MHz Wi-Fi/BLE MCU, 8MB Flash, 512KB SRAM, PCB Antenna",3.50,3.50,42.00,DigiKey / LCSC; ESP32-S3-MINI-1-N4R2 drop-in if PSRAM later needed
+U2,Power 5V Buck,1,12,Texas Instruments,LMR36506MSC5RPERQ1,9-VFQFN (2x2mm),"AEC-Q100 3V-65V Input (70V transient) Fixed 5.0V 600mA Synchronous Buck",2.15,2.15,25.80,DigiKey; ISO 7637-2 load-dump tolerant automotive primary step-down
+L1,Power 5V Buck,1,12,Coilcraft / TDK,XAL4030-103MEB,4.0x4.0mm SMD,"10uH 2.1A Shielded Power Inductor for 2.2MHz LMR36506 Buck",0.75,0.75,9.00,DigiKey; check LMR36506 datasheet saturation current >=1.5A
+U3,Power 3.3V LDO,1,12,Texas Instruments,TLV75533PDBVR,SOT-23-5,"3.3V 500mA Low-Dropout Regulator for ESP32-S3 + CAN VIO + LCD IOVCC",0.35,0.35,4.20,DigiKey; high PSRR from 5V buck rail
+U4,Power 2.8V LDO,1,12,Diodes Inc.,AP2112K-2.8TRG1,SOT-23-5,"2.8V 600mA LDO for LCD VCI analog core rail",0.28,0.28,3.36,DigiKey; 0-ohm DNP jumper option to 3.3V if Orient PDF permits
+F1,Power Protection,1,12,Littelfuse,1812L050/60MR,1812 SMD,"60V 500mA Hold PTC Resettable Polyfuse (local pod tap only; bus passes through)",0.45,0.45,5.40,DigiKey; 60V rating mandatory for 12V automotive load dump headroom
+D1,Power Protection,1,12,Diodes Inc.,B360A-13-F,SMA (DO-214AC),"60V 3.0A Schottky Reverse-Polarity Protection Diode",0.55,0.55,6.60,DigiKey
+D2,Power Protection,1,12,Littelfuse,SMBJ18CA,SMB (DO-214AA),"18V Standoff (29.2V Clamp) Bidirectional Automotive Load-Dump TVS",0.48,0.48,5.76,DigiKey; clamps positive & negative transients before buck
+FB1,Power Protection,1,12,Murata,BLM21PG221SN1D,0805,"220 Ohm @ 100MHz 2A EMI Ferrite Bead on 12V Buck Input",0.18,0.18,2.16,DigiKey
+U5,CAN Transceiver,1,12,Texas Instruments,TCAN1042HVDRQ1,SOIC-8,"AEC-Q100 +-70V Fault-Protected 1Mbps/5Mbps CAN Transceiver w/ 3.3V VIO",2.30,2.30,27.60,DigiKey; split VCC=5V VIO=3.3V
+L2,CAN EMI Filter,1,12,TDK,ACT45B-510-2P-TL003,EIA 1812,"Automotive 51uH CAN Bus Common-Mode Choke (50V, 200mA)",0.65,0.65,7.80,DigiKey
+D3,CAN ESD,1,12,onsemi,SZNUP2105LT1G,SOT-23,"AEC-Q100 Dual CAN Bus ESD/TVS Protection Diode (44V Clamp)",0.42,0.42,5.04,DigiKey
+J_IN;J_OUT,CAN + 12V Bus,2,24,Molex,43650-0400,4-Pin R/A THT/SMT,"Molex Micro-Fit 3.0 4-Pin Right-Angle Header (12V_IGN, GND, CAN_H, CAN_L)",1.15,2.30,27.60,DigiKey; daisy-chain IN/OUT headers w/ <15mm PCB CAN stub
+SW_TERM,CAN Termination,1,12,CTS / C&K,219-2MST,SMD 2-Pos DIP,"2-Position Slide DIP Switch (Enable 120-Ohm Split Term on Pod 11 only)",0.55,0.55,6.60,DigiKey; Pod 0..10 OFF / Pod 11 ON
+J_USB,USB-C Flash/Debug,1,12,GCT,USB4105-GF-A,SMD USB-C,"16-Pin USB 2.0 Type-C Receptacle for Direct Native USB-S3 Programming",0.60,0.60,7.20,DigiKey; accessible at rear cap for firmware updates
+D4,USB ESD,1,12,STMicroelectronics,USBLC6-2SC6,SOT-23-6,"Low-Capacitance USB 2.0 ESD Protection Array (D+/D-/VBUS)",0.54,0.54,6.48,DigiKey
+Q1,Backlight Driver,1,12,Diodes Inc.,2N7002K-7,SOT-23,"60V 380mA N-Channel MOSFET for 20kHz LEDC PWM Backlight Switch",0.22,0.22,2.64,DigiKey; low-side LEDK switch driven by GPIO5
+SW_USER,User Input,1,12,C&K / Littelfuse,PTS645SM43SMTR92 LFS,SMD 6x6mm,"Rear/Bezel Tactile Pushbutton (Cycle Face, Theme, Peak Reset, Role Setup)",0.36,0.36,4.32,DigiKey; plus J_EXT_BTN 2-pin pad for optional front bezel micro-switch
+SW_BOOT,MCU Boot,1,12,C&K,PTS820 J20M SMTR LFS,SMD Micro Tact,"Miniature BOOT (GPIO0) Tactile Switch on Rear PCB",0.30,0.30,3.60,DigiKey; optional recovery backup (native USB CDC auto-resets)
+LED_DIAG,Diagnostics,1,12,Lite-On,LTST-C191TBKT,0603,"Blue/Cyan Rear Heartbeat & CAN RX Diagnostic LED (GPIO15)",0.15,0.15,1.80,DigiKey
+PASSIVES_HV,High-V Capacitors,4,48,TDK / Murata,CGA4J3X7R2A105K125AB + 4.7uF 100V,0805/1206,"100V X7R MLCC Kit (2x 4.7uF 100V + 100nF 100V Buck In + 4.7nF 100V CAN Split)",0.35,1.40,16.80,DigiKey; 100V rating preserves capacitance under 14.5V+ DC bias
+PASSIVES_LV,Logic Passives,25,300,Yageo / Murata,0603/0805 R & C Kit,0603/0805,"Decoupling Caps (10uF/1uF/100nF), 60.4-Ohm 1% Term (2x), 5.1k CC, 10k Pullups, BL R",0.04,1.00,12.00,DigiKey; 60.4-Ohm 1% 0805 resistors for split CAN termination
+PCB_4L,Bare PCB,1,12,JLCPCB / PCBWay,CUSTOM-46.5MM-4L-ENIG,46.5mm Round 4L,"4-Layer FR4 Tg150 ENIG 1.6mm Circular PCB w/ M2.5 Mounts & Edge Keepout",2.20,2.20,26.40,JLCPCB 4-layer prototype/small-batch estimate (qty 15+ panels)
+ENC_52MM,Mechanical Housing,1,12,Custom CNC / Print,MAYO-52MM-HOUSING-KIT,52mm Gauge Cup,"CNC Anodized 6061-T6 Sun-Hood Bezel (32.4mm Aperture) + ASA/PA12-CF Cup + Lens + U-Bracket",14.00,14.00,168.00,Estimated qty-12 small-batch CNC bezel + high-temp PA12-CF/ASA rear cup + AR lens
