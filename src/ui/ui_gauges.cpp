@@ -204,10 +204,12 @@ struct MayoUiObjects {
     lv_obj_t *strobe_pill       = nullptr;
     lv_obj_t *strobe_lbl        = nullptr;
 
-    // Pod Setup Quick-Drawer (3x4 role selector P0..P11)
+    // Pod Setup Quick-Drawer (3x4 role selector P0..P11 + CAN Profile selector)
     lv_obj_t *drawer_panel      = nullptr;
     lv_obj_t *drawer_role_btns[MAYO_POD_COUNT] = {};
     lv_obj_t *drawer_role_lbls[MAYO_POD_COUNT] = {};
+    lv_obj_t *drawer_can_btns[MAYO_CAN_PROFILE_COUNT] = {};
+    lv_obj_t *drawer_can_lbls[MAYO_CAN_PROFILE_COUNT] = {};
     lv_obj_t *drawer_theme_btns[3] = {};
     lv_obj_t *drawer_theme_lbls[3] = {};
     lv_obj_t *drawer_bri_slider = nullptr;
@@ -224,6 +226,7 @@ struct MayoUiDirtyCache {
     bool              night_mode  = false;
     uint8_t           active_tile = 0xFF;
     uint8_t           pod_role    = 0xFF;
+    MayoCanProfile    can_profile = MAYO_CAN_PROFILE_COUNT;
     MayoThemePref     theme_pref  = MAYO_THEME_AUTO_CAN;
     uint8_t           brightness  = 0xFF;
     MayoAlarmCode     alarm       = MAYO_ALARM_NONE;
@@ -777,6 +780,12 @@ static void drawer_theme_btn_cb(lv_event_t *e) {
     mayoState().setThemePref(static_cast<MayoThemePref>(pref), true);
 }
 
+static void drawer_can_profile_btn_cb(lv_event_t *e) {
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    uintptr_t prof = reinterpret_cast<uintptr_t>(lv_event_get_user_data(e));
+    mayoState().setCanProfile(static_cast<MayoCanProfile>(prof), true);
+}
+
 static void drawer_bri_slider_cb(lv_event_t *e) {
     if (lv_event_get_code(e) != LV_EVENT_VALUE_CHANGED) return;
     int32_t v = lv_slider_get_value(s_ui.drawer_bri_slider);
@@ -1236,10 +1245,10 @@ static void build_top_overlays() {
     lv_obj_clear_flag(s_ui.drawer_panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(s_ui.drawer_panel, drawer_drag_close_cb, LV_EVENT_ALL, nullptr);
 
-    lv_obj_t *dr_title = make_label(s_ui.drawer_panel, &ui_font_din_22, "POD SETUP", LV_ALIGN_CENTER, 0, -142);
+    lv_obj_t *dr_title = make_label(s_ui.drawer_panel, &ui_font_din_22, "POD SETUP", LV_ALIGN_CENTER, 0, -146);
     lv_obj_set_style_text_color(dr_title, lv_color_hex(0xF8FAFC), 0);
 
-    s_ui.drawer_can_lbl = make_label(s_ui.drawer_panel, &ui_font_din_18, "ROLE P0  TX 0x620", LV_ALIGN_CENTER, 0, -118);
+    s_ui.drawer_can_lbl = make_label(s_ui.drawer_panel, &ui_font_din_18, "P0 0x620  NATIVE_1M", LV_ALIGN_CENTER, 0, -124);
     lv_obj_set_style_text_color(s_ui.drawer_can_lbl, lv_color_hex(0x94A3B8), 0);
 
     // 3x4 Grid of Permanent Pod Role buttons (P0..P11)
@@ -1247,10 +1256,10 @@ static void build_top_overlays() {
         const int col = static_cast<int>(r % 4);
         const int row = static_cast<int>(r / 4);
         const int bx  = -90 + col * 60;
-        const int by  = -88 + row * 29;
+        const int by  = -96 + row * 26;
 
         lv_obj_t *btn = lv_btn_create(s_ui.drawer_panel);
-        lv_obj_set_size(btn, 54, 26);
+        lv_obj_set_size(btn, 54, 23);
         lv_obj_align(btn, LV_ALIGN_CENTER, bx, by);
         lv_obj_set_style_radius(btn, 7, 0);
         lv_obj_set_style_border_width(btn, 1, 0);
@@ -1263,13 +1272,29 @@ static void build_top_overlays() {
         s_ui.drawer_role_lbls[r] = lbl;
     }
 
+    // 4-Way CAN Profile Selector: 1M / OBD / HALT / LINK
+    const char *c_names[MAYO_CAN_PROFILE_COUNT] = {"1M", "OBD", "HALT", "LINK"};
+    const int   c_xs[MAYO_CAN_PROFILE_COUNT]    = {-93, -31, +31, +93};
+    for (uintptr_t p = 0; p < MAYO_CAN_PROFILE_COUNT; ++p) {
+        lv_obj_t *btn = lv_btn_create(s_ui.drawer_panel);
+        lv_obj_set_size(btn, 58, 24);
+        lv_obj_align(btn, LV_ALIGN_CENTER, c_xs[p], -12);
+        lv_obj_set_style_radius(btn, 7, 0);
+        lv_obj_set_style_border_width(btn, 1, 0);
+        lv_obj_add_event_cb(btn, drawer_can_profile_btn_cb, LV_EVENT_CLICKED, reinterpret_cast<void *>(p));
+
+        lv_obj_t *lbl = make_label(btn, &ui_font_din_18, c_names[p], LV_ALIGN_CENTER, 0, 0);
+        s_ui.drawer_can_btns[p] = btn;
+        s_ui.drawer_can_lbls[p] = lbl;
+    }
+
     // 3-Way Theme Mode Selector: AUTO / DAY / INDIGO
     const char *t_names[3] = {"AUTO", "DAY", "INDIGO"};
-    const int   t_xs[3]    = {-90, 0, +90};
+    const int   t_xs[3]    = {-86, 0, +86};
     for (uintptr_t t = 0; t < 3; ++t) {
         lv_obj_t *btn = lv_btn_create(s_ui.drawer_panel);
-        lv_obj_set_size(btn, 84, 28);
-        lv_obj_align(btn, LV_ALIGN_CENTER, t_xs[t], +6);
+        lv_obj_set_size(btn, 82, 25);
+        lv_obj_align(btn, LV_ALIGN_CENTER, t_xs[t], +18);
         lv_obj_set_style_radius(btn, 8, 0);
         lv_obj_set_style_border_width(btn, 1, 0);
         lv_obj_add_event_cb(btn, drawer_theme_btn_cb, LV_EVENT_CLICKED, reinterpret_cast<void *>(t));
@@ -1280,20 +1305,20 @@ static void build_top_overlays() {
     }
 
     // Brightness Slider (20% - 100%)
-    s_ui.drawer_bri_lbl = make_label(s_ui.drawer_panel, &ui_font_din_18, "BRIGHT 92%", LV_ALIGN_CENTER, 0, +34);
+    s_ui.drawer_bri_lbl = make_label(s_ui.drawer_panel, &ui_font_din_18, "BRIGHT 92%", LV_ALIGN_CENTER, 0, +44);
     lv_obj_set_style_text_color(s_ui.drawer_bri_lbl, lv_color_hex(0xCBD5E1), 0);
 
     s_ui.drawer_bri_slider = lv_slider_create(s_ui.drawer_panel);
-    lv_obj_set_size(s_ui.drawer_bri_slider, 206, 12);
-    lv_obj_align(s_ui.drawer_bri_slider, LV_ALIGN_CENTER, 0, +56);
+    lv_obj_set_size(s_ui.drawer_bri_slider, 196, 11);
+    lv_obj_align(s_ui.drawer_bri_slider, LV_ALIGN_CENTER, 0, +64);
     lv_slider_set_range(s_ui.drawer_bri_slider, 20, 100);
     lv_slider_set_value(s_ui.drawer_bri_slider, 92, LV_ANIM_OFF);
     lv_obj_add_event_cb(s_ui.drawer_bri_slider, drawer_bri_slider_cb, LV_EVENT_VALUE_CHANGED, nullptr);
 
     // Reset All Peaks + Close buttons
     lv_obj_t *rst_btn = lv_btn_create(s_ui.drawer_panel);
-    lv_obj_set_size(rst_btn, 164, 28);
-    lv_obj_align(rst_btn, LV_ALIGN_CENTER, 0, +88);
+    lv_obj_set_size(rst_btn, 156, 26);
+    lv_obj_align(rst_btn, LV_ALIGN_CENTER, 0, +94);
     lv_obj_set_style_radius(rst_btn, 14, 0);
     lv_obj_set_style_bg_color(rst_btn, lv_color_hex(0x3B1219), 0);
     lv_obj_set_style_border_color(rst_btn, lv_color_hex(0xFF4747), 0);
@@ -1302,8 +1327,8 @@ static void build_top_overlays() {
     make_label(rst_btn, &ui_font_din_18, "RESET PEAKS", LV_ALIGN_CENTER, 0, 0);
 
     lv_obj_t *cls_btn = lv_btn_create(s_ui.drawer_panel);
-    lv_obj_set_size(cls_btn, 114, 28);
-    lv_obj_align(cls_btn, LV_ALIGN_CENTER, 0, +124);
+    lv_obj_set_size(cls_btn, 106, 26);
+    lv_obj_align(cls_btn, LV_ALIGN_CENTER, 0, +126);
     lv_obj_set_style_radius(cls_btn, 14, 0);
     lv_obj_set_style_bg_color(cls_btn, lv_color_hex(0x1E293B), 0);
     lv_obj_add_event_cb(cls_btn, drawer_close_btn_cb, LV_EVENT_CLICKED, nullptr);
@@ -2180,14 +2205,22 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
     }
 
     // 12. Pod Setup Quick-Drawer state sync
-    if (first || snap.pod_role != s_cache.pod_role || snap.theme_pref != s_cache.theme_pref ||
-        snap.brightness_pct != s_cache.brightness) {
+    if (first || snap.pod_role != s_cache.pod_role || snap.can_profile != s_cache.can_profile ||
+        snap.theme_pref != s_cache.theme_pref || snap.brightness_pct != s_cache.brightness) {
 
         for (uint8_t r = 0; r < MAYO_POD_COUNT; ++r) {
             const bool sel = (r == snap.pod_role);
             lv_obj_set_style_bg_color(s_ui.drawer_role_btns[r], sel ? pal.arc_primary : pal.card_bg, 0);
             lv_obj_set_style_border_color(s_ui.drawer_role_btns[r], sel ? pal.text_primary : pal.card_border, 0);
             lv_obj_set_style_text_color(s_ui.drawer_role_lbls[r],
+                                        sel ? lv_color_hex(0x05070B) : pal.text_secondary, 0);
+        }
+
+        for (uint8_t p = 0; p < MAYO_CAN_PROFILE_COUNT; ++p) {
+            const bool sel = (p == static_cast<uint8_t>(snap.can_profile));
+            lv_obj_set_style_bg_color(s_ui.drawer_can_btns[p], sel ? pal.arc_primary : pal.card_bg, 0);
+            lv_obj_set_style_border_color(s_ui.drawer_can_btns[p], sel ? pal.text_primary : pal.card_border, 0);
+            lv_obj_set_style_text_color(s_ui.drawer_can_lbls[p],
                                         sel ? lv_color_hex(0x05070B) : pal.text_secondary, 0);
         }
 
@@ -2203,13 +2236,15 @@ void ui_gauges_update(const MayoTelemetrySnapshot &snap, uint32_t now_ms) {
         }
         lv_label_set_text_fmt(s_ui.drawer_bri_lbl, "BRIGHT %u%%",
                               static_cast<unsigned>(snap.brightness_pct));
-        lv_label_set_text_fmt(s_ui.drawer_can_lbl, "ROLE P%u  TX 0x%03X",
+        lv_label_set_text_fmt(s_ui.drawer_can_lbl, "P%u 0x%03X  %s",
                               static_cast<unsigned>(snap.pod_role),
-                              static_cast<unsigned>(MAYO_CAN_TX_BASE_ID + snap.pod_role));
+                              static_cast<unsigned>(MAYO_CAN_TX_BASE_ID + snap.pod_role),
+                              mayo_can_profile_name(snap.can_profile));
 
-        s_cache.pod_role   = snap.pod_role;
-        s_cache.theme_pref = snap.theme_pref;
-        s_cache.brightness = snap.brightness_pct;
+        s_cache.pod_role    = snap.pod_role;
+        s_cache.can_profile = snap.can_profile;
+        s_cache.theme_pref  = snap.theme_pref;
+        s_cache.brightness  = snap.brightness_pct;
     }
 
     // 13. Long-press Peak Reset visual flash

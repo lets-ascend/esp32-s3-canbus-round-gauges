@@ -1187,6 +1187,12 @@
         major_ticks: 8,
         warn_at: 54,
         strobe_at: 64,
+        face_texture: 'anodized',
+        arc_weight: 'standard',
+        needle_shape: 'blade',
+        segment_count: 36,
+        bezel_accent: 'machined',
+        numeral_style: 'condensed',
         can_profile: 'NATIVE_1M'
       };
 
@@ -1209,9 +1215,59 @@
         return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
       }
 
+      const sessionEntropy = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
       let lastGeneratedPromptNormalized = normalizePrompt(document.getElementById('aiPromptInput').value);
       let variationCounter = 0;
+      let seenVariantKeys = new Set();
       let promptDirty = false;
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hexToHsl(hex) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+        if (!m) return { h: 195, s: 100, l: 50 };
+        const n = parseInt(m[1], 16);
+        const r = ((n >> 16) & 255) / 255;
+        const g = ((n >> 8) & 255) / 255;
+        const b = (n & 255) / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0;
+        const l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            default: h = (r - g) / d + 4; break;
+          }
+          h *= 60;
+        }
+        return { h, s: s * 100, l: l * 100 };
+      }
+
+      function hslToHex(h, s, l) {
+        const hh = ((h % 360) + 360) % 360;
+        const ss = Math.max(0, Math.min(100, s)) / 100;
+        const ll = Math.max(0, Math.min(100, l)) / 100;
+        const k = (n) => (n + hh / 30) % 12;
+        const a = ss * Math.min(ll, 1 - ll);
+        const f = (n) => Math.round(255 * (ll - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+        return '#' + [f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, '0').toUpperCase()).join('');
+      }
+
+      function shiftHexHsl(hex, dHue, dSat = 0, dLight = 0) {
+        const hsl = hexToHsl(hex);
+        return hslToHex(hsl.h + dHue, Math.max(12, Math.min(100, hsl.s + dSat)), Math.max(4, Math.min(82, hsl.l + dLight)));
+      }
 
       // Realistic 2.0L VW Turbo Street/Canyon Pull (18s smooth progressive cycle)
       function computeHillClimbLoad(ts) {
@@ -1524,26 +1580,95 @@
         if (hexMatches && hexMatches.length >= 2) sec = hexMatches[1].toUpperCase();
 
         const degMatch = p.match(/(1[89]\d|2\d\d|3[0-2]\d)\s*(?:deg|°)/);
+        const explicitDeg = Boolean(degMatch);
         if (degMatch) sweep = Math.max(180, Math.min(320, Number(degMatch[1])));
 
-        // 4. Deterministic Variation Transform when user clicks Generate again on same prompt
+        // 4. Non-Repeating Procedural Motorsport Variation Engine
         const styles = ['concentric', 'needle', 'segmented', 'minimal'];
-        const baseIdx = styles.indexOf(baseStyle);
-        const finalStyle = styles[(baseIdx + variationIdx) % styles.length];
-        if (variationIdx > 0) {
-          const sweeps = [sweep, 280, 240, 290];
-          sweep = sweeps[variationIdx % sweeps.length];
-          ticks = [7, 8, 9, 10][(ticks + variationIdx) % 4];
-          const altPalette = CURATED_PALETTES[(CURATED_PALETTES.findIndex((c) => c.badge === badge) + variationIdx + CURATED_PALETTES.length) % CURATED_PALETTES.length];
-          if (variationIdx % 2 === 1) {
-            const swap = pri;
-            pri = sec;
-            sec = swap;
-          } else {
-            pri = altPalette.pri;
-            sec = altPalette.sec;
-            bg = altPalette.bg;
+        const faceTextures = ['anodized', 'carbon', 'sunburst', 'concentric-grooves', 'stealth-grid'];
+        const arcWeights = ['slim', 'standard', 'bold'];
+        const needleShapes = ['blade', 'lance', 'chevron', 'double-bar'];
+        const segCounts = [24, 30, 36, 42, 48];
+        const bezelAccents = ['machined', 'accent-glow', 'dual-step'];
+        const numeralStyles = ['condensed', 'mono-tech', 'italic-race'];
+        const sweepPool = [210, 225, 240, 255, 270, 285, 300];
+        const tickPool = [6, 7, 8, 9, 10];
+
+        let finalStyle = baseStyle;
+        let faceTexture = 'anodized';
+        let arcWeight = 'standard';
+        let needleShape = 'blade';
+        let segCount = 36;
+        let bezelAccent = 'machined';
+        let numeralStyle = 'condensed';
+
+        const makeVariantSig = (st, ft, aw, sw, tk, ns, sc, ba, nu, pCol, sCol) =>
+          `${st}|${ft}|${aw}|${sw}|${tk}|${ns}|${sc}|${ba}|${nu}|${pCol}|${sCol}`;
+
+        if (variationIdx === 0) {
+          seenVariantKeys.clear();
+          seenVariantKeys.add(makeVariantSig(finalStyle, faceTexture, arcWeight, sweep, ticks, needleShape, segCount, bezelAccent, numeralStyle, pri, sec));
+        } else {
+          const basePri = pri;
+          const baseSec = sec;
+          const basePeak = peak;
+          const baseBg = bg;
+          const baseSweep = sweep;
+          const prevStyle = draftAISpec.dial_style || baseStyle;
+          const altStyles = styles.filter((s) => s !== prevStyle);
+          const pickFrom = (arr, rng) => arr[Math.floor(rng() * arr.length) % arr.length];
+
+          let chosenSig = '';
+          for (let attempt = 0; attempt < 32; attempt++) {
+            const seed = (hashStr(raw) ^ sessionEntropy ^ Math.imul(variationIdx + 1, 0x9e3779b1) ^ Math.imul(attempt + 1, 0x85ebca6b)) >>> 0;
+            const rng = mulberry32(seed);
+
+            const st = pickFrom(altStyles, rng);
+            const ft = pickFrom(faceTextures, rng);
+            const aw = pickFrom(arcWeights, rng);
+            const ns = pickFrom(needleShapes, rng);
+            const sc = pickFrom(segCounts, rng);
+            const ba = pickFrom(bezelAccents, rng);
+            const nu = pickFrom(numeralStyles, rng);
+            const sw = explicitDeg && attempt === 0 ? baseSweep : pickFrom(sweepPool, rng);
+            const tk = pickFrom(tickPool, rng);
+
+            // Prompt-faithful HSL harmony variations (never switches to unrelated preset)
+            const hueShift = (rng() * 44) - 22;
+            const secHueShift = (rng() * 48) - 24;
+            const satDelta = (rng() * 14) - 5;
+            const lgtDelta = (rng() * 10) - 4;
+            let candPri = shiftHexHsl(basePri, hueShift, satDelta, lgtDelta);
+            let candSec = shiftHexHsl(baseSec, secHueShift, satDelta, lgtDelta);
+            if (rng() > 0.62) {
+              const tmp = candPri;
+              candPri = candSec;
+              candSec = tmp;
+            }
+            const candPeak = shiftHexHsl(basePeak, (rng() * 24) - 12, 4, 2);
+            const bgHsl = hexToHsl(baseBg);
+            const candBg = hslToHex(bgHsl.h + ((rng() * 30) - 15), Math.min(45, bgHsl.s + rng() * 10), Math.max(3, Math.min(10, bgHsl.l + (rng() * 4 - 2))));
+
+            const sig = makeVariantSig(st, ft, aw, sw, tk, ns, sc, ba, nu, candPri, candSec);
+            if (!seenVariantKeys.has(sig) || attempt === 31) {
+              finalStyle = st;
+              faceTexture = ft;
+              arcWeight = aw;
+              needleShape = ns;
+              segCount = sc;
+              bezelAccent = ba;
+              numeralStyle = nu;
+              sweep = sw;
+              ticks = tk;
+              pri = candPri;
+              sec = candSec;
+              peak = candPeak;
+              bg = candBg;
+              chosenSig = sig;
+              break;
+            }
           }
+          seenVariantKeys.add(chosenSig);
           badge = `${badge} • V${variationIdx + 1}`;
         }
 
@@ -1554,6 +1679,12 @@
           pod_slot: draftAISpec.pod_slot || 0,
           style_badge: badge,
           dial_style: finalStyle,
+          face_texture: faceTexture,
+          arc_weight: arcWeight,
+          needle_shape: needleShape,
+          segment_count: segCount,
+          bezel_accent: bezelAccent,
+          numeral_style: numeralStyle,
           channel_id: ch,
           title,
           unit,
@@ -1925,7 +2056,7 @@
         const clampedLoad = Math.max(0.02, Math.min(0.99, loadVal));
         const clampedTextLoad = Math.max(0.02, Math.min(0.99, textLoad));
 
-        // 1. Multi-layer Radial Dial Vignette (matte-carbon / anodized depth)
+        // 1. Multi-layer Radial Dial Vignette + Procedural Motorsport Surface Texture
         const bgGrad = ctx.createRadialGradient(180, 148, 22, 180, 180, 178);
         if (isLightManualOverride) {
           bgGrad.addColorStop(0, spec.dial_bg);
@@ -1940,12 +2071,76 @@
         ctx.arc(180, 180, 178, 0, Math.PI * 2);
         ctx.fill();
 
-        // 2. Machined Outer Step Ring (R=175) & Subtle Inner Chapter Hairline (R=146)
-        ctx.strokeStyle = bezelRingCol;
-        ctx.lineWidth = 2.2;
+        const faceTex = spec.face_texture || 'anodized';
+        if (size >= 240 && faceTex !== 'anodized') {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(180, 180, 174, 0, Math.PI * 2);
+          ctx.clip();
+          if (faceTex === 'carbon') {
+            ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+            ctx.lineWidth = 2;
+            for (let d = -180; d <= 540; d += 10) {
+              ctx.beginPath();
+              ctx.moveTo(d, 0);
+              ctx.lineTo(d + 360, 360);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = hexToRgba(pri, 0.03);
+            for (let d = -180; d <= 540; d += 10) {
+              ctx.beginPath();
+              ctx.moveTo(d + 360, 0);
+              ctx.lineTo(d, 360);
+              ctx.stroke();
+            }
+          } else if (faceTex === 'sunburst') {
+            for (let k = 0; k < 24; k++) {
+              const a0 = (k * Math.PI * 2) / 24;
+              ctx.fillStyle = k % 2 === 0 ? 'rgba(255,255,255,0.025)' : hexToRgba(pri, 0.018);
+              ctx.beginPath();
+              ctx.moveTo(180, 180);
+              ctx.arc(180, 180, 174, a0, a0 + Math.PI / 24);
+              ctx.closePath();
+              ctx.fill();
+            }
+          } else if (faceTex === 'concentric-grooves') {
+            ctx.lineWidth = 0.8;
+            for (let r = 46; r <= 166; r += 8) {
+              ctx.strokeStyle = r % 16 === 0 ? hexToRgba(pri, 0.07) : 'rgba(255,255,255,0.03)';
+              ctx.beginPath();
+              ctx.arc(180, 180, r, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          } else if (faceTex === 'stealth-grid') {
+            ctx.strokeStyle = 'rgba(148,163,184,0.045)';
+            ctx.lineWidth = 1;
+            for (let g = 36; g < 360; g += 24) {
+              ctx.beginPath();
+              ctx.moveTo(g, 6);
+              ctx.lineTo(g, 354);
+              ctx.moveTo(6, g);
+              ctx.lineTo(354, g);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // 2. Machined Outer Step Ring & Bezel Accent
+        const bezelAcc = spec.bezel_accent || 'machined';
+        ctx.strokeStyle = bezelAcc === 'accent-glow' ? hexToRgba(pri, 0.58) : bezelRingCol;
+        ctx.lineWidth = bezelAcc === 'accent-glow' ? 2.8 : 2.2;
         ctx.beginPath();
         ctx.arc(180, 180, 175, 0, Math.PI * 2);
         ctx.stroke();
+
+        if (bezelAcc === 'dual-step') {
+          ctx.strokeStyle = hexToRgba(spec.secondary_arc, 0.35);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(180, 180, 162, 0, Math.PI * 2);
+          ctx.stroke();
+        }
 
         ctx.strokeStyle = isIndigo ? 'rgba(89,128,255,0.22)' : 'rgba(148,163,184,0.14)';
         ctx.lineWidth = 1;
@@ -1994,9 +2189,16 @@
         }
 
         // 4. Dial Architecture Variant (framed cleanly inside the R=154 notch-number ring)
+        const arcW = spec.arc_weight || 'standard';
+        const concOuterW = arcW === 'bold' ? 15.5 : (arcW === 'slim' ? 8.5 : 12);
+        const concInnerW = arcW === 'bold' ? 7.5 : (arcW === 'slim' ? 4.5 : 6);
+        const minArcW = arcW === 'bold' ? 8.5 : (arcW === 'slim' ? 4.5 : 6);
+        const ndlTrackW = arcW === 'bold' ? 11 : (arcW === 'slim' ? 6 : 8.5);
+
         if (spec.dial_style === 'segmented') {
-          const segTotal = 36;
+          const segTotal = Math.max(20, Math.min(48, spec.segment_count || 36));
           const litCount = Math.round(clampedLoad * segTotal);
+          const barW = Math.max(2.6, Math.min(7.0, (180 / segTotal) * (arcW === 'bold' ? 1.15 : (arcW === 'slim' ? 0.78 : 1.0))));
           for (let i = 0; i < segTotal; i++) {
             const frac = i / (segTotal - 1);
             const a = startRad + sweepRad * frac;
@@ -2007,7 +2209,7 @@
               ctx.shadowBlur = 7;
             }
             ctx.strokeStyle = i < litCount ? segColor : trackCol;
-            ctx.lineWidth = 5;
+            ctx.lineWidth = barW;
             ctx.lineCap = 'butt';
             ctx.beginPath();
             ctx.moveTo(180 + Math.cos(a) * 128, 180 + Math.sin(a) * 128);
@@ -2035,7 +2237,7 @@
         } else if (spec.dial_style === 'minimal') {
           ctx.lineCap = 'round';
           ctx.strokeStyle = trackCol;
-          ctx.lineWidth = 6;
+          ctx.lineWidth = minArcW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad, startRad + sweepRad);
           ctx.stroke();
@@ -2043,7 +2245,7 @@
           ctx.save();
           ctx.strokeStyle = pri;
           if (size >= 300) { ctx.shadowColor = pri; ctx.shadowBlur = 12; }
-          ctx.lineWidth = 6;
+          ctx.lineWidth = minArcW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad, startRad + sweepRad * clampedLoad);
           ctx.stroke();
@@ -2062,25 +2264,25 @@
           // Track cavity + amber warn + redline band + glowing trailing wake at R=138
           ctx.lineCap = 'butt';
           ctx.strokeStyle = trackCol;
-          ctx.lineWidth = 8.5;
+          ctx.lineWidth = ndlTrackW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad, startRad + sweepRad);
           ctx.stroke();
 
           ctx.strokeStyle = hexToRgba(pri, 0.34);
-          ctx.lineWidth = 8.5;
+          ctx.lineWidth = ndlTrackW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad, startRad + sweepRad * clampedLoad);
           ctx.stroke();
 
           ctx.strokeStyle = '#FFB020';
-          ctx.lineWidth = 8.5;
+          ctx.lineWidth = ndlTrackW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad + sweepRad * warnFrac, startRad + sweepRad * critFrac);
           ctx.stroke();
 
           ctx.strokeStyle = spec.redline_hex;
-          ctx.lineWidth = 8.5;
+          ctx.lineWidth = ndlTrackW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad + sweepRad * critFrac, startRad + sweepRad);
           ctx.stroke();
@@ -2088,7 +2290,7 @@
           // Concentric Dual-Stage Motorsport (Outer R=138, Inner R=120)
           ctx.lineCap = 'round';
           ctx.strokeStyle = trackCol;
-          ctx.lineWidth = 12;
+          ctx.lineWidth = concOuterW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad, startRad + sweepRad);
           ctx.stroke();
@@ -2096,7 +2298,7 @@
           ctx.save();
           ctx.strokeStyle = isCritical ? spec.redline_hex : pri;
           if (size >= 300) { ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 11; }
-          ctx.lineWidth = 12;
+          ctx.lineWidth = concOuterW;
           ctx.beginPath();
           ctx.arc(180, 180, 138, startRad, startRad + sweepRad * clampedLoad);
           ctx.stroke();
@@ -2104,7 +2306,7 @@
 
           // Inner secondary arc + micro-ticks (R=120 / R=111..114)
           ctx.strokeStyle = trackCol;
-          ctx.lineWidth = 6;
+          ctx.lineWidth = concInnerW;
           ctx.beginPath();
           ctx.arc(180, 180, 120, startRad, startRad + sweepRad);
           ctx.stroke();
@@ -2112,7 +2314,7 @@
           ctx.save();
           ctx.strokeStyle = spec.secondary_arc;
           if (size >= 300) { ctx.shadowColor = spec.secondary_arc; ctx.shadowBlur = 8; }
-          ctx.lineWidth = 6;
+          ctx.lineWidth = concInnerW;
           ctx.beginPath();
           ctx.arc(180, 180, 120, startRad, startRad + sweepRad * Math.min(1, clampedLoad * 0.84));
           ctx.stroke();
@@ -2147,6 +2349,12 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         const peakStr = `PK ${formatNumeric(peakValEng, spec.decimals)} ${spec.unit}`;
+        const numStyle = spec.numeral_style || 'condensed';
+        const numFontFamily = numStyle === 'mono-tech'
+          ? '"SF Mono", Menlo, monospace'
+          : '"Avenir Next Condensed", "DIN Alternate", sans-serif';
+        const numFontWeight = numStyle === 'italic-race' ? 'italic 800' : '800';
+        const numMainPx = numStyle === 'mono-tech' ? 48 : 58;
 
         if (spec.dial_style === 'needle') {
           // Upper label + Peak capsule cleanly centered inside R=118
@@ -2174,25 +2382,63 @@
           ctx.lineWidth = 1.2;
           ctx.stroke();
           ctx.fillStyle = isCritical ? spec.redline_hex : fgMain;
-          ctx.font = '800 22px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.font = `${numFontWeight} 21px ${numFontFamily}`;
           ctx.fillText(`${formatNumeric(liveVal, spec.decimals)} ${spec.unit}`, 180, 240);
 
-          // Illuminated Multi-Piece Chrono Needle pointing directly to R=141 / R=154 numbers
+          // Illuminated Multi-Piece Chrono Needle (4 distinct shapes pointing to R=141 / R=154 numbers)
           const ndlA = startRad + sweepRad * clampedLoad;
+          const ndlShape = spec.needle_shape || 'blade';
           ctx.save();
           ctx.translate(180, 180);
           ctx.rotate(ndlA);
           ctx.shadowColor = spec.secondary_arc;
           ctx.shadowBlur = size >= 300 ? 11 : 4;
           ctx.fillStyle = spec.secondary_arc;
-          ctx.beginPath();
-          ctx.moveTo(-24, -4.8);
-          ctx.lineTo(138, -1.4);
-          ctx.lineTo(141, 0);
-          ctx.lineTo(138, 1.4);
-          ctx.lineTo(-24, 4.8);
-          ctx.closePath();
-          ctx.fill();
+
+          if (ndlShape === 'lance') {
+            ctx.beginPath();
+            ctx.moveTo(-28, -3.2);
+            ctx.lineTo(106, -3.2);
+            ctx.lineTo(143, 0);
+            ctx.lineTo(106, 3.2);
+            ctx.lineTo(-28, 3.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = pri;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(-28, 0, 5.5, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (ndlShape === 'chevron') {
+            ctx.strokeStyle = spec.secondary_arc;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(-22, -6);
+            ctx.lineTo(142, 0);
+            ctx.lineTo(-22, 6);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.fillStyle = hexToRgba(spec.secondary_arc, 0.32);
+            ctx.fill();
+          } else if (ndlShape === 'double-bar') {
+            ctx.fillRect(-20, -4.6, 152, 2.6);
+            ctx.fillRect(-20, 2.0, 152, 2.6);
+            ctx.beginPath();
+            ctx.moveTo(132, -4.6);
+            ctx.lineTo(143, 0);
+            ctx.lineTo(132, 4.6);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(-24, -4.8);
+            ctx.lineTo(138, -1.4);
+            ctx.lineTo(141, 0);
+            ctx.lineTo(138, 1.4);
+            ctx.lineTo(-24, 4.8);
+            ctx.closePath();
+            ctx.fill();
+          }
 
           ctx.shadowBlur = 0;
           ctx.strokeStyle = 'rgba(255,255,255,0.85)';
@@ -2235,7 +2481,7 @@
           ctx.fillText(spec.title, 180, 96);
 
           ctx.fillStyle = isCritical ? spec.redline_hex : fgMain;
-          ctx.font = '800 66px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.font = `${numFontWeight} ${numStyle === 'mono-tech' ? 54 : 66}px ${numFontFamily}`;
           ctx.fillText(formatNumeric(liveVal, spec.decimals), 180, 194);
 
           ctx.fillStyle = spec.secondary_arc;
@@ -2272,7 +2518,7 @@
 
           // Giant Tabular Motorsport Numeral (9 Hz damped)
           ctx.fillStyle = isCritical ? spec.redline_hex : fgMain;
-          ctx.font = '800 58px "Avenir Next Condensed", "DIN Alternate", sans-serif';
+          ctx.font = `${numFontWeight} ${numMainPx}px ${numFontFamily}`;
           ctx.fillText(formatNumeric(liveVal, spec.decimals), 180, 167);
 
           // Unmistakable Unit Callout right beneath center numeral
@@ -2590,6 +2836,7 @@
         updateSwatchStrip(spec);
       }
       applySynthesized(draftAISpec);
+      seenVariantKeys.add(`${draftAISpec.dial_style}|${draftAISpec.face_texture}|${draftAISpec.arc_weight}|${draftAISpec.sweep_deg}|${draftAISpec.major_ticks}|${draftAISpec.needle_shape}|${draftAISpec.segment_count}|${draftAISpec.bezel_accent}|${draftAISpec.numeral_style}|${draftAISpec.primary_arc}|${draftAISpec.secondary_arc}`);
 
       function triggerAIGenerate(forceResetVariant = false) {
         const norm = normalizePrompt(promptBox.value);
@@ -2618,7 +2865,7 @@
         }, 160);
 
         aiGenStatus.classList.remove('dirty');
-        aiGenStatus.textContent = `✓ ${spec.style_badge} (${spec.dial_style})`;
+        aiGenStatus.textContent = `✓ ${spec.style_badge} (${spec.dial_style} • ${spec.face_texture})`;
         document.getElementById('iosBeamStatus').textContent = `✓ Draft '${spec.style_badge}'`;
         document.getElementById('podSyncBadge').textContent = `DRAFT READY • TAP BEAM ⚡`;
       }

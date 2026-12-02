@@ -13,6 +13,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <lvgl.h>
+#include <atomic>
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -58,6 +59,7 @@ static SemaphoreHandle_t        s_tp_irq_sem   = nullptr;
 
 // Core 0 TWAI CAN TX Queue & Task
 static QueueHandle_t            s_can_tx_queue = nullptr;
+static std::atomic<bool>        s_can_reinit_requested{false};
 static TaskHandle_t             s_twai_task_h  = nullptr;
 
 // Staggered boot backlight state
@@ -179,7 +181,8 @@ static void esp_on_save_can_profile(uint8_t new_profile) {
     s_prefs.begin("mayo_hmi", false);
     s_prefs.putUChar("can_prof", new_profile);
     s_prefs.end();
-    ESP_LOGI(TAG, "Saved can_profile=%u (%s)", new_profile,
+    s_can_reinit_requested.store(true, std::memory_order_release);
+    ESP_LOGI(TAG, "Saved can_profile=%u (%s) — scheduled live TWAI re-init", new_profile,
              mayo_can_profile_name(static_cast<MayoCanProfile>(new_profile)));
 }
 
@@ -247,6 +250,7 @@ static bool init_twai_1mbps_driver() {
     err = twai_start();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "twai_start failed: 0x%x", err);
+        twai_driver_uninstall();
         return false;
     }
 
@@ -257,6 +261,11 @@ static bool init_twai_1mbps_driver() {
     return true;
 }
 
+static void deinit_twai_driver() {
+    twai_stop();
+    twai_driver_uninstall();
+}
+
 static void can_twai_core0_task(void *arg) {
     (void)arg;
     bool driver_ok = init_twai_1mbps_driver();
@@ -265,6 +274,18 @@ static void can_twai_core0_task(void *arg) {
     uint32_t last_obd2_poll_ms = 0;
 
     for (;;) {
+        if (s_can_reinit_requested.exchange(false, std::memory_order_acq_rel)) {
+            if (driver_ok) {
+                deinit_twai_driver();
+            }
+            recovering = false;
+            obd2_cursor = 0;
+            last_obd2_poll_ms = 0;
+            mayoState().setBusOff(false);
+            driver_ok = init_twai_1mbps_driver();
+            continue;
+        }
+
         if (!driver_ok) {
             vTaskDelay(pdMS_TO_TICKS(500));
             driver_ok = init_twai_1mbps_driver();

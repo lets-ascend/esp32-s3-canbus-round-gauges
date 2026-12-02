@@ -5,6 +5,8 @@
 **Target Bus:** Isolated `1 Mbps` Classical CAN (`TCAN1042HVDRQ1`), Direct `12V` Automotive Input (`LMR36506MSC5RPERQ1`)  
 **Mechanical Form Factor:** Industry-Standard **`52.0 mm` (`2-1/16"`)** Gauge Cup & Anodized Sun-Hood Bezel
 
+> **Firmware Target Compatibility Note:** This specification and [`SCHEMATIC_NETLIST_AND_PINOUT.md`](SCHEMATIC_NETLIST_AND_PINOUT.md) describe the custom `52 mm` Rev 1.0 production PCB (`MAYO_BOARD_POD_52MM_REV1` in [`include/board_pins.h`](../include/board_pins.h)). The current default PlatformIO target (`[env:dfr1221_s3]`) builds for the DFRobot `DFR1221` dev prototype (`ESP32-S3R8`, `360×360` ST77916 QSPI Touch, `GPIO43`/`GPIO44` CAN).
+
 ---
 
 ## 1. Display Subsystem (`AFI240240A0R-1.3INTM`)

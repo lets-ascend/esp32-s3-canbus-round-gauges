@@ -17,6 +17,11 @@ let package = Package(
         .target(
             name: "AscendStudioKit",
             path: "Sources/AscendStudio"
+        ),
+        .testTarget(
+            name: "AscendStudioTests",
+            dependencies: ["AscendStudioKit"],
+            path: "Tests/AscendStudioTests"
         )
     ]
 )

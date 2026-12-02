@@ -47,6 +47,15 @@ flowchart LR
 
 ---
 
+## Hardware Target Matrix (Dev Prototype vs. Custom Rev 1.0 PCB)
+
+| Hardware Target | MCU & Display | Input & CAN Pinout (`include/board_pins.h`) | Status |
+| :--- | :--- | :--- | :--- |
+| **Dev Prototype (`[env:dfr1221_s3]`)** | DFRobot **`DFR1221`** (`ESP32-S3R8`, `1.85"` `360×360` `ST77916` QSPI IPS) | `CST816S` capacitive touch (`GPIO4` INT, `GPIO10/11` I²C); `TWAI` CAN `GPIO43` TX / `GPIO44` RX | **Default firmware build target today** |
+| **Custom `52 mm` Rev 1.0 PCB (`MAYO_BOARD_POD_52MM_REV1`)** | **`ESP32-S3-MINI-1-N8`** + Orient **`AFI240240A0R-1.3INTM`** (`1.3"` `240×240` `GC9A01` SPI2) | Rear/Bezel tactile button (`GPIO4`, no touch); `TCAN1042HV` CAN `GPIO6` TX / `GPIO7` RX / `GPIO8` STB | **Schematic/BOM ready; gated on Orient FPC datasheet** |
+
+---
+
 ## Cost & Power Budget Roll-Up
 
 ### Estimated BOM Cost (Qty-1 / Small-Batch Prototype Pricing)

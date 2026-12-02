@@ -942,6 +942,13 @@ static void sim_on_save_theme_pref(MayoThemePref pref) {
     update_window_title();
 }
 
+static void sim_on_save_can_profile(uint8_t new_profile) {
+    printf("[SIM NVS] Saved can_profile = %u (%s)\n",
+           static_cast<unsigned>(new_profile),
+           mayo_can_profile_name(static_cast<MayoCanProfile>(new_profile)));
+    update_window_title();
+}
+
 // ============================================================================
 // REALISTIC PIKES PEAK COMPOUND-TURBO TDI PHYSICS ENGINE (50 Hz, 0x610..0x618)
 // ============================================================================
@@ -1609,10 +1616,11 @@ bool mayo_hal_init() {
     s_pointer_indev     = lv_indev_drv_register(&s_indev_drv);
 
     MayoHalCallbacks cbs{};
-    cbs.on_tx_cmd          = sim_on_tx_cmd;
-    cbs.on_save_pod_role   = sim_on_save_role;
-    cbs.on_set_brightness  = sim_on_set_brightness;
-    cbs.on_save_theme_pref = sim_on_save_theme_pref;
+    cbs.on_tx_cmd           = sim_on_tx_cmd;
+    cbs.on_save_pod_role    = sim_on_save_role;
+    cbs.on_set_brightness   = sim_on_set_brightness;
+    cbs.on_save_theme_pref  = sim_on_save_theme_pref;
+    cbs.on_save_can_profile = sim_on_save_can_profile;
     mayoState().setCallbacks(cbs);
 
     s_last_sdl_tick = SDL_GetTicks();

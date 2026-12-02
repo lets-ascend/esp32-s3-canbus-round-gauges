@@ -14,6 +14,49 @@
 // ============================================================================
 // DISPLAY GEOMETRY & BUFFERING
 // ============================================================================
+#if defined(MAYO_BOARD_POD_52MM_REV1)
+// Custom 52 mm Production Rev 1.0 PCB (ESP32-S3-MINI-1-N8 + Orient AFI240240A0R-1.3INTM)
+#define MAYO_DISP_WIDTH                 240
+#define MAYO_DISP_HEIGHT                240
+#define MAYO_DISP_RADIUS                120
+#define MAYO_DISP_IS_GC9A01_SPI         1
+
+// SPI2 Display Bus (GC9A01)
+#define MAYO_LCD_SPI_HOST_ID            1     // SPI2_HOST
+#define MAYO_LCD_SPI_CLK_HZ             (80 * 1000 * 1000)
+#define MAYO_PIN_LCD_CS                 10
+#define MAYO_PIN_LCD_MOSI               11
+#define MAYO_PIN_LCD_SCK                12
+#define MAYO_PIN_LCD_DC                 13
+#define MAYO_PIN_LCD_RST                14
+#define MAYO_PIN_LCD_TE                 9
+
+// Backlight PWM (LEDC) & User Controls
+#define MAYO_PIN_LCD_BL                 5
+#define MAYO_LCD_BL_ON_LEVEL            1
+#define MAYO_BL_CASCADE_STEP_MS         45U
+#define MAYO_PIN_BTN_USER               4
+#define MAYO_PIN_LED_DIAG               15
+#define MAYO_PIN_VBAT_ADC               16
+
+// Isolated Classical CAN (ESP-IDF TWAI + TCAN1042HVDRQ1)
+#ifdef MAYO_TARGET_ESP32S3
+#ifndef MAYO_PIN_CAN_TX
+#define MAYO_PIN_CAN_TX                 GPIO_NUM_6
+#endif
+#ifndef MAYO_PIN_CAN_RX
+#define MAYO_PIN_CAN_RX                 GPIO_NUM_7
+#endif
+#ifndef MAYO_PIN_CAN_STB
+#define MAYO_PIN_CAN_STB                GPIO_NUM_8
+#endif
+#endif
+
+#define MAYO_CAN_TWAI_CORE              0
+#define MAYO_LVGL_UI_CORE               1
+
+#else
+// Default Dev Prototype: DFRobot DFR1221 (ESP32-S3R8, 1.85" 360x360 ST77916 QSPI IPS)
 #define MAYO_DISP_WIDTH                 360
 #define MAYO_DISP_HEIGHT                360
 #define MAYO_DISP_RADIUS                180
@@ -70,3 +113,4 @@
 
 #define MAYO_CAN_TWAI_CORE              0
 #define MAYO_LVGL_UI_CORE               1
+#endif
